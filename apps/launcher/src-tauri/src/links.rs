@@ -5,7 +5,8 @@
 //!   hands it the link over shortcut_play's port (`forward`) and exits, so a portable copy and a Flatpak do too.
 //! - macOS hands the link to the Quiver that's open, starting it first if it isn't (RunEvent::Opened, lib.rs run).
 //! - The installer, the deb, the Flatpak and the Mac app register the scheme as they're installed (tauri.conf.json's
-//!   plugins > deep-link, which the bundler reads). A portable copy and an AppImage register themselves (`register`).
+//!   plugins > deep-link, which the bundler reads). A portable copy and an AppImage register themselves (`register`),
+//!   but a debug build doesn't: a dev build's page needs its dev server, so links it took would open an error.
 //!
 //! The page takes the links that came while it loaded with `take_links`, and hears of the rest by `open-links`.
 use serde::Serialize;
