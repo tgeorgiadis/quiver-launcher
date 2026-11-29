@@ -952,6 +952,12 @@ describe("console folders the player names or places", () => {
     expect(groups("full")).toEqual(["Ports/Nintendo 64", "Ports/Game Boy Color", "Ports/GameCube", "Ports/Nintendo DS", "Ports/Xbox 360", "Ports/Sega Genesis", "Ports/PlayStation Vita"]);
   });
 
+  it("name the Xbox Series X|S folder without the | a folder can't have", () => {
+    expect(systemFolder("port:xsx")).toBe("Ports/XSX");
+    expect(systemFolder("port:xsx", "full")).toBe("Ports/Xbox Series X-S");
+    expect(systemFolder("port:xsx", "full", { xsx: "Xbox Series X|S" })).toBe("Ports/Xbox Series X-S");
+  });
+
   it("move an app already in its system folder once that folder is named or placed otherwise", () => {
     const catalog = { a: { id: "a", projectType: "port", consoles: ["n64"] } as Entry, b: { id: "b", projectType: "port", consoles: ["gba"] } as Entry };
     const installs = {

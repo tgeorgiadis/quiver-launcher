@@ -24,8 +24,8 @@ msgstr "{0, plural, one {其他平台还有 # 个应用未显示。} other {其�
 
 #. placeholder {0}: changed.length
 #: ../../apps/launcher/src/browse-ticking.tsx
-msgid "{0, plural, one {# app hidden from Browse.} other {# apps hidden from Browse.}}"
-msgstr "{0, plural, other {已从“浏览”中隐藏 # 个应用。}}"
+msgid "{0, plural, one {# app hidden from Discover.} other {# apps hidden from Discover.}}"
+msgstr "{0, plural, other {已从“发现”中隐藏 # 个应用。}}"
 
 #. placeholder {0}: ids.length
 #: ../../apps/launcher/src/library-ticking.tsx
@@ -51,8 +51,8 @@ msgstr "{0, plural, other {已查看 # 个应用}}"
 
 #. placeholder {0}: changed.length
 #: ../../apps/launcher/src/browse-ticking.tsx
-msgid "{0, plural, one {# app shows in Browse again.} other {# apps show in Browse again.}}"
-msgstr "{0, plural, other {# 个应用重新显示在“浏览”中。}}"
+msgid "{0, plural, one {# app shows in Discover again.} other {# apps show in Discover again.}}"
+msgstr "{0, plural, other {# 个应用重新显示在“发现”中。}}"
 
 #. placeholder {0}: ids.length
 #: ../../apps/launcher/src/library-ticking.tsx
@@ -127,6 +127,11 @@ msgstr "{0, plural, other {其中 # 个可能把存档保存在自己的文件�
 #: ../../apps/launcher/src/library-ticking.tsx
 msgid "{0, plural, one {# of them may keep your saves in its folder. Uninstalling sends them to the trash too.} other {# of them may keep your saves in their folders. Uninstalling sends them to the trash too.}}"
 msgstr "{0, plural, other {其中 # 个应用可能把你的存档放在它们的文件夹里。卸载时存档也会一起移到回收站。}}"
+
+#. placeholder {0}: listed.length
+#: ../../apps/launcher/src/detail.tsx
+msgid "{0, plural, one {# other file} other {# other files}}"
+msgstr ""
 
 #. placeholder {0}: library.apps.length
 #: ../../apps/launcher/src/old-library.tsx
@@ -215,6 +220,11 @@ msgstr "{0, plural, other {更新 # 个应用}}"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "{0} free"
 msgstr "{0} 可用空间"
+
+#. placeholder {0}: fileName(phase.archive)
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "{0} has more than one file in it that could be your copy. Choose the one {name} needs."
+msgstr "{0} 中有不止一个文件可能是你的副本。请选择 {name} 需要的那个。"
 
 #. placeholder {0}: placedCount + 1
 #. placeholder {1}: placedCount + queue.length
@@ -627,6 +637,11 @@ msgstr "{n, plural, other {将 # 个添加到游戏库}}"
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "{n, plural, one {Install #} other {Install #}}"
 msgstr "{n, plural, other {安装 # 个}}"
+
+#. Downloads at once: the number Quiver uses unless the player picks another
+#: ../../apps/launcher/src/app-updates.tsx
+msgid "{n} (default)"
+msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "{n} of {total}"
@@ -1084,9 +1099,18 @@ msgstr "透明背景的 PNG 图片，用作 Steam 快捷方式图标。"
 msgid "Abbreviated (N64, GBC, PS2)"
 msgstr "缩写（N64、GBC、PS2）"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "About {app}"
+msgstr ""
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "About this app"
 msgstr "关于此应用"
+
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/discussions.tsx
+msgid "About this discussion"
+msgstr ""
 
 #. Reason for reporting a post
 #: ../../apps/launcher/src/discussions.tsx
@@ -1215,7 +1239,7 @@ msgstr "为主机添加文件夹"
 msgid "Add folders…"
 msgstr "添加文件夹…"
 
-#. Button over the apps selected in Browse: adds them to the library without installing them
+#. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
 msgstr "添加到游戏库"
@@ -1328,6 +1352,10 @@ msgstr "所有应用"
 #: ../../apps/launcher/src/library.tsx
 msgid "All consoles"
 msgstr "所有主机"
+
+#: ../../apps/launcher/src/discussions.tsx
+msgid "All discussions"
+msgstr ""
 
 #. Menu item, last under Manage: opens the app's page at its Manage tab
 #: ../../apps/launcher/src/card-menu.tsx
@@ -1485,6 +1513,11 @@ msgstr "应用分区"
 msgid "App updates"
 msgstr "应用更新"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Theme
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "appearance dark mode light mode colors"
+msgstr "外观 深色模式 浅色模式 颜色"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Apps"
 msgstr "应用"
@@ -1592,6 +1625,12 @@ msgstr "尚未拥有的应用会显示“获取”；只有按下按钮后才会
 msgid "Apps you install from now on are kept as they install. Check now keeps the version you have installed of every app."
 msgstr "从现在起安装的应用会在安装时保留。“立即检查”会保留每个应用已安装的版本。"
 
+#. Download format: an archive Quiver unpacks into the app's folder
+#: ../../apps/launcher/src/app-files.tsx
+#: ../../apps/launcher/src/App.tsx
+msgid "Archive (tar.gz, zip…), unpacked"
+msgstr "压缩包（tar.gz、zip…），解压安装"
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Artwork and consoles from the game"
 msgstr "游戏的插画和主机"
@@ -1604,6 +1643,11 @@ msgstr "与“设置”中的相同：{name}"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Ask a question, share a tip or talk about this app. For how it ran, use Player feedback."
 msgstr "提问、分享技巧或聊聊这个应用。运行情况请写在玩家反馈里。"
+
+#. Download format: Which download? asks when a release has more than one kind
+#: ../../apps/launcher/src/app-files.tsx
+msgid "Ask each time"
+msgstr "每次询问"
 
 #. Button: have Quiver ask for the player's copy of the game at Play again
 #: ../../apps/launcher/src/own-copy-setup.tsx
@@ -1717,6 +1761,10 @@ msgid "Based on the project's README, checked {date}"
 msgstr "依据项目 README，检查于 {date}"
 
 #: ../../apps/launcher/src/feedback.tsx
+msgid "Be the first to say how it runs"
+msgstr ""
+
+#: ../../apps/launcher/src/feedback.tsx
 msgid "Be the first to say how it went."
 msgstr "来第一个分享你的体验吧。"
 
@@ -1740,6 +1788,11 @@ msgstr "卸载前"
 msgid "Best first, by player feedback"
 msgstr "按玩家反馈从优到劣排序"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: TV mode
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "big picture couch controller"
+msgstr "大屏幕 沙发 手柄 电视"
+
 #. A release Quiver won't install
 #: ../ui/src/index.tsx
 msgid "Blocked"
@@ -1762,17 +1815,9 @@ msgid "Bring your apps over from Quiver Launcher 3?"
 msgstr "要将你的应用从 Quiver Launcher 3 转移过来吗？"
 
 #. Tab listing mods to install
-#. The tab with the catalog of apps
-#. The tab with the catalog of apps
-#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/mods.tsx
 msgid "Browse"
 msgstr "浏览"
-
-#. Settings section: how the catalog's cards look in Browse
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Browse cards"
-msgstr "浏览卡片"
 
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Browse for a folder for {name}"
@@ -2002,6 +2047,10 @@ msgstr "选择备份…"
 #: ../../apps/launcher/src/own-copy-settings.tsx
 msgid "Choose a console…"
 msgstr "选择主机…"
+
+#: ../../apps/launcher/src/discussions.tsx
+msgid "Choose a discussion to read it here."
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Choose a download"
@@ -2270,6 +2319,7 @@ msgstr "清理孤立文件…"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/settings-page.tsx
 msgid "Clear search"
 msgstr "清除搜索内容"
 
@@ -2293,6 +2343,10 @@ msgstr "关闭 {title}"
 #: ../../apps/launcher/src/controls.tsx
 msgid "Close a game by holding buttons together for a second, for games with no way to quit"
 msgstr "同时按住按键一秒关闭游戏，适用于无法退出的游戏"
+
+#: ../../apps/launcher/src/discussions.tsx
+msgid "Close discussion"
+msgstr ""
 
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Close filters"
@@ -2360,6 +2414,7 @@ msgstr "从 Quiver Launcher 3 迁移过来？向 Quiver 指定其文件夹位置
 msgid "Comment"
 msgstr "评论"
 
+#. How many comments a discussion has
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Comments"
 msgstr "评论"
@@ -2404,6 +2459,10 @@ msgstr "不恢复，继续"
 #: ../../apps/launcher/src/controls.tsx
 msgid "Controller"
 msgstr "手柄"
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Controller support"
+msgstr ""
 
 #: ../../apps/launcher/src/controls.tsx
 #: ../../apps/launcher/src/settings-page.tsx
@@ -2694,6 +2753,23 @@ msgstr "开发者会把一些发布版本标记为预发布版本：早期或实
 msgid "Didn't finish"
 msgstr "未完成"
 
+#. The tab with the catalog of apps
+#. The tab with the catalog of apps
+#. The tab with the catalog of apps
+#: ../../apps/launcher/src/App.tsx
+msgid "Discover"
+msgstr "发现"
+
+#. Settings section: how the catalog's cards look in Discover
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Discover cards"
+msgstr "发现卡片"
+
+#. Heading over a discussion's facts, in the column beside it
+#: ../../apps/launcher/src/discussions.tsx
+msgid "DISCUSSION"
+msgstr ""
+
 #. Tab on an app's page: players' threads about it
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/discussions.tsx
@@ -2775,6 +2851,12 @@ msgstr "下载缓存"
 msgid "Download cache used"
 msgstr "已用下载缓存"
 
+#. The kind of file a Linux app installs from: an archive, an AppImage or a Flatpak bundle
+#: ../../apps/launcher/src/app-files.tsx
+#: ../../apps/launcher/src/App.tsx
+msgid "Download format"
+msgstr "下载格式"
+
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/downloads-page.tsx
 #: ../../apps/launcher/src/library-sidebar.tsx
@@ -2825,6 +2907,11 @@ msgstr "下载"
 #: ../../apps/launcher/src/own.tsx
 msgid "Downloads {only}"
 msgstr "下载 {only}"
+
+#. Setting: how many apps download and install at the same time
+#: ../../apps/launcher/src/app-updates.tsx
+msgid "Downloads at once"
+msgstr ""
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Downloads start shortly after Quiver opens, then every 6 hours."
@@ -3003,6 +3090,11 @@ msgstr "超宽"
 msgid "Featured"
 msgstr "精选"
 
+#. Heading over a port's features, as Widescreen or Controller support
+#: ../../apps/launcher/src/detail.tsx
+msgid "FEATURES"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "File"
 msgstr "文件"
@@ -3010,6 +3102,11 @@ msgstr "文件"
 #: ../../apps/launcher/src/app-files.tsx
 msgid "File name, like config.ini"
 msgstr "文件名，例如 config.ini"
+
+#. Over a release's files
+#: ../../apps/launcher/src/detail.tsx
+msgid "Files"
+msgstr ""
 
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Files of {version}"
@@ -3073,6 +3170,10 @@ msgstr "文件夹名称"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Follow"
 msgstr "关注"
+
+#: ../../apps/launcher/src/discussions.tsx
+msgid "Follow it to see its new comments in Community's Following."
+msgstr ""
 
 #. Community tab: the discussions the player follows
 #: ../../apps/launcher/src/discussions.tsx
@@ -3213,6 +3314,10 @@ msgstr "游戏"
 msgid "General"
 msgstr "常规"
 
+#: ../../apps/launcher/src/detail.tsx
+msgid "Get {version}"
+msgstr ""
+
 #. Button on the player's Discord profile that opens Quiver Launcher's download page, for their friends. Discord cuts it at 32 characters
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Get Quiver Launcher"
@@ -3249,10 +3354,6 @@ msgstr "GitLab 令牌"
 #: ../../apps/launcher/src/App.tsx
 msgid "Go back"
 msgstr "返回"
-
-#: ../../apps/launcher/src/discussions.tsx
-msgid "Go to Community"
-msgstr "前往社区"
 
 #. Where an app goes once its systems are chosen, such as Ports/Multi-system
 #: ../../apps/launcher/src/settings-page.tsx
@@ -3375,8 +3476,8 @@ msgstr "隐藏已忽略的项目"
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/browse-ticking.tsx
 #: ../../apps/launcher/src/card-menu.tsx
-msgid "Hide from Browse"
-msgstr "从“浏览”中隐藏"
+msgid "Hide from Discover"
+msgstr "从“发现”中隐藏"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/card-menu.tsx
@@ -3454,6 +3555,11 @@ msgstr "体验如何？"
 #: ../../apps/launcher/src/feedback.tsx
 msgid "How did it run"
 msgstr "运行效果如何？"
+
+#. Heading beside an app's README: what players said of how it runs
+#: ../../apps/launcher/src/feedback.tsx
+msgid "HOW IT RUNS"
+msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "How should apps update?"
@@ -3562,7 +3668,11 @@ msgstr "包含应用的预发布版本"
 msgid "Include preview updates"
 msgstr "包含预览版更新"
 
-#. Button over the apps selected in Browse: installs them
+#: ../../apps/launcher/src/detail.tsx
+msgid "Increased internal resolution"
+msgstr ""
+
+#. Button over the apps selected in Discover: installs them
 #. Button that installs a mod
 #. Button that installs an app
 #. Button that installs an app
@@ -3943,6 +4053,10 @@ msgstr ""
 msgid "Its setup step stopped with code {code}."
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Its updates install this kind of file when a release has one."
+msgstr "如果某个版本提供这种文件，更新时就安装它。"
+
 #. Installs the mod alone, without the ones it needs
 #: ../../apps/launcher/src/mods.tsx
 msgid "Just {mod}"
@@ -4057,8 +4171,14 @@ msgid "Keyboard"
 msgstr "键盘"
 
 #: ../../apps/launcher/src/controls.tsx
+#: ../../apps/launcher/src/detail.tsx
 msgid "Keyboard and mouse"
 msgstr "键盘和鼠标"
+
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: the table of key and controller bindings
+#: ../../apps/launcher/src/controls.tsx
+msgid "keys keyboard buttons shortcuts remap"
+msgstr "按键 键盘 按钮 快捷键 映射"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Language"
@@ -4072,6 +4192,11 @@ msgstr "大"
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Large name"
 msgstr "名称较长"
+
+#. When a discussion last had a comment
+#: ../../apps/launcher/src/discussions.tsx
+msgid "Last active"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Last backed up {hereWhen}. The saves in your sync folder stay there as a backup. These become your newest."
@@ -4441,6 +4566,10 @@ msgstr "怀念 Quiver Launcher 3 的标签筛选吗？试试收纳你播放列�
 msgid "Mod requirements"
 msgstr "模组依赖项"
 
+#: ../../apps/launcher/src/detail.tsx
+msgid "Mod support"
+msgstr ""
+
 #: ../../apps/launcher/src/mods.tsx
 msgid "Mods"
 msgstr "模组"
@@ -4457,8 +4586,10 @@ msgstr "模组应放在应用文件夹中的 {modsPath}。你自行放入其中�
 msgid "Mods to browse"
 msgstr "可浏览的模组"
 
+#. App page button: a menu of what's seldom wanted (hide from Discover, report a problem)
 #. Button over the selected apps: the rest of what can change on them
 #. Button over the selected apps: the rest of what can change on them
+#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 msgid "More"
 msgstr "更多"
@@ -4855,6 +4986,10 @@ msgstr "你的库中的应用还没有讨论。"
 msgid "No discussions yet. Ask a question or share a tip."
 msgstr "还没有讨论。提个问题或分享一个技巧吧。"
 
+#: ../../apps/launcher/src/detail.tsx
+msgid "No features listed yet."
+msgstr ""
+
 #. A release with no files Quiver Launcher can install, such as one with only source code
 #: ../ui/src/index.tsx
 msgid "No files"
@@ -4907,6 +5042,10 @@ msgstr "未找到版本。"
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "No reports yet"
 msgstr "暂无反馈"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "No settings match “{typed}”."
+msgstr "没有与“{typed}”匹配的设置。"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "No system yet"
@@ -5215,6 +5354,14 @@ msgstr "确定"
 #: ../../apps/launcher/src/library-view.tsx
 msgid "One card for each game"
 msgstr "每个游戏显示一张卡片"
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Online co-op"
+msgstr ""
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Online multiplayer"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library.tsx
@@ -5848,10 +5995,6 @@ msgstr "Quiver Launcher 不知道这是哪个版本。{updateVersion} 已可用�
 msgid "Quiver Launcher doesn't offer this release by itself"
 msgstr "Quiver Launcher 不会自动提供此版本"
 
-#: ../../apps/launcher/src/detail.tsx
-msgid "Quiver Launcher doesn't offer this release by itself. Installing one of its files asks you to confirm first."
-msgstr "Quiver Launcher 不会自动提供此版本。安装其中一个文件前，需要先确认。"
-
 #: ../../apps/launcher/src/main.tsx
 msgid "Quiver Launcher hit a problem"
 msgstr "Quiver Launcher 遇到问题"
@@ -6038,6 +6181,11 @@ msgstr "发布源"
 msgid "Release files"
 msgstr "版本文件"
 
+#. Over a release's notes
+#: ../../apps/launcher/src/detail.tsx
+msgid "Release notes"
+msgstr ""
+
 #. Tab of an app's page
 #. Which of an app's releases it gets: main releases only, or pre-releases too
 #: ../../apps/launcher/src/App.tsx
@@ -6217,10 +6365,14 @@ msgstr "要用来自 {taken} 的游戏库替换当前游戏库（{count, plural,
 msgid "Report"
 msgstr "举报"
 
-#. App page button: tell the maintainers something on the page is wrong or missing
 #: ../../apps/launcher/src/correction.tsx
 msgid "Report a problem"
 msgstr "报告问题"
+
+#. App page menu item: tell the maintainers something on the page is wrong or missing
+#: ../../apps/launcher/src/App.tsx
+msgid "Report a problem…"
+msgstr ""
 
 #: ../../apps/launcher/src/game-report-prompt.tsx
 msgid "Report sent. Thanks."
@@ -6410,6 +6562,11 @@ msgstr "说明出了什么问题，方便开发者和其他玩家理解。"
 msgid "Say what's wrong or missing."
 msgstr "说明问题或缺少的内容。"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Mouse wheel speed
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "scroll"
+msgstr "滚动"
+
 #. Controller hint: what the scroll stick does
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll"
@@ -6451,6 +6608,14 @@ msgstr "搜索模组"
 #: ../../apps/launcher/src/App.tsx
 msgid "Search ports, games and tools"
 msgstr "搜索移植版、游戏和工具"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Search results"
+msgstr "搜索结果"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Search settings"
+msgstr "搜索设置"
 
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "Search tags"
@@ -6528,6 +6693,10 @@ msgstr "查看报告"
 #: ../../apps/launcher/src/App.tsx
 msgid "See what each app keeps in your account, and remove copies you don't need."
 msgstr "查看每个应用在你账号中保留的内容，并移除不需要的副本。"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "See what players said"
+msgstr ""
 
 #: ../../apps/launcher/src/old-library.tsx
 msgid "See which apps"
@@ -6798,8 +6967,8 @@ msgstr "显示隐藏的应用"
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/browse-ticking.tsx
 #: ../../apps/launcher/src/card-menu.tsx
-msgid "Show in Browse"
-msgstr "在“浏览”中显示"
+msgid "Show in Discover"
+msgstr "在“发现”中显示"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/card-menu.tsx
@@ -7048,6 +7217,14 @@ msgstr "已用空间"
 msgid "Spam"
 msgstr "垃圾信息"
 
+#: ../../apps/launcher/src/detail.tsx
+msgid "Split screen"
+msgstr ""
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Split-screen co-op"
+msgstr ""
+
 #: ../../apps/launcher/src/custom-art.tsx
 msgid "Square, about 512×512. The app's page, the Icon view and its shortcuts."
 msgstr "方形，约 512×512。应用页面、图标视图及其快捷方式。"
@@ -7086,6 +7263,16 @@ msgstr "要启动哪个程序？"
 msgid "Start with Windows, in the system tray"
 msgstr "随 Windows 启动，并留在系统托盘中"
 
+#. When a discussion was started
+#: ../../apps/launcher/src/discussions.tsx
+msgid "Started"
+msgstr ""
+
+#. Who started a discussion
+#: ../../apps/launcher/src/discussions.tsx
+msgid "Started by"
+msgstr ""
+
 #. Who started a discussion, in a list of discussions
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Started by {author}"
@@ -7114,6 +7301,11 @@ msgstr "从当前位置启动。不会下载、移动或删除任何内容。"
 #: ../../apps/launcher/src/custom.ts
 msgid "Starts the program you put in its folder, {folder}."
 msgstr "启动你放入其文件夹 {folder} 中的程序。"
+
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Start with Windows
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "startup autostart login boot"
+msgstr "开机启动 自动启动 登录"
 
 #. How the selected apps update: never, each staying on the version it has
 #: ../../apps/launcher/src/library-ticking.tsx
@@ -7841,6 +8033,11 @@ msgstr "评分最高"
 msgid "Trailer"
 msgstr "预告片"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Language
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "translation"
+msgstr "翻译 语言"
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "Trusted creator"
 msgstr "受信任的创作者"
@@ -7886,6 +8083,10 @@ msgstr "类型"
 #: ../../apps/launcher/src/store.tsx
 msgid "Type the folder's whole path, or choose it with Browse…"
 msgstr "输入文件夹的完整路径，或用“浏览…”选择。"
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Ultrawide"
+msgstr ""
 
 #: ../../apps/launcher/src/sidebar.ts
 msgid "Under a minute"
@@ -7944,6 +8145,14 @@ msgstr "无限制"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Unlock"
 msgstr "解锁"
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Unlocked framerate"
+msgstr ""
+
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "Unpacking your copy…"
+msgstr "正在解压你的副本…"
 
 #. Moderation action
 #: ../../apps/launcher/src/App.tsx
@@ -8121,6 +8330,10 @@ msgstr "更新会在发布后立即安装，不会事先询问。如果某个版
 #: ../../apps/launcher/src/App.tsx
 msgid "Updates keep installing into it. Desktop and Steam shortcuts you made before point at the old name, so make them again."
 msgstr "后续更新会继续安装到此文件夹。你之前创建的桌面和 Steam 快捷方式仍指向旧名称，因此请重新创建快捷方式。"
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Updates won't install it for you, but you can still install it here. You'll be asked to confirm first."
+msgstr ""
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Updating Quiver Launcher"
@@ -8341,6 +8554,24 @@ msgstr "等待下载完成后再移动。"
 msgid "Wait for its download to finish, then rename its folder."
 msgstr "等待下载完成后再重命名其文件夹。"
 
+#: ../../apps/launcher/src/downloads-page.tsx
+msgid "Waiting its turn"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/library-sidebar.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "Waiting to download"
+msgstr ""
+
+#: ../../apps/launcher/src/card-menu.tsx
+msgid "Waiting to download…"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Waiting…"
+msgstr ""
+
 #. Heading of a README's warning callout, as on GitHub
 #: ../ui/src/index.tsx
 msgctxt "README callout"
@@ -8423,7 +8654,7 @@ msgstr "{name} 的更新内容"
 msgid "What's wrong or missing?"
 msgstr "有什么问题或缺少什么？"
 
-#. placeholder {0}: fileName(phase.copy.path)
+#. placeholder {0}: phase.copy.placed ?? fileName(phase.copy.path)
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "When {name} asks for it, pick this file: {0}"
 msgstr "当 {name} 提示你提供文件时，请选择此文件：{0}"
@@ -8431,6 +8662,10 @@ msgstr "当 {name} 提示你提供文件时，请选择此文件：{0}"
 #: ../../apps/launcher/src/app-files.tsx
 msgid "When a download is a setup program, Quiver runs it once while installing, and Play starts what it installed."
 msgstr "下载的是安装程序时，Quiver 会在安装过程中运行它一次，“游玩”则启动它安装的程序。"
+
+#: ../../apps/launcher/src/app-files.tsx
+msgid "When a release has the same Linux build as an archive, an AppImage or a Flatpak, new installs take this one. Each app keeps its own on updates, and you can change it on its Manage tab."
+msgstr "当某个版本以压缩包、AppImage 或 Flatpak 提供同一个 Linux 版本时，新安装使用这一种。每个应用更新时保留自己的格式，你可以在它的“管理”标签页中更改。"
 
 #: ../../apps/launcher/src/own-copy-settings.tsx
 msgid "When an app needs your own copy of a game, like a ROM or a disc image, Quiver looks for it in these folders, and nowhere else."
@@ -8443,6 +8678,10 @@ msgstr "缓存满时，最久未使用的文件会腾出空间。你已安装版
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "When it's off, the library doesn't show it. The Downloads button still counts the updates waiting, and its page has Update all."
 msgstr "关闭后，游戏库中不显示横幅。“下载”按钮仍会显示待更新的数量，其页面中也有“全部更新”。"
+
+#: ../../apps/launcher/src/app-updates.tsx
+msgid "When you install or update several apps together, this many download at a time and the rest wait their turn."
+msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Where apps install"
@@ -8505,6 +8744,10 @@ msgstr "宽幅插画"
 #: ../../apps/launcher/src/custom-art.tsx
 msgid "Wide, about 920×430. The Cover view, and anywhere there's no box art."
 msgstr "宽幅，约 920 × 430。适用于封面视图，以及没有封面图的任何位置。"
+
+#: ../../apps/launcher/src/detail.tsx
+msgid "Widescreen"
+msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Windows (Wine)"
@@ -8570,6 +8813,10 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 msgid "You skipped {updateVersion}. Quiver Launcher offers the next new release."
 msgstr "你跳过了 {updateVersion}。Quiver Launcher 会提供下一个新版本。"
+
+#: ../../apps/launcher/src/discussions.tsx
+msgid "You'll see its new comments in Community's Following."
+msgstr ""
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "You're all caught up."
@@ -8754,3 +9001,8 @@ msgstr "已换上来自 {device} 的存档。原先在这里的存档已备份�
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "Your tags"
 msgstr "你的标签"
+
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Interface size
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "zoom scale text"
+msgstr "缩放 比例 文字 大小"

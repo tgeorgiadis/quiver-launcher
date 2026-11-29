@@ -5,7 +5,7 @@
  * overrides); names, artwork and files always come from the catalog. The
  * last catalog data seen is cached so the library shows instantly offline.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { ApiError, createClient, createGithub, createGitlab, createProviders, githubAsset, githubProvider, githubRepository, parseRepository, toRef, type Asset, type Client, type Console, type Entry, type Github, type Gitlab, type Os, type HistoryRelease, type Release, type ReleaseScan, type ReleaseStatus, type UnverifiedRelease, type Verified, type Withdrawn, type Providers, type RepositoryRef } from "@quiverlauncher/api";
 import type { HiddenApp } from "./browse-hidden";
@@ -13,7 +13,7 @@ import { hideOnApp, shownTags, type HiddenTags } from "./catalog-tags";
 import type { GameFailure } from "./game-report";
 import { native, type Config, type Installed, type PrepareFailed, type PrepareProgress, type SaveBackup, type ShortcutPlay, type LaunchOptions, type MovingApp, type OldApp, type OldFilter, type Progress, type StateProblem, type V3Library, type WindowsRunner } from "./native";
 import { Recovery } from "./recovery";
-import { assetFilterFor, bestAssets, installable, installFormat, isMsi, pickedBefore, releaseFor, wantedFiles } from "./assets";
+import { assetFilterFor, bestAssets, formatChoices, installable, installedFormat, installFormat, installPreference, isMsi, keepFormat, pickedBefore, releaseFor, wantedFiles, type InstallPreference, type LinuxFormat } from "./assets";
 import { cameAfter, fromSite, scanAsks, installedFile, insteadOf, newestUnblocked, sameChecksum, unverifiedFile, versionLabel, withdrawnAsBlocked } from "./versions";
 import { captureError, captureFailure, failureKind, Problem, reasonOf, reportStartupFailure, setTelemetryAppsDir, setTelemetryAppsFolders, telemetryChoice, track, type TelemetryContext } from "./telemetry";
 import { appsDueToday, appsOnComputer, librarySummary } from "./usage-summary";
@@ -37,6 +37,7 @@ import { activate, pick, type Language } from "@quiverlauncher/i18n";
 import { providerFetch } from "./provider-fetch";
 import { cacheOf, cachedReleases, cacheUse, protectedFiles, sameVersion, type CacheSettings } from "./cache";
 import { requestCache } from "./cache-signal";
+import { DOWNLOADS_AT_ONCE, downloadSlots } from "./download-slots";
 
 /** The language the launcher shows in: the one picked in Settings, or else the system's nearest. */
 export const languageOf = (settings: Settings): Language => settings.language ?? pick(navigator.languages);
@@ -156,6 +157,11 @@ export type Install = {
   launch?: LaunchOptions;
   /** The file the player picked among several for this computer, as a filter (`assetFilterFor`): updates take it again. */
   pick?: string;
+  /**
+   * The kind of file it was installed from (`installFormat`). On Linux, its updates keep to it, an archive, an AppImage
+   * or a Flatpak bundle, until the player changes it on the app's Manage tab (`format` there).
+   */
+  format?: ReturnType<typeof installFormat>;
   /** The empty files its folder has, once the player or Settings chose them (Add files to folder); unset, the catalog's. Kept through updates. */
   files?: string[];
   /** The player's own copies of its game, by the catalog's setup file id (own-copy.ts). Kept through updates. */
@@ -166,11 +172,11 @@ export type Install = {
  * set up themselves, which Quiver doesn't ask for at Play.
  */
 export type OwnCopy = {
-  /** Where the player keeps it; empty when it's `yours`. */
+  /** Where the player keeps it (the archive, for one packed in a .zip, .7z or .rar); empty when it's `yours`. */
   path: string;
   /** The player said they set it up themselves: Quiver didn't check it or put it anywhere, and passes the game nothing. */
   yours?: true;
-  /** Where Quiver put it for the app, when the catalog says where. */
+  /** Where Quiver put it for the app, when the catalog says where, or where it unpacked it from its archive. */
   placed?: string;
   /** The dump it matched ("US 1.0"), when it matched one. */
   dump?: string;
@@ -387,6 +393,8 @@ type Launcher = {
   /** Adds several at once (Browse's selected apps), saying nothing: the caller says how many. */
   addAllToLibrary: (entries: Entry[]) => void;
   setUpdates: (id: string, updates: Install["updates"]) => void;
+  /** The kind of file a Linux app's updates install (an archive, an AppImage, a Flatpak bundle), from its next update. */
+  setFormat: (id: string, format: LinuxFormat) => void;
   /** Sets whether an installed app gets pre-releases; undefined goes back to the player's default. */
   setPrereleases: (id: string, prereleases: Install["prereleases"]) => void;
   /** Stops offering this release of an app; a newer one is offered as usual. */
@@ -514,7 +522,7 @@ const SYSTEM_NAMES: Record<string, [short: string, full: string]> = {
   gb: ["GB", "Game Boy"], vb: ["VB", "Virtual Boy"], gbc: ["GBC", "Game Boy Color"], gba: ["GBA", "Game Boy Advance"], nds: ["NDS", "Nintendo DS"], "3ds": ["3DS", "Nintendo 3DS"],
   ps1: ["PS1", "PlayStation"], ps2: ["PS2", "PlayStation 2"], ps3: ["PS3", "PlayStation 3"], ps4: ["PS4", "PlayStation 4"], ps5: ["PS5", "PlayStation 5"],
   psp: ["PSP", "PlayStation Portable"], vita: ["PSV", "PlayStation Vita"],
-  "og xbox": ["Xbox", "Xbox"], x360: ["X360", "Xbox 360"], xone: ["XOne", "Xbox One"],
+  "og xbox": ["Xbox", "Xbox"], x360: ["X360", "Xbox 360"], xone: ["XOne", "Xbox One"], xsx: ["XSX", "Xbox Series X-S"],
   sms: ["SMS", "Sega Master System"], gg: ["GG", "Sega Game Gear"], gen: ["GEN", "Sega Genesis"], segacd: ["SCD", "Sega CD"], "32x": ["32X", "Sega 32X"], saturn: ["SAT", "Sega Saturn"], dreamcast: ["DC", "Sega Dreamcast"],
   cdi: ["CD-i", "CD-i"], "3do": ["3DO", "3DO"], ami: ["Amiga", "Amiga"], arcade: ["Arcade", "Arcade"], pc: ["PC", "PC"], mobile: ["Mobile", "Mobile"],
 };
@@ -549,7 +557,8 @@ export function systemFolder(key: string, naming: SystemNaming = "short", consol
   if (key === "port:other") return "Ports/Other";
   const id = key.replace(/^port:/, "");
   // In full, the catalog's name for it, as Settings and the library show it ("Sega Dreamcast").
-  const full = consoleNames[id] ? folderNameFor(consoleNames[id]) : (SYSTEM_NAMES[id]?.[1] ?? id);
+  // "Xbox Series X|S" can't be a folder name as it's written: its "|" reads as "-" there.
+  const full = consoleNames[id] ? folderNameFor(consoleNames[id].replace(/\s*\|\s*/g, "-")) : (SYSTEM_NAMES[id]?.[1] ?? id);
   return `Ports/${naming === "full" ? full : (SYSTEM_NAMES[id]?.[0] ?? full)}`;
 }
 
@@ -909,12 +918,75 @@ const LauncherContext = createContext<Launcher | null>(null);
 
 export const useLauncher = () => useContext(LauncherContext)!;
 
+/**
+ * A screen kept under a page (Discover, Library, a page lower in the stack) sees the launcher as it was when the page
+ * covered it: a change meanwhile (a setting, App details folded) doesn't draw it all again under the page, which held
+ * up the change itself (Discover's cards took most of a quarter of a second). Shown again, it comes back as it was, at
+ * once, and takes what changed just after, without holding up the window (a transition), as KeptScreen does with
+ * what the window passes it. Its effects go on meanwhile; a button pressed in it reads the launcher as it is
+ * (useLauncherNow).
+ */
+export function KeptLauncher({ shown, children }: { shown: boolean; children: ReactNode }) {
+  const live = useLauncher();
+  const kept = useRef(live);
+  const wasShown = useRef(shown);
+  const [, catchUp] = useState(0);
+  const back = shown && !wasShown.current;
+  const value = shown && !back ? live : kept.current;
+  useLayoutEffect(() => {
+    kept.current = value;
+    wasShown.current = shown;
+  });
+  useEffect(() => {
+    if (back) startTransition(() => catchUp((n) => n + 1));
+  }, [back]);
+  return <LauncherContext.Provider value={value}>{children}</LauncherContext.Provider>;
+}
+
 const LauncherNow = createContext<{ readonly current: Launcher } | null>(null);
 /**
  * The launcher as it is when a button is pressed, without drawing again with each change to it as useLauncher does:
  * for a card kept as it is while its own app doesn't change (library-tile.tsx), in a library of hundreds.
  */
 export const useLauncherNow = () => useContext(LauncherNow)!;
+
+/**
+ * Each download's latest progress, kept apart from the launcher's `jobs`, which change only as a download starts,
+ * moves on to installing or ends. Progress comes several times a second; put in `jobs`, each one drew the whole
+ * launcher again (every page, card and menu), which kept the window too busy to answer the player while downloading.
+ * Only what shows a download's bytes (useJob, useJobs) draws again as they come.
+ */
+const progressNow = new Map<string, Progress>();
+const progressHeard = new Set<() => void>();
+let progressCount = 0;
+const hearProgress = (heard: () => void) => (progressHeard.add(heard), () => void progressHeard.delete(heard));
+function noteProgress(p: Progress) {
+  progressNow.set(p.id, p);
+  progressCount++;
+  progressHeard.forEach((heard) => heard());
+}
+/** A download starting over: its last one's bytes aren't this one's. */
+const forgetProgress = (id: string) => void (progressNow.delete(id) && progressCount++);
+/** Whether progress `p` is the same stage of the job as `job`: only its bytes differ. */
+const sameStage = (job: Job | undefined, p: Progress) =>
+  Boolean(job && !("error" in job) && job.phase === p.phase && Boolean(job.setup) === Boolean(p.setup) && (job.total ?? null) === (p.total ?? null));
+const withProgress = (job: Job | undefined): Job | undefined => {
+  const now = job && !("error" in job) ? progressNow.get(job.id) : undefined;
+  return now && job && sameStage(job, now) ? { ...job, received: now.received } : job;
+};
+/** An app's job, with its download's bytes so far: draws again as they come, for that app only. */
+export function useJob(id: string): Job | undefined {
+  const { jobs } = useLauncher();
+  useSyncExternalStore(hearProgress, () => progressNow.get(id));
+  return withProgress(jobs[id]);
+}
+/** Every job, with each download's bytes so far: for what sums them up (Downloads, its button and line). */
+export function useJobs(): Record<string, Job> {
+  const { jobs } = useLauncher();
+  const count = useSyncExternalStore(hearProgress, () => progressCount);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => Object.fromEntries(Object.entries(jobs).map(([id, job]) => [id, withProgress(job)!])), [jobs, count]);
+}
 
 /** How long a release waits before Quiver offers it: the time there is to withdraw a harmful one. */
 export const RELEASE_WAIT = 48 * 3_600_000;
@@ -1464,6 +1536,8 @@ export type Settings = {
    * updates through its setup either way.
    */
   runSetupPrograms?: boolean;
+  /** How many downloads run at once (download-slots.ts); unset: DOWNLOADS_AT_ONCE. */
+  downloadsAtOnce?: number;
   /** Every new install asks where it goes first (Install to…), whichever button started it. */
   askWhereToInstall?: boolean;
   /** New installs go in a folder for their console inside the apps folder (`groupFolder`). */
@@ -1554,6 +1628,12 @@ export type Settings = {
   prereleases?: boolean;
   /** Offer preview releases of Quiver Launcher too. */
   previewUpdates?: boolean;
+  /**
+   * The kind of file new Linux installs take when a release has more than one (`installPreference`): `automatic`, or
+   * unset, asks. Settings > Apps, Download format; `preferFlatpak` is an earlier test build's checkbox.
+   */
+  preferredInstallFormat?: InstallPreference;
+  preferFlatpak?: boolean;
   /** Announcements dismissed here, by id (announcements.ts). */
   dismissedAnnouncements?: string[];
   /** Where earlier versions kept the player's GitHub token, as plain text; it moves to the keychain's token map on start. */
@@ -1697,6 +1777,12 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     [],
   );
   const [jobs, setJobs] = useState<Record<string, Job>>({});
+  const jobsNow = useRef(jobs);
+  jobsNow.current = jobs;
+  // Downloads past the setting's number wait their turn (download-slots.ts).
+  const atOnce = useRef(DOWNLOADS_AT_ONCE);
+  const slots = useRef<ReturnType<typeof downloadSlots>>(null!);
+  slots.current ??= downloadSlots(() => atOnce.current);
   const [appMoves, setAppMoves] = useState<Record<string, AppMove>>({});
   // The apps moving and installing this moment, kept as they change rather than as of a render: one mustn't start
   // while the other is under way, even when both start together (an automatic update during Sort into console folders).
@@ -1792,7 +1878,11 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       Promise.all([native.findV3Library().catch(() => null), native.v3AppsFolders().catch(() => [])])
         .then(([old, folders]) => setInstalls((i) => markedInApps(i, old?.apps ?? [], folders)))
         .catch(() => {});
-    const off = native.onProgress((p) => setJobs((j) => ({ ...j, [p.id]: p })));
+    // Its bytes alone go to what shows them (useJob); `jobs` changes as the download moves on a stage.
+    const off = native.onProgress((p) => {
+      noteProgress(p);
+      if (!sameStage(jobsNow.current[p.id], p)) setJobs((j) => (sameStage(j[p.id], p) ? j : { ...j, [p.id]: p }));
+    });
     const closed = native.onAppClosed(({ id, seconds }) => setInstalls((i) => (i[id] ? { ...i, [id]: { ...i[id], playTime: (i[id].playTime ?? 0) + seconds } } : i)));
     return () => void [off, closed].forEach((o) => o.then((stop) => stop()));
   }, [saved]);
@@ -1808,6 +1898,11 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
   usePersist("catalog", rawCatalog);
   const [settings, setSettings] = useState(saved.settings);
   usePersist("settings", settings);
+  const downloadsAtOnce = settings.downloadsAtOnce ?? DOWNLOADS_AT_ONCE;
+  useEffect(() => {
+    atOnce.current = downloadsAtOnce;
+    slots.current.changed();
+  }, [downloadsAtOnce]);
   // Each app's verified release as the player chose: the newest pre-release for an app that gets them. What was looked
   // up early for the other choice is left out, and looked up again.
   const prereleasesOn = Boolean(settings.prereleases);
@@ -2368,6 +2463,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     const updatesByItself = updatesOf(settings, installs[entry.id]) === "auto";
     // The player's own files are never downloaded over.
     if (isLocal(entry.id) || installs[entry.id]?.local) return;
+    forgetProgress(entry.id);
     setJobs((j) => ({ ...j, [entry.id]: { id: entry.id, phase: "downloading", received: 0, total: null } }));
     const ref = appRef(entry.id, entry.slug);
     const was = installs[entry.id];
@@ -2377,6 +2473,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     const keepSetup = !settings.runSetupPrograms && !was?.setup;
     // The player's, read here: further down, `settings` is the catalog's for installing it.
     const groupByConsole = Boolean(settings.groupByConsole);
+    // The kind of file a new Linux install takes, when a release has more than one: unset, the player picks.
+    const preference = installPreference(settings);
     // The download cache, as the player set it: the file from it when it's there, and kept in it as its mode says.
     const cacheNow = config.cacheDir || settings.cache?.dir ? cacheOf(settings.cache, config.cacheDir ?? "") : undefined;
     const systemFolders = { consoleFolders: settings.consoleFolders, systemFolderNames: settings.systemFolderNames };
@@ -2486,10 +2584,12 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         ? []
         : clicked
           ? !kind || isMsi(clicked.filename) === (kind === "msi") ? [clicked] : []
-          : bestAssets(wanted(release.assets), config.os, config.arch, settings.releaseAssetFilter, kind, platform);
+          : formatChoices(wanted(release.assets), config.os, config.arch, settings.releaseAssetFilter, kind, platform, was ? "automatic" : preference);
       // A file the player picked that a later release names differently: they pick again, even from one.
       const missed = !stray && !candidates.length && !clicked && Boolean(custom && settings.releaseAssetFilter);
-      if (missed) candidates = bestAssets(wanted(release.assets), config.os, config.arch, undefined, kind, platform);
+      if (missed) candidates = formatChoices(wanted(release.assets), config.os, config.arch, undefined, kind, platform, was ? "automatic" : preference);
+      // An update keeps to the kind of file installed, an archive, an AppImage or a Flatpak bundle, without asking.
+      if (was && !clicked && config.os === "linux") candidates = keepFormat(candidates, installedFormat(was, pickedBefore(candidates, lastPick)));
       let [asset, ...others] = candidates;
       // An automatic update never stops to ask: it waits until the launcher starts again, or the player updates it.
       const waitForPlayer = (until = Infinity) => {
@@ -2599,7 +2699,10 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const githubHost = custom?.provider === "github" ? (custom.host ?? "github.com") : undefined;
       const hostToken = githubHost ? tokensNow.current[githubHost] : undefined;
       const viaApi = githubHost && hostToken ? githubAsset(githubProvider.apiBase(githubHost), custom!.repository, asset.id) : undefined;
-      const done = await native.install({
+      // Waiting for a slot shows as Waiting; its download shows as it starts.
+      const waits = () => setJobs((j) => ({ ...j, [entry.id]: { id: entry.id, phase: "waiting", received: 0, total: null } }));
+      const starts = () => setJobs((j) => (j[entry.id] && !("error" in j[entry.id]) && (j[entry.id] as Progress).phase === "waiting" ? { ...j, [entry.id]: { id: entry.id, phase: "downloading", received: 0, total: null } } : j));
+      const done = await slots.current.run(entry.id, () => (starts(), native.install({
         id: entry.id,
         url: viaApi ?? asset.url,
         ...(viaApi && { githubToken: hostToken, fallbackUrl: asset.url }),
@@ -2615,7 +2718,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         program: was?.installer ? was.program : undefined,
         ...(cacheNow && { cache: cacheUse(cacheNow, { id: entry.id, version: release.version, os: asset.os, arch: asset.architecture, slug: entry.slug }, protectedFiles(installs)) }),
         ...(keepSetup && { runSetup: false }),
-      });
+      })), waits);
       // Installed only, keeping every system's files or source code: those come once it's in, in the background.
       if (cacheNow?.mode === "installed" && (cacheNow.allPlatforms || cacheNow.sources) && !custom) requestCache([entry.id]);
       // A Windows installer's program, when Quiver can't tell which it is: the player says, as in Quiver Launcher 3.
@@ -2646,7 +2749,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const dir = into && !msi ? done.dir : i[entry.id]?.dir;
         const inApps = into && !msi ? Boolean(group) || appsFolders(i, config.appsDir).some((f) => samePath(f.path, into)) : i[entry.id]?.inApps;
         const kept = into && !msi ? group : i[entry.id]?.group;
-        return { ...i, [entry.id]: { dir, ...(inApps ? { inApps: true as const } : {}), ...(kept ? { group: kept } : {}), lastPlayed: i[entry.id]?.lastPlayed, ...(installedAt ? { installedAt } : {}), playTime: i[entry.id]?.playTime, ...(i[entry.id]?.copies ? { copies: i[entry.id].copies } : {}), ...(launch ? { launch } : {}), ...(updates ? { updates } : {}), ...(skip ? { skip } : {}), ...(declined ? { declined } : {}), ...(unverified ? { unverified: true } : {}), ...(blocked ? { blocked } : {}), ...(checksum ? { checksum } : {}), ...(pick ? { pick } : {}), ...(files ? { files } : {}), version: release.version, releasedAt: release.releasedAt, releaseId: release.id, folder, executables: msi ? [] : executables, ...(done.installer ? { installer: done.installer, ...(program ? { program } : {}) } : {}), ...(done.setup ? { setup: true as const } : {}), ...(wine ? { wine: true } : {}) } };
+        return { ...i, [entry.id]: { dir, ...(inApps ? { inApps: true as const } : {}), ...(kept ? { group: kept } : {}), lastPlayed: i[entry.id]?.lastPlayed, ...(installedAt ? { installedAt } : {}), playTime: i[entry.id]?.playTime, ...(i[entry.id]?.copies ? { copies: i[entry.id].copies } : {}), ...(launch ? { launch } : {}), ...(updates ? { updates } : {}), ...(skip ? { skip } : {}), ...(declined ? { declined } : {}), ...(unverified ? { unverified: true } : {}), ...(blocked ? { blocked } : {}), ...(checksum ? { checksum } : {}), ...(pick ? { pick } : {}), ...(format ? { format: format as Install["format"] } : {}), ...(files ? { files } : {}), version: release.version, releasedAt: release.releasedAt, releaseId: release.id, folder, executables: msi ? [] : executables, ...(done.installer ? { installer: done.installer, ...(program ? { program } : {}) } : {}), ...(done.setup ? { setup: true as const } : {}), ...(wine ? { wine: true } : {}) } };
       });
       setJobs(({ [entry.id]: _, ...rest }) => rest);
       setFinished((f) => [{ id: entry.id, version: release.version, update: Boolean(from), at: Date.now() }, ...f.filter((d) => d.id !== entry.id)]);
@@ -2881,6 +2984,13 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       }
     },
     setUpdates: (id, updates) => setInstalls((i) => (i[id] ? { ...i, [id]: { ...i[id], updates } } : i)),
+    // A file picked by its kind (".appimage") named the kind it was: a pick by name still tells files of the new one apart.
+    setFormat: (id, format) =>
+      setInstalls((i) => {
+        if (!i[id]) return i;
+        const { pick, ...rest } = i[id];
+        return { ...i, [id]: { ...rest, format, ...(pick && !pick.startsWith(".") ? { pick } : {}) } };
+      }),
     setPrereleases: (id, prereleases) =>
       setInstalls((i) => {
         if (!i[id]) return i;
@@ -3524,7 +3634,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         setAppMoves(({ [id]: _, ...rest }) => rest);
       }
     },
-    cancel: (id) => void native.cancelInstall(id).catch(() => {}),
+    cancel: (id) => void (slots.current.cancel(id) || native.cancelInstall(id).catch(() => {})),
   };
   const now = useRef(value);
   now.current = value;
