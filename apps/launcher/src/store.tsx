@@ -504,7 +504,7 @@ const SYSTEM_NAMES: Record<string, [short: string, full: string]> = {
   gb: ["GB", "Game Boy"], vb: ["VB", "Virtual Boy"], gbc: ["GBC", "Game Boy Color"], gba: ["GBA", "Game Boy Advance"], nds: ["NDS", "Nintendo DS"], "3ds": ["3DS", "Nintendo 3DS"],
   ps1: ["PS1", "PlayStation"], ps2: ["PS2", "PlayStation 2"], ps3: ["PS3", "PlayStation 3"], ps4: ["PS4", "PlayStation 4"], ps5: ["PS5", "PlayStation 5"],
   psp: ["PSP", "PlayStation Portable"], vita: ["PSV", "PlayStation Vita"],
-  "og xbox": ["Xbox", "Xbox"], x360: ["X360", "Xbox 360"], xone: ["XOne", "Xbox One"],
+  "og xbox": ["Xbox", "Xbox"], x360: ["X360", "Xbox 360"], xone: ["XOne", "Xbox One"], xsx: ["XSX", "Xbox Series X-S"],
   sms: ["SMS", "Sega Master System"], gg: ["GG", "Sega Game Gear"], gen: ["GEN", "Sega Genesis"], segacd: ["SCD", "Sega CD"], "32x": ["32X", "Sega 32X"], saturn: ["SAT", "Sega Saturn"], dreamcast: ["DC", "Sega Dreamcast"],
   cdi: ["CD-i", "CD-i"], "3do": ["3DO", "3DO"], ami: ["Amiga", "Amiga"], arcade: ["Arcade", "Arcade"], pc: ["PC", "PC"], mobile: ["Mobile", "Mobile"],
 };
@@ -539,7 +539,8 @@ export function systemFolder(key: string, naming: SystemNaming = "short", consol
   if (key === "port:other") return "Ports/Other";
   const id = key.replace(/^port:/, "");
   // In full, the catalog's name for it, as Settings and the library show it ("Sega Dreamcast").
-  const full = consoleNames[id] ? folderNameFor(consoleNames[id]) : (SYSTEM_NAMES[id]?.[1] ?? id);
+  // "Xbox Series X|S" can't be a folder name as it's written: its "|" reads as "-" there.
+  const full = consoleNames[id] ? folderNameFor(consoleNames[id].replace(/\s*\|\s*/g, "-")) : (SYSTEM_NAMES[id]?.[1] ?? id);
   return `Ports/${naming === "full" ? full : (SYSTEM_NAMES[id]?.[0] ?? full)}`;
 }
 

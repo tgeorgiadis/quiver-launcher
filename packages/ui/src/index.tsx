@@ -215,7 +215,7 @@ export function Artwork({
 const SPECIAL: Record<string, string> = {
   "3ds": "3DS", gb: "GB", gba: "GBA", gbc: "GBC", gcn: "GCN", n64: "N64", nds: "NDS", nes: "NES", snes: "SNES",
   pc: "PC", ps1: "PS1", ps2: "PS2", psp: "PSP", smd: "SMD", ufc: "UFC", wwe: "WWE", wwf: "WWF", wcw: "WCW", nwo: "nWo",
-  x360: "X360", xmen: "X-Men", yugioh: "Yu-Gi-Oh!", pokemon: "Pokémon", initiald: "Initial D", naomi2: "NAOMI 2",
+  x360: "X360", xsx: "XSX", xmen: "X-Men", yugioh: "Yu-Gi-Oh!", pokemon: "Pokémon", initiald: "Initial D", naomi2: "NAOMI 2",
   gbarecomp: "GBARecomp", psxrecomp: "PSXRecomp", rexglue: "ReXGlue", einhander: "Einhänder", dantes: "Dante's",
   soulcalibur: "SoulCalibur", "co-op": "Co-op",
   // What a player installs is the source port; a decomp is the code it's built from.
