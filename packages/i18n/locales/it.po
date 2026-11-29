@@ -6097,6 +6097,7 @@ msgstr "Quiver non la installerà."
 msgid "Quiver won't install this release"
 msgstr "Quiver non installerà questa versione"
 
+#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/store.tsx
 msgid "Quiver's catalog has no app at that address."
 msgstr "Il catalogo di Quiver non ha nessuna app a quell'indirizzo."

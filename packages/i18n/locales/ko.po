@@ -6097,6 +6097,7 @@ msgstr "Quiver는 이 버전을 설치하지 않아요."
 msgid "Quiver won't install this release"
 msgstr "Quiver는 이 버전을 설치하지 않아요"
 
+#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/store.tsx
 msgid "Quiver's catalog has no app at that address."
 msgstr "Quiver 카탈로그에 해당 주소의 앱이 없습니다."

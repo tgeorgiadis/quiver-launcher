@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
-import type { AppQuery, Asset, Entry, GameMatch, Os, Page, ProjectType } from "@quiverlauncher/api";
+import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
@@ -96,7 +96,7 @@ export function App() {
   useTray();
   useDiscordPresence();
   useDownloadCache();
-  const { library, client, settings, setSettings, config, catalog, catalogTotal, consoles, remember } = useLauncher();
+  const { library, client, settings, setSettings, config, catalog, catalogTotal, consoles, remember, setNotice } = useLauncher();
   // TV mode, a larger look over the library and Browse: turned on, or by itself in Steam's Game Mode.
   const tv = tvModeOn(settings, config);
   const setTv = (on: boolean) => setSettings({ ...settings, tvMode: on ? "on" : "off" });
@@ -152,6 +152,31 @@ export function App() {
     },
     [catalog, client, openApp],
   );
+  // A quiverlauncher:// link, as Open in Quiver Launcher on an app's page on quiverlauncher.com makes (links.rs): that
+  // app's page, over whatever is showing. Those that came while the page loaded are taken now.
+  const catalogNow = useRef(catalog);
+  catalogNow.current = catalog;
+  useEffect(() => {
+    const follow = async () => {
+      for (const link of await native.takeLinks().catch(() => [])) {
+        if (link.kind !== "app") continue;
+        const { slug } = link;
+        let failed: unknown;
+        const entry =
+          Object.values(catalogNow.current).find((e) => e.slug === slug) ??
+          (await client.app(slug).then(
+            (d) => d.entry,
+            (e: unknown) => void (failed = e),
+          ));
+        if (entry) openApp(entry);
+        else if (failed instanceof ApiError && failed.status === 404) setNotice(t`Quiver's catalog has no app at that address.`, { stays: true });
+        else setNotice(t`Couldn't reach quiverlauncher.com. Check your connection and try again.`, { stays: true });
+      }
+    };
+    void follow();
+    const listening = native.onLinks(() => void follow());
+    return () => void listening.then((stop) => stop());
+  }, [client, openApp, setNotice]);
   const discussionNav = useMemo(
     () => ({ openDiscussion, openCommunity, openApp: openAppDiscussions, signIn: () => setSigningIn(true) }),
     [openDiscussion, openCommunity, openAppDiscussions],

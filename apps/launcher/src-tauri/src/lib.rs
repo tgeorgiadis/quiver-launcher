@@ -15,6 +15,7 @@ mod host;
 mod install;
 mod keyboard;
 mod launch;
+mod links;
 mod mods;
 mod move_journal;
 mod msi;
@@ -2842,7 +2843,13 @@ pub fn run() {
     if args.iter().any(|a| a == shortcut_play::LAUNCH) {
         std::process::exit(shortcut_play::helper(&args));
     }
-    let builder = tauri::Builder::default();
+    // Started by a link to one of its pages (links.rs): the Quiver that's open takes it, if one is.
+    let link = links::from_args(&args);
+    #[cfg(desktop)]
+    if link.as_deref().is_some_and(links::forward) {
+        return;
+    }
+    let builder = tauri::Builder::default().manage(links::Links::new(link.as_deref().and_then(links::parse)));
     // Chromium without its sandbox, as WebKitGTK ran here: with it, CEF aborts at start where unprivileged user
     // namespaces are restricted (Ubuntu 24.04 on) unless a setuid chrome-sandbox is installed, which only a deb
     // can do. QUIVER_CDP_PORT opens the DevTools protocol on 127.0.0.1, for tests and debugging.
@@ -2867,6 +2874,10 @@ pub fn run() {
     #[cfg(windows)]
     let builder = if std::env::var_os("QUIVER_DATA").is_none() && portable_data().is_none() {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            // A link that started a Quiver as this one was starting, before it listened (links.rs).
+            if let Some(target) = links::from_args(&args).as_deref().and_then(links::parse) {
+                return links::arrived(app, target);
+            }
             // One a shortcut started with no window finds this one answering already.
             let unseen = [tray::ARG, shortcut_play::HOST, shortcut_play::UPLOAD];
             if !args.iter().any(|a| unseen.contains(&a.as_str())) {
@@ -2980,6 +2991,9 @@ pub fn run() {
             app.manage(Playing::default());
             app.manage(picker::Picks::default());
             gamepad::start(app.handle().clone());
+            // A portable copy or an AppImage opens Quiver's links, when no installed copy does.
+            #[cfg(any(windows, target_os = "linux"))]
+            std::thread::spawn(links::register);
             #[cfg(all(feature = "cef", target_os = "linux"))]
             x11_wheel::start(app.handle().clone());
             #[cfg(target_os = "linux")]
@@ -3130,7 +3144,8 @@ pub fn run() {
             pick_proton,
             gamepad::controllers,
             gamepad::page_focus,
-            gamepad::controller_labels
+            gamepad::controller_labels,
+            links::take_links
         ])
         .build(tauri::generate_context!())
         .expect("error while running Quiver Launcher")
@@ -3141,6 +3156,13 @@ pub fn run() {
             }
             if let tauri::RunEvent::Exit = _event {
                 shortcut_play::stop_listening(_app);
+            }
+            // macOS hands a link to the Quiver that's open, or to the one it starts for it (links.rs).
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &_event {
+                for target in urls.iter().filter_map(|url| links::parse(url.as_str())) {
+                    links::arrived(_app, target);
+                }
             }
             // Back from an app started from Quiver: that's its play time.
             #[cfg(target_os = "android")]
