@@ -1,12 +1,12 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
 import type { AppQuery, Asset, Entry, GameMatch, Os, Page, ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
 import type { MessageDescriptor } from "@lingui/core";
 import { Artwork, OS_NAMES, PlatformIcons, ReleaseBadge, SourcedImage, cardSources, tagLabel, warmImage } from "@quiverlauncher/ui";
-import { PORTABLE_FILE, availableOn, canGet, catalogOs, declinedUpdate, earlyGetOffer, earlyOffer, filesAddable, folderNameOf, hasUpdate, locatable, movable, noProgram, pulledVerified, renamable, rootOf, samePath, skipped, stillWaiting, tvModeOn, updateFor, updatesByItself, updatesOf, useJob, useLauncher, KeptLauncher, versionKnown, type AppMove, type Choice } from "./store";
+import { PORTABLE_FILE, availableOn, canGet, catalogOs, declinedUpdate, earlyGetOffer, earlyOffer, filesAddable, folderNameOf, hasUpdate, locatable, movable, noProgram, pulledVerified, renamable, rootOf, samePath, setupBatch, skipped, stillWaiting, tvModeOn, updateFor, updatesByItself, updatesOf, useJob, useLauncher, KeptLauncher, versionKnown, type AppMove, type Choice, type SetupAsking } from "./store";
 import { TabPrompt } from "./pad-hints";
 import { Dialog, FilterPill, LibraryPage, MultiPill, Popover, consoleOptions, filterLabel, pickedLabel, projectTypeOptions, withOverrides, type MultiOption } from "./library";
 import { BrowseCardOptions, browseCardSource, useBrowseCards, useLibraryView, useSidebarFits } from "./library-view";
@@ -502,6 +502,7 @@ export function App() {
       {adding && <AddApp onClose={() => setAdding(false)} onOpen={openApp} />}
       <ChooseFile />
       <UnverifiedPrompt />
+      <SetupPrompt />
       <UninstallPrompt />
       <RenameFolderPrompt />
       <GameFailedPrompt />
@@ -2996,8 +2997,10 @@ function PlaceAppPrompt() {
     setError(null);
     if (!install) {
       close();
-      void get(entry, asked?.release, { ...asked?.options, to });
-      for (const other of also) void get(catalog[other.id] ?? other, undefined, { to });
+      // Asked once for them all where their setup windows would open (`SetupBatch`).
+      const setups = also.length ? setupBatch() : undefined;
+      void get(entry, asked?.release, { ...asked?.options, to, ...(setups && { setups }) });
+      for (const other of also) void get(catalog[other.id] ?? other, undefined, { to, setups });
       return;
     }
     moveApp(placing.id, to).then(
@@ -3354,6 +3357,53 @@ function UnverifiedPrompt() {
           <button onClick={() => resolve(true)}>
             <Trans>Install anyway</Trans>
           </button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * A setup window that opens though "Run setup programs for me" is off (`setupAsked`): an app its setup installed, which
+ * updates through it, or a Windows Installer package. Asked once for apps installed or updated together, naming them
+ * all (`SetupBatch`). Running it is the default, as the player just asked for the install.
+ */
+function SetupPrompt() {
+  const { askingSetup, asking, choice } = useLauncher();
+  // After a file choice or another question open for an app, not on top of it.
+  if (!askingSetup || asking || choice) return null;
+  return <SetupPromptDialog key={askingSetup.id} question={askingSetup} />;
+}
+
+function SetupPromptDialog({ question }: { question: SetupAsking }) {
+  const { entries, update, resolve } = question;
+  const count = entries.length;
+  const name = entries[0].projectName;
+  const names = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(entries.map((e) => e.projectName));
+  const title = count > 1 ? plural(count, { one: "Open the setup program of # app?", other: "Open the setup programs of # apps?" }) : t`Open ${name}'s setup program?`;
+  return (
+    <Dialog label={title} onClose={() => resolve(false)}>
+      <div className="detail-body setup-prompt">
+        <h2>
+          <Package size={18} /> {title}
+        </h2>
+        <p>
+          {count > 1
+            ? update
+              ? t`These apps update with their own setup programs: ${names}. Quiver opens them one at a time, and you finish each one there.`
+              : t`These apps install with their own setup programs: ${names}. Quiver opens them one at a time, and you finish each one there.`
+            : update
+              ? t`${name} updates with its own setup program. Quiver opens it, and you finish it there.`
+              : t`${name} installs with its own setup program. Quiver opens it, and you finish it there.`}
+        </p>
+        <p className="muted">
+          <Trans>To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder.</Trans>
+        </p>
+        <div className="row">
+          <button className="primary" autoFocus onClick={() => resolve(true)}>
+            {count > 1 ? t`Run their setups` : t`Run its setup`}
+          </button>
+          <button onClick={() => resolve(false)}>{count > 1 ? t`Skip them` : t`Cancel`}</button>
         </div>
       </div>
     </Dialog>

@@ -378,6 +378,10 @@ msgstr "{count, plural, one {Move it to {0} too} other {Move them to {1} too}}"
 msgid "{count, plural, one {New apps install in {to}. Your # installed app stays where it is and plays from there.} other {New apps install in {to}. Your # installed apps stay where they are and play from there.}}"
 msgstr "{count, plural, one {New apps install in {to}. Your # installed app stays where it is and plays from there.} other {New apps install in {to}. Your # installed apps stay where they are and play from there.}}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {Open the setup program of # app?} other {Open the setup programs of # apps?}}"
+msgstr "{count, plural, one {Open the setup program of # app?} other {Open the setup programs of # apps?}}"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "{count, plural, one {Puts its # app on a page anyone with the link can see, and add to their library.} other {Puts its # apps on a page anyone with the link can see, and add to their library.}}"
 msgstr "{count, plural, one {Puts its # app on a page anyone with the link can see, and add to their library.} other {Puts its # apps on a page anyone with the link can see, and add to their library.}}"
@@ -686,6 +690,10 @@ msgstr "{name} couldn't be set up"
 msgid "{name} icon"
 msgstr "{name} icon"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} installs with its own setup program. Quiver opens it, and you finish it there."
+msgstr "{name} installs with its own setup program. Quiver opens it, and you finish it there."
+
 #: ../../apps/launcher/src/store.tsx
 msgid "{name} is in your library."
 msgstr "{name} is in your library."
@@ -735,6 +743,10 @@ msgstr "{name} needs your own copy of the game to run. Choose the folder with th
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "{name} needs your own copy of the game to run. Choose the ROM, and Quiver checks it and puts it where {name} needs it."
 msgstr "{name} needs your own copy of the game to run. Choose the ROM, and Quiver checks it and puts it where {name} needs it."
+
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} updates with its own setup program. Quiver opens it, and you finish it there."
+msgstr "{name} updates with its own setup program. Quiver opens it, and you finish it there."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
@@ -5397,6 +5409,10 @@ msgstr "Open"
 msgid "Open {app} in the catalog's admin pages on quiverlauncher.com"
 msgstr "Open {app} in the catalog's admin pages on quiverlauncher.com"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Open {name}'s setup program?"
+msgstr "Open {name}'s setup program?"
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Open {shown}'s folder in the download cache"
 msgstr "Open {shown}'s folder in the download cache"
@@ -6462,6 +6478,10 @@ msgstr "Review"
 msgid "Run installer again"
 msgstr "Run installer again"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Run its setup"
+msgstr "Run its setup"
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Run setup again"
 msgstr "Run setup again"
@@ -6469,6 +6489,10 @@ msgstr "Run setup again"
 #: ../../apps/launcher/src/app-files.tsx
 msgid "Run setup programs for me"
 msgstr "Run setup programs for me"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Run their setups"
+msgstr "Run their setups"
 
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Run with"
@@ -7135,6 +7159,10 @@ msgid "Skip setup"
 msgstr "Skip setup"
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Skip them"
+msgstr "Skip them"
+
+#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/card-menu.tsx
 msgid "Skip this update"
 msgstr "Skip this update"
@@ -7765,6 +7793,14 @@ msgstr "There's already a file where {name} reads it."
 msgid "There's no log of its setup step."
 msgstr "There's no log of its setup step."
 
+#: ../../apps/launcher/src/App.tsx
+msgid "These apps install with their own setup programs: {names}. Quiver opens them one at a time, and you finish each one there."
+msgstr "These apps install with their own setup programs: {names}. Quiver opens them one at a time, and you finish each one there."
+
+#: ../../apps/launcher/src/App.tsx
+msgid "These apps update with their own setup programs: {names}. Quiver opens them one at a time, and you finish each one there."
+msgstr "These apps update with their own setup programs: {names}. Quiver opens them one at a time, and you finish each one there."
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "These are my saves"
 msgstr "These are my saves"
@@ -7962,6 +7998,10 @@ msgstr "Title"
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Titles kept in the download cache"
 msgstr "Titles kept in the download cache"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder."
+msgstr "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder."
 
 #. When something happened, as in "Updated today"
 #: ../ui/src/index.tsx
