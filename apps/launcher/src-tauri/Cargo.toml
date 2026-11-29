@@ -24,7 +24,7 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["fs", "io-util", "net", "sync"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "system-proxy"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
 futures-util = "0.3"
 sha2 = "0.10"
 sha1 = "0.10"
@@ -86,10 +86,12 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 # Asking for administrator rights for a program that needs them (elevate.rs), a drive's free space (apps_folder.rs),
 # and the memory installed, for feedback (specs.rs).
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinHttp", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.55"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# The system's proxy (net.rs). Windows asks WinHTTP for its own instead: this feature reads it from the registry there.
+reqwest = { version = "0.12", default-features = false, features = ["system-proxy"] }
 # The free space on a drive, before apps move to it (apps_folder.rs); Linux has it already, above.
 libc = "0.2"
 
