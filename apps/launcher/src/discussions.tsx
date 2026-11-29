@@ -330,7 +330,7 @@ export function DiscussionsTab({ entryId, thread, detailsBeside }: { entryId: st
 function ThreadPane({ id, back, onClose, beside, inApp, detailsBeside }: { id: string; back: string; onClose: () => void; beside?: boolean; inApp?: boolean; detailsBeside?: boolean }) {
   const pane = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLButtonElement>(null);
-  const room = useRoom(pane, !!beside);
+  useRoom(pane, !!beside);
   useEscapeCloses(pane, onClose);
   // The focus to it, to read on from with the d-pad, and its top into sight when the list it took the place of was scrolled past it.
   useLayoutEffect(() => {
@@ -340,7 +340,7 @@ function ThreadPane({ id, back, onClose, beside, inApp, detailsBeside }: { id: s
     if (el && view && !beside && el.getBoundingClientRect().top < view.getBoundingClientRect().top) el.scrollIntoView({ block: "start" });
   }, [beside]);
   return (
-    <div ref={pane} className="thread-pane" data-beside={beside || undefined} style={beside && room ? { maxHeight: room } : undefined}>
+    <div ref={pane} className="thread-pane" data-beside={beside || undefined}>
       {beside ? (
         <button ref={first} type="button" className="icon thread-close" aria-label={t`Close discussion`} title={t`Close discussion`} onClick={onClose}>
           <X size={18} aria-hidden="true" />
@@ -357,20 +357,42 @@ function ThreadPane({ id, back, onClose, beside, inApp, detailsBeside }: { id: s
   );
 }
 
-/** How tall `box` can be and stay whole in the window as the page scrolls (it's sticky), when `on`. */
+/**
+ * Beside the list, `box` only as tall as the view below its top, so its end (the comment box) is in sight without the
+ * page scrolling too: under the title at first, then the whole view, less 16px each end, once the page scrolls by. Its
+ * column at least that tall, so with a short list the page's height doesn't follow the pane's as it fits itself.
+ */
 function useRoom(box: RefObject<HTMLElement | null>, on: boolean) {
-  const [room, setRoom] = useState<number>();
   useLayoutEffect(() => {
-    const view = box.current?.closest("main");
-    if (!on || !view) return;
-    const measure = () => setRoom(view.clientHeight - 32);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const sized = new ResizeObserver(measure);
-    sized.observe(view);
-    return () => sized.disconnect();
+    const el = box.current;
+    const view = el?.closest("main");
+    if (!on || !el || !view) return;
+    const column = el.parentElement;
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      const area = view.getBoundingClientRect();
+      const top = Math.max(el.getBoundingClientRect().top, area.top + 16);
+      el.style.maxHeight = `${Math.max(Math.round(area.bottom - top - 16), 160)}px`;
+      if (column) column.style.minHeight = `${view.clientHeight - 32}px`;
+    };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(fit);
+    };
+    fit();
+    view.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("resize", later);
+    const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(later);
+    sized?.observe(view);
+    return () => {
+      cancelAnimationFrame(frame);
+      view.removeEventListener("scroll", later);
+      window.removeEventListener("resize", later);
+      sized?.disconnect();
+      el.style.maxHeight = "";
+      if (column) column.style.minHeight = "";
+    };
   }, [box, on]);
-  return on ? room : undefined;
 }
 
 /** A discussion's facts, in the column beside it on a wide app page: who started it and when, its comments, its last activity, and following or reporting it. */
