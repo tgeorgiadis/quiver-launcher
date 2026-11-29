@@ -116,6 +116,10 @@ pub fn register() {
     if let Ok((command, _)) = classes.create_subkey(format!(r"Software\Classes\{SCHEME}\shell\open\command")) {
         let _ = command.set_value("", &format!("{} \"%1\"", crate::shortcut::windows_quote(&exe.to_string_lossy())));
     }
+    // Programs already running (the browser a link is clicked in) keep the program they last found for the scheme
+    // until Windows says it changed.
+    use windows_sys::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST};
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, std::ptr::null(), std::ptr::null()) };
 }
 
 /// The program a registered command starts: its first word, or the quoted part.
