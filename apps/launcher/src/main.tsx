@@ -69,8 +69,10 @@ const typing = (el: Element | null) => {
   return !!field && !(field instanceof HTMLInputElement && /^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/.test(field.type));
 };
 // Only a right-click on the selection itself: anywhere else, even with text selected, the engine opens the page's menu.
+// Not on a link in it, where the engine adds the link's own items (Open link in new window, Save link as).
 // The pointer is in the screen's pixels, the selection's boxes in getBoundingClientRect's (zoom.ts).
 const onSelection = (e: MouseEvent) => {
+  if ((e.target as Element | null)?.closest?.("a[href]")) return false;
   const selection = getSelection();
   if (!selection || selection.isCollapsed) return false;
   const s = boxZoom() / zoom();
