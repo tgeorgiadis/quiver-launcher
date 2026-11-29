@@ -51,8 +51,9 @@ export function Setup({ onClose, onSignIn }: { onClose: (brought: boolean) => vo
   const answered = (s: Step): Partial<Settings> =>
     s === "v3" ? { oldLibraryNoticeSeen: true } : s === "usage" ? { telemetryNoticeSeen: true } : s === "copies" ? { copyFoldersAsked: true } : s === "updates" ? { appUpdatesAsked: true } : {};
   // From the settings as they are by then: an import that finishes on a step saves the apps it hid.
+  // A new player's library starts as a grid with its playlists in the side panel; one who's chosen already keeps theirs.
   const finish = (skipped: boolean) => {
-    setSettings((s) => ({ ...s, ...(skipped ? {} : answered(step)), setupDone: true }));
+    setSettings((s) => ({ ...s, ...(skipped ? {} : answered(step)), library: { ...s.library, playlists: s.library?.playlists ?? "side" }, setupDone: true }));
     track("setup_finished", { skipped, step, brought });
     onClose(brought);
   };
