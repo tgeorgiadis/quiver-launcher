@@ -24,7 +24,7 @@ import { jumpLetters, letterOf } from "./letters";
 import { LetterIndex } from "./letter-index";
 import { versionLabel } from "./versions";
 import { useAccount } from "./account";
-import { hasFilters, inCollection, matches, movedKey, newKey, pickedOutside, type AppFacts, type Collection } from "./sync";
+import { hasFilters, inCollection, matches, movedKey, newKey, type AppFacts, type Collection } from "./sync";
 import { isLocal, isOwn } from "./custom";
 import { withPictures, type Pictures } from "./custom-art";
 import { LIBRARY_SORTS, compareApps, isLibrarySort, type LibrarySort } from "./sort";
@@ -341,7 +341,9 @@ export function LibraryPage({
   const fitTabs = () => {
     const row = tabRow.current;
     const tools = bar.current?.querySelector<HTMLElement>(".library-tools");
-    if (!bar.current || !tools) return;
+    // Not while the library is out of the page (another tab's showing, kept-screen.tsx): it measures nothing there,
+    // and it'd come back as a phone's, Group by and the tabs popping in a moment after.
+    if (!bar.current || !tools || !bar.current.isConnected || !bar.current.clientWidth) return;
     const across = (el: HTMLElement) => {
       const items = ([...el.children] as HTMLElement[]).filter((item) => !item.matches(".library-show"));
       return items.length ? items[items.length - 1].offsetLeft + items[items.length - 1].offsetWidth - items[0].offsetLeft : 0;
@@ -419,17 +421,16 @@ export function LibraryPage({
     names: [entry.projectName, ...entry.games.map((g) => g.title)],
   });
   const sortFacts = (e: Entry) => ({ lastPlayed: installs[e.id]?.lastPlayed, installedAt: installs[e.id]?.installedAt, addedAt: inLibrary.get(e.id)?.addedAt, installed: Boolean(installs[e.id]) });
-  // What the tab holds before the search and filters: library apps, plus picked or listed apps not in the library.
+  // What the tab holds before the search and filters: library apps, or a followed playlist's apps.
   const candidates: { entry: Entry; item?: LibraryItem }[] = collection?.follows
     ? (loaded?.items ?? []).flatMap((i) => {
         if (i.kind !== "entry") return [];
         const item = inLibrary.get(i.entry.id);
         return [{ entry: item && catalog[item.id] ? withOverrides(catalog[item.id], item.overrides) : i.entry, item }];
       })
-    : [
-        ...shown.flatMap((i) => (catalog[i.id] ? [{ entry: withOverrides(catalog[i.id], i.overrides), item: i }] : [])),
-        ...pickedOutside(collection, (id) => inLibrary.has(id), catalog).map((id) => ({ entry: catalog[id] })),
-      ];
+    : // A playlist of the player's shows only library apps: one it still names that has left the library (as removing an
+      // app left it before issues 555 and 559) would be a card nothing can be done with.
+      shown.flatMap((i) => (catalog[i.id] ? [{ entry: withOverrides(catalog[i.id], i.overrides), item: i }] : []));
   // What the filters choose from: every app in the library, hidden ones too, and any the tab adds; the player's own
   // tags as well as the catalog's.
   const choosable = [...all.flatMap((i) => (catalog[i.id] ? [withOverrides(catalog[i.id], i.overrides)] : [])), ...candidates.flatMap((c) => (c.item ? [] : [c.entry]))];
@@ -514,7 +515,7 @@ export function LibraryPage({
       {editing && (
         <PlaylistEditor
           collection={editing}
-          picked={(editing.apps ?? []).filter((id) => inLibrary.has(id)).length + pickedOutside(editing, (id) => inLibrary.has(id), catalog).length}
+          picked={(editing.apps ?? []).filter((id) => inLibrary.has(id)).length}
           library={choosable}
           ownTags={ownTags}
           on={sharedEntries}
@@ -549,12 +550,9 @@ export function LibraryPage({
   /** The catalog apps on a playlist now, as it shows them (not hidden ones), which sharing it puts on the shared playlist. */
   function sharedEntries(c: Collection) {
     const ids = new Set(c.apps ?? []);
-    return [
-      ...all.flatMap((i) =>
-        catalog[i.id] && !hidden.has(i.id) && (ids.has(i.id) || (hasFilters(c) && matches(c, facts(catalog[i.id], i), makers))) ? [catalog[i.id]] : [],
-      ),
-      ...pickedOutside(c, (id) => inLibrary.has(id), catalog).map((id) => catalog[id]),
-    ];
+    return all.flatMap((i) =>
+      catalog[i.id] && !hidden.has(i.id) && (ids.has(i.id) || (hasFilters(c) && matches(c, facts(catalog[i.id], i), makers))) ? [catalog[i.id]] : [],
+    );
   }
   if (!all.length && !loose.length && !collections.length)
     return (
@@ -1243,8 +1241,8 @@ const playedAgo = (time: number, now = Date.now()) => {
  * What this computer has of an app, for the line under its card: its state (app.css colours some) and its words. A
  * download's progress is in the card's button; this only says one is under way.
  */
-export function copyOf(c: { busy?: "downloading" | "installing"; update: boolean; installed: boolean; lastPlayed?: number; inLibrary: boolean }) {
-  if (c.busy) return { state: "busy", text: c.busy === "installing" ? t`Installing` : t`Downloading` };
+export function copyOf(c: { busy?: "waiting" | "downloading" | "installing"; update: boolean; installed: boolean; lastPlayed?: number; inLibrary: boolean }) {
+  if (c.busy) return { state: "busy", text: c.busy === "installing" ? t`Installing` : c.busy === "waiting" ? t`Waiting to download` : t`Downloading` };
   if (c.update) return { state: "update", text: t`Update available` };
   if (c.lastPlayed) return { state: "played", text: playedAgo(c.lastPlayed) };
   if (c.installed) return { state: "ready", text: t`Installed, not played yet` };
@@ -1283,15 +1281,16 @@ function ContinuePlaying({ entry, played, onOpen, action }: { entry: Entry; play
     <section className={`continue app-backdrop${art ? " has-art" : ""}`} aria-label={t`Continue playing`}>
       {art && <SourcedImage key={art} className="backdrop-art" sources={heroSources(art)} alt="" priority onFail={() => {}} />}
       <div className="continue-inner">
-        <span className="continue-label">
-          <Play size={12} fill="currentColor" aria-hidden="true" />
-          <Trans>Continue playing</Trans>
-          <span className="continue-meta">{playedAgo(played)}</span>
-        </span>
         <h2 className="continue-title">
           {name}
           {install && !install.local && <span className="continue-version">{versionLabel(install.version)}</span>}
         </h2>
+        {/* Under the name, not a label over it: what this is, and when it was last played. */}
+        <p className="continue-label">
+          <Play size={12} fill="currentColor" aria-hidden="true" />
+          <Trans>Continue playing</Trans>
+          <span className="continue-meta">{playedAgo(played)}</span>
+        </p>
         <div className="continue-action">
           {install && !jobs[entry.id] ? (
             <>

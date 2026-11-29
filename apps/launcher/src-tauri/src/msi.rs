@@ -22,8 +22,8 @@ const DECLINED: i32 = 1223;
 const ANOTHER_RUNNING: i32 = 1618;
 const NOT_INSTALLED: i32 = 1605;
 
-/// Windows Installer runs one setup at a time, so Quiver's wait their turn.
-static RUNNING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// Windows Installer runs one setup at a time, so Quiver's wait their turn; setup programs take turns with them too (setup.rs).
+pub(crate) static RUNNING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// What a setup put on the computer.
 #[derive(Debug, PartialEq)]

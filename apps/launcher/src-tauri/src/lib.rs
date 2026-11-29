@@ -9,6 +9,7 @@ mod discord;
 #[cfg(windows)]
 mod elevate;
 mod flatpak;
+mod game_log;
 mod gamepad;
 mod host;
 mod install;
@@ -18,6 +19,9 @@ mod mods;
 mod move_journal;
 mod msi;
 mod own_copy;
+mod port_config;
+mod port_prepare;
+mod port_setup;
 mod picker;
 mod provider_http;
 #[cfg_attr(target_os = "android", allow(dead_code))]
@@ -447,6 +451,7 @@ fn present_app_dir(data: &Data, folder: &str, dir: Option<String>) -> Result<Pat
 /// What starts an installed app: its program, or Wine (on Linux) or `open` (a macOS .app) with it.
 /// `program` is one the player picked: exactly that file, never a guess.
 fn target(data: &Data, folder: &str, dir: Option<String>, preferred: &[String], wine: bool, program: Option<String>, options: &launch::LaunchOptions) -> Result<shortcut::Target, String> {
+    let app_folder = app_dir(data, folder, dir.clone()).ok();
     let (exe, wine) = match (&options.executable, program) {
         // The program the player chose in Launch options.
         // A full path is one anywhere, such as a game an installer in the app's folder put on another drive: it starts
@@ -529,10 +534,23 @@ fn target(data: &Data, folder: &str, dir: Option<String>, preferred: &[String], 
         None => (exe.clone(), vec![], false),
     };
     let copies = &options.copies;
+    let setup_file = options.setup_file.as_deref();
+    let plain = options.plain;
     let mut options = launch::parse(options.command.as_deref().unwrap_or_default())?;
     // The player's own copies of the game, as the catalog says to give them (own_copy.rs), before their own options.
     // Through Wine or Proton (Quiver's or Steam's), the game reads a Windows path.
-    let (copy_args, copy_env) = launch::copy_words(copies, OS == "linux" && (program != exe || steam_proton));
+    let windows_paths = OS == "linux" && (program != exe || steam_proton);
+    let (mut copy_args, mut copy_env) = launch::copy_words(copies, windows_paths);
+    // Then what the port's own setup file starts its program with (port_setup.rs).
+    let words = app_folder.as_deref().filter(|_| !plain).and_then(|d| {
+        let m = port_setup::read(d, setup_file)?;
+        let ran = port_prepare::ran(&data.0, &m, d);
+        port_setup::start_words(&m, d, &exe, windows_paths, &port_config::picks(&data.0, d), ran)
+    });
+    if let Some(words) = words {
+        copy_args.extend(words.args);
+        copy_env.extend(words.env);
+    }
     options.after.splice(0..0, copy_args);
     options.env.splice(0..0, copy_env);
     // `open` keeps the arguments it's given for itself unless they follow --args.
@@ -617,13 +635,26 @@ fn start(
     let wine = program == Path::new("wine");
     let mut command = host::command(&program);
     command.args(&args).envs(env).current_dir(&target.dir);
+    // Its output, in a log of its own (game-logs/), so a game that fails can say why (game_log.rs). A file rather
+    // than a pipe: the game outlives the launcher, and a pipe would close under it.
+    // Named for the app, and not started again under one that's already running.
+    let already = id.as_ref().is_some_and(|id| app.state::<Running>().has(id));
+    let log = game_log::GameLog::new(&data.0, id.as_deref().unwrap_or(folder), !already);
+    // The values the port's own setup file asks for in its settings files (port_config.rs), before it reads them. Not
+    // under a copy already running, which may be writing them itself.
+    if let Some(d) = app_folder.as_deref().filter(|_| !already) {
+        if let Some(m) = port_setup::read(d, launch.setup_file.as_deref()).filter(|m| port_setup::starts(m, d, &target.exe)) {
+            let game = launch::port_inputs(&launch.copies).remove("game");
+            port_config::at_start(&m, d, OS == "linux" && (target.program != target.exe || target.steam_proton), game.as_deref());
+        }
+    }
     let spawned: std::io::Result<session::Started> = sandbox::check(&program)
         .and_then(|_| {
             sandbox::game(command)
                 // The game outlives the launcher's console; it shouldn't hold it open.
                 .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
+                .stdout(log.stdio())
+                .stderr(log.stdio())
                 .spawn()
         })
         .map(session::Started::Child);
@@ -649,13 +680,28 @@ fn start(
             // Its folder tells the game's other processes apart only when it's the app's own: a program elsewhere may sit
             // in a folder others share (/usr/bin, say), whose every program would count as the game.
             let own = app_folder.as_ref().is_some_and(|f| session::inside(&target.exe, f)).then(|| target.dir.clone());
-            session::track(game, own, move |seconds| {
+            let folder = folder.to_string();
+            // What the port's own setup file says its exit codes mean (port_setup.rs).
+            let manifest = app_folder.as_deref().and_then(|d| port_setup::read(d, launch.setup_file.as_deref()).map(|m| (m, d.to_path_buf())));
+            let exe = target.exe.clone();
+            session::track(game, own, move |ended| {
+                // A code the port explains: its message, or nothing for a normal close. Otherwise, it closed with an
+                // error right after starting, or crashed: the page offers to report it. Not a second copy of an app
+                // already running, whose output is mixed with the first's.
+                let explained = manifest.as_ref().and_then(|(m, dir)| game_log::explained(&ended, id.clone(), &folder, |code| port_setup::exit(m, dir, &exe, code)));
+                let failure = match explained {
+                    Some(said) => said,
+                    None => game_log::failure(&ended, id.clone(), &folder, &log),
+                };
+                if let Some(failure) = failure.filter(|_| !already) {
+                    let _ = app.emit("app-failed", failure);
+                }
                 let Some(id) = id else { return };
                 app.state::<Running>().closed(&id);
                 if shown {
                     app.state::<discord::Presence>().closed(&id);
                 }
-                if let Some(seconds) = seconds {
+                if let Some(seconds) = ended.seconds {
                     let _ = app.emit("app-closed", Played { id, seconds });
                 }
             });
@@ -1937,10 +1983,36 @@ async fn pick_copy(app: tauri::AppHandle, window: tauri::WebviewWindow, file: ow
         wanted.extend(["z64", "n64", "v64"]);
         wanted.dedup();
     }
+    // A copy packed in an archive too: Quiver unpacks it (unpack_copy).
+    if !wanted.is_empty() {
+        for archive in ["zip", "7z", "rar"] {
+            if !wanted.contains(&archive) {
+                wanted.push(archive);
+            }
+        }
+    }
     let filter = (!folder && !wanted.is_empty()).then_some(("Your copy", wanted.as_slice()));
     let want = if folder { picker::Want::Folder } else { picker::Want::File };
     let path = picker::choose(&app, &window, want, &title, dir.as_deref().map(Path::new), filter).await?;
     Some(path.to_string_lossy().into())
+}
+
+/// A copy the player picked packed in an archive (a .zip, .7z or .rar the app doesn't read itself), unpacked into the
+/// app's folder: the files in it that could be the copy, for the launcher to check (one) or ask which (several).
+/// Null when `path` isn't packed, and is checked as it is.
+#[tauri::command]
+async fn unpack_copy(app: tauri::AppHandle, folder: String, dir: Option<String>, file: own_copy::SetupFile, path: String) -> Result<Option<Vec<own_copy::Found>>, String> {
+    let app_dir = present_app_dir(&app.state::<Data>(), &folder, dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let archive = Path::new(&path);
+        if !own_copy::packed(&file, archive) {
+            return Ok(None);
+        }
+        let into = own_copy::unpacked_dir(&file, &app_dir)?;
+        own_copy::unpack(&file, archive, &into).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Whether `path` is a copy the app takes, reading it through once.
@@ -1959,6 +2031,7 @@ async fn check_copy(app: tauri::AppHandle, file: own_copy::SetupFile, path: Stri
 
 /// Puts a checked copy where the app reads it, when the catalog says where: the path it went to, or null when the
 /// app is only told where it is (by flag or environment variable). `wine`: a Windows build run through Wine or Proton.
+/// A copy unpacked from an archive (unpack_copy) is placed where it was unpacked, when it goes nowhere else.
 #[tauri::command]
 async fn place_copy(app: tauri::AppHandle, folder: String, dir: Option<String>, wine: bool, file: own_copy::SetupFile, path: String) -> Result<Option<String>, String> {
     let app_dir = present_app_dir(&app.state::<Data>(), &folder, dir)?;
@@ -1967,10 +2040,139 @@ async fn place_copy(app: tauri::AppHandle, folder: String, dir: Option<String>, 
         let progress = |done, total| {
             let _ = app.emit("copy-progress", CopyProgress { id: id.clone(), step: "place", done, total });
         };
-        own_copy::place(&file, Path::new(&path), &app_dir, wine, &progress).map(|to| to.map(|p| p.to_string_lossy().into_owned()))
+        let copy = Path::new(&path);
+        let placed = own_copy::place(&file, copy, &app_dir, wine, &progress)?;
+        Ok(own_copy::settle(&file, copy, &app_dir, placed).map(|p| p.to_string_lossy().into_owned()))
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// The port's own setup step, when Play should run it first (port_prepare.rs): what it makes, for the player.
+#[derive(Serialize)]
+struct PrepareAsk {
+    label: Option<String>,
+}
+
+#[tauri::command]
+async fn port_prepare_needed(data: State<'_, Data>, folder: String, dir: Option<String>, launch: launch::LaunchOptions) -> Result<Option<PrepareAsk>, String> {
+    let Ok(app_dir) = present_app_dir(&data, &folder, dir) else { return Ok(None) };
+    let Some(m) = port_setup::read(&app_dir, launch.setup_file.as_deref()) else { return Ok(None) };
+    Ok(port_prepare::needed(&data.0, &m, &app_dir, &launch::port_inputs(&launch.copies)).map(|step| PrepareAsk { label: step.label }))
+}
+
+/// Setup steps running, by app id: set to stop one.
+#[derive(Default)]
+struct Preparing(std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<std::sync::atomic::AtomicBool>>>);
+
+#[derive(Clone, Serialize)]
+struct PrepareProgress {
+    id: String,
+    fraction: Option<f64>,
+    text: String,
+}
+
+/// Runs the port's own setup step, as Play runs the game (the same Wine or Proton on Linux), and tells the page how
+/// far it has got ("port-prepare-progress"). Recorded once it works, so it doesn't run again for this release.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn port_prepare(app: tauri::AppHandle, data: State<'_, Data>, preparing: State<'_, Preparing>, id: String, folder: String, dir: Option<String>, preferred: Vec<String>, wine: bool, launch: launch::LaunchOptions) -> Result<(), port_prepare::Failed> {
+    let problem = |text: String| port_prepare::Failed::problem(text);
+    let app_dir = present_app_dir(&data, &folder, dir.clone()).map_err(problem)?;
+    let m = port_setup::read(&app_dir, launch.setup_file.as_deref()).ok_or_else(|| problem("This app's setup file is gone.".into()))?;
+    let step = port_prepare::step(&m).ok_or_else(|| problem("This app has no setup step.".into()))?;
+    let exe = port_prepare::program(&step, &app_dir, wine).ok_or_else(|| problem("Couldn't find the program for its setup step in the app's folder.".into()))?;
+    if apps_folder::free_space(&app_dir).is_some_and(|free| free < port_prepare::MIN_FREE) {
+        return Err(problem("Its setup step needs at least 1 GB free on the drive the app is on. Free some up, then press Play again.".into()));
+    }
+    // Only the program, run as Play runs the game, without the game's own start words or the player's options.
+    let only = launch::LaunchOptions { executable: Some(exe.to_string_lossy().into_owned()), runner: launch.runner.clone(), windows_runner: launch.windows_runner.clone(), plain: true, ..Default::default() };
+    let target = target(&data, &folder, dir, &preferred, wine, None, &only).map_err(problem)?;
+    let windows = OS == "linux" && (target.program != target.exe || target.steam_proton);
+    let inputs = launch::port_inputs(&launch.copies);
+    let (program, mut args, mut env) = target.command();
+    let (step_args, step_env) = port_prepare::words(&step, &app_dir, &inputs, windows);
+    args.extend(step_args);
+    let ported = app_dir.join(port_setup::DATA);
+    let _ = std::fs::create_dir_all(&ported);
+    let temp = app_dir.join(port_prepare::TEMP);
+    let _ = std::fs::remove_dir_all(&temp);
+    std::fs::create_dir_all(&temp).map_err(|e| problem(format!("Couldn't make a temp folder for its setup step: {e}")))?;
+    let temp_text = port_setup::for_game(&temp, windows);
+    env.extend([("TMPDIR", temp_text.clone()), ("TEMP", temp_text.clone()), ("TMP", temp_text)].map(|(k, v)| (k.to_string(), v)));
+    env.extend([("RECOMPLAUNCHER".to_string(), "1".to_string()), ("RECOMPLAUNCHER_DATA".to_string(), port_setup::for_game(&ported, windows))]);
+    env.extend(step_env);
+    sandbox::check(&program).map_err(|e| problem(match e.kind() {
+        std::io::ErrorKind::NotFound if program == Path::new("wine") => "Wine isn't installed. Install it, or choose a Proton under Run with, in Settings or the app's launch options.".to_string(),
+        _ => format!("Couldn't start its setup step: {e}"),
+    }))?;
+    let mut command = host::command(&program);
+    command.args(&args).envs(env).current_dir(&target.dir);
+    let command = sandbox::game(command);
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    {
+        let mut running = preparing.0.lock().unwrap();
+        if running.contains_key(&id) {
+            return Err(problem("Its setup step is already running.".into()));
+        }
+        running.insert(id.clone(), stop.clone());
+    }
+    let log = game_log::setup_path(&data.0, &id);
+    let data_dir = data.0.clone();
+    let (emit_app, emit_id) = (app.clone(), id.clone());
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let result = port_prepare::run(command, &log, &stop, |p| {
+            let _ = emit_app.emit("port-prepare-progress", PrepareProgress { id: emit_id.clone(), fraction: p.fraction, text: p.text });
+        });
+        let _ = std::fs::remove_dir_all(&temp);
+        if result.is_ok() {
+            port_prepare::record(&data_dir, &m, &app_dir, &inputs);
+        }
+        result
+    })
+    .await
+    .unwrap_or_else(|e| Err(port_prepare::Failed::problem(e.to_string())));
+    preparing.0.lock().unwrap().remove(&id);
+    result
+}
+
+/// Stops the app's setup step, if it's running.
+#[tauri::command]
+fn port_prepare_stop(preparing: State<'_, Preparing>, id: String) {
+    if let Some(stop) = preparing.0.lock().unwrap().get(&id) {
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Opens all the app's setup step printed on its last run.
+#[tauri::command]
+fn open_setup_log(data: State<'_, Data>, id: String) -> Result<(), String> {
+    let path = game_log::setup_path(&data.0, &id);
+    if !path.is_file() {
+        return Err("There's no log of its setup step.".into());
+    }
+    open::that_detached(&path).map_err(|e| e.to_string())
+}
+
+/// What the Settings tab shows for a port whose own setup file has settings (port_config.rs): None when it has none
+/// Quiver can show. `setup_file` is the catalog's copy of the file, for an app folder without one.
+#[tauri::command]
+async fn port_settings(data: State<'_, Data>, folder: String, dir: Option<String>, wine: bool, setup_file: Option<String>) -> Result<Option<port_config::View>, String> {
+    let app = app_dir(&data, &folder, dir)?;
+    let Some(m) = port_setup::read(&app, setup_file.as_deref()) else { return Ok(None) };
+    Ok(port_config::view(&m, &app, wine, &port_config::picks(&data.0, &app)))
+}
+
+/// The player changed a setting on the Settings tab: written to the port's settings file, or kept for Play's
+/// command line. What the tab shows after it.
+#[tauri::command]
+async fn set_port_setting(data: State<'_, Data>, folder: String, dir: Option<String>, wine: bool, setup_file: Option<String>, id: String, pick: port_config::Pick) -> Result<Option<port_config::View>, String> {
+    let app = app_dir(&data, &folder, dir)?;
+    let m = port_setup::read(&app, setup_file.as_deref()).ok_or("This app's setup file is gone.")?;
+    let mut picks = port_config::picks(&data.0, &app);
+    port_config::set(&m, &app, wine, &mut picks, &id, pick)?;
+    port_config::save_picks(&data.0, &app, picks.clone())?;
+    Ok(port_config::view(&m, &app, wine, &picks))
 }
 
 /// Whether the player's copy is still where the app reads it.
@@ -2762,12 +2964,16 @@ pub fn run() {
             app.manage(shortcut_play::Host::default());
             #[cfg(desktop)]
             shortcut_play::listen(app.handle(), &dir, for_shortcut);
+            // The games' own logs, kept from growing without end (game_log.rs).
+            #[cfg(desktop)]
+            game_log::keep_small(&dir);
             app.manage(Data(dir, std::sync::Mutex::new(apps)));
             app.manage(Snapshotted(Default::default()));
             app.manage(gamepad::Pads::default());
             app.manage(Installing::default());
             app.manage(CacheFetching::default());
             app.manage(Running::default());
+            app.manage(Preparing::default());
             app.manage(Watching::default());
             app.manage(discord::Presence::new());
             #[cfg(target_os = "android")]
@@ -2785,6 +2991,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             session::close_combo,
+            game_log::game_log,
             config,
             pc_specs,
             cancel_install,
@@ -2903,10 +3110,17 @@ pub fn run() {
             list_programs,
             found_program,
             find_copies,
+            port_prepare_needed,
+            port_prepare,
+            port_prepare_stop,
+            open_setup_log,
             pick_copy,
+            unpack_copy,
             check_copy,
             place_copy,
             copy_present,
+            port_settings,
+            set_port_setting,
             copy_in_place,
             android_app_gone,
             file_kinds,
