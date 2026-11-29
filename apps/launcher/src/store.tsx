@@ -217,6 +217,18 @@ export type Confirming = { entry: Entry; remove?: boolean; then?: () => void };
  * an app with no verified one, or a file of a verified release that `changed` upstream since or that Quiver has no
  * checksum for (`unchecked`), or one a maintainer didn't tick for the app, picked from Show all files (`unapproved`).
  */
+/**
+ * Installs that open a setup window, waiting on the player's yes while "Run setup programs for me" is off
+ * (`setupAsked`): one app, or the apps of several installed or updated together (`SetupBatch`), asked about once.
+ */
+export type SetupAsking = { id: number; entries: Entry[]; update: boolean; resolve: (run: boolean) => void };
+/**
+ * Apps installed or updated together (selected ones, Update all): the first that opens a setup window asks, the ones
+ * that reach theirs while it's asking join its question, and the ones after take its answer, so the player is asked
+ * once for them all.
+ */
+export type SetupBatch = { asking?: { id: number; answer: Promise<boolean> }; answer?: boolean };
+export const setupBatch = (): SetupBatch => ({});
 export type Asking = {
   entry: Entry;
   version: string;
@@ -237,7 +249,7 @@ export type Asking = {
 /** How an install goes, as `get` takes it; `app`, a custom app's repository not in the library yet; `auto`, Auto Update's. */
 /** `to`: the folder a new install goes in, in a folder of its own; the default apps folder when absent. */
 /** `early`: the newest release still in its 48-hour wait, which the player asked for: it asks first. */
-type InstallOptions = { app?: CustomApp; pin?: boolean; unverified?: boolean; blocked?: string; auto?: boolean; asset?: string; platform?: Os; to?: string; early?: boolean };
+type InstallOptions = { app?: CustomApp; pin?: boolean; unverified?: boolean; blocked?: string; auto?: boolean; asset?: string; platform?: Os; to?: string; early?: boolean; setups?: SetupBatch };
 
 /**
  * How a notice shows: `stays`, as a dialog to close, for one that must be read; `action`, a button on the toast that
@@ -296,6 +308,7 @@ type Launcher = {
   choice: Choice | null;
   /** What Quiver hasn't verified that an install asks the player about, one at a time. */
   asking: Asking | null;
+  askingSetup: SetupAsking | null;
   confirming: Confirming | null;
   /** Asks the player before uninstalling (or uninstalling and removing) an app; null closes the prompt. */
   confirmUninstall: (confirming: Confirming | null) => void;
@@ -494,7 +507,7 @@ type Launcher = {
 };
 
 /** What Get installs with: `to`, the folder a new install goes in; the default apps folder when absent. */
-export type GetOptions = { pin?: boolean; unverified?: boolean; blocked?: string; asset?: string; platform?: Os; to?: string; early?: boolean };
+export type GetOptions = { pin?: boolean; unverified?: boolean; blocked?: string; asset?: string; platform?: Os; to?: string; early?: boolean; setups?: SetupBatch };
 
 /** An app whose folder the player is choosing, with what it was going to install. */
 export type Placing = { entry: Entry; release?: Release; options?: GetOptions; also?: Entry[] };
@@ -1071,6 +1084,15 @@ export function installedAs(install: Install, release: { version: string; releas
  * package. Update all leaves these out, as each needs the player there; they update one at a time, from their own button.
  */
 export const updatesWithSetup = (install: Pick<Install, "installer" | "setup"> | undefined) => Boolean(install?.setup || install?.installer);
+
+/**
+ * The setup window an install opens whatever "Run setup programs for me" says, which the player is asked about first
+ * while it's off: an app its setup installed (as every setup Quiver Launcher 4.0.0-beta.8 ran) updates through its
+ * setup again, and a Windows Installer package (MSI) always installs through Windows Installer. None while it's on, or
+ * off Windows.
+ */
+export const setupAsked = (settings: Pick<Settings, "runSetupPrograms">, os: string, was: Pick<Install, "setup"> | undefined, filename: string): "setup" | "msi" | undefined =>
+  os !== "windows" || settings.runSetupPrograms ? undefined : was?.setup ? "setup" : isMsi(filename) ? "msi" : undefined;
 
 /**
  * How an app updates: its own choice, else the player's default (`Settings.autoUpdates`). Unset: it offers them. One
@@ -1796,6 +1818,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
   const [choices, setChoices] = useState<Choice[]>([]);
   // Asked one at a time, in turn: Update all can come to several.
   const [questions, setQuestions] = useState<Asking[]>([]);
+  const [setupQuestions, setSetupQuestions] = useState<SetupAsking[]>([]);
   const [confirming, confirmUninstall] = useState<Confirming | null>(null);
   const [renaming, askRename] = useState<Entry | null>(null);
   const [failed, setFailed] = useState<GameFailure | null>(null);
@@ -2384,6 +2407,38 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     });
   }
 
+  const setupAsks = useRef(0);
+  /**
+   * Asks the player whether to open an install's setup window (`setupAsked`); resolves to whether they said to. Of a
+   * batch, asked once: joining the question already open for it, or taking the answer it was given.
+   */
+  function askSetup(entry: Entry, update: boolean, batch?: SetupBatch): Promise<boolean> {
+    if (batch?.answer !== undefined) return Promise.resolve(batch.answer);
+    const open = batch?.asking;
+    if (open) {
+      setSetupQuestions((q) => q.map((x) => (x.id === open.id && !x.entries.some((e) => e.id === entry.id) ? { ...x, entries: [...x.entries, entry] } : x)));
+      return open.answer;
+    }
+    const id = ++setupAsks.current;
+    const answer = new Promise<boolean>((resolve) => {
+      setSetupQuestions((q) => [
+        ...q,
+        {
+          id,
+          entries: [entry],
+          update,
+          resolve: (run) => {
+            setSetupQuestions((all) => all.filter((x) => x.id !== id));
+            if (batch) (batch.answer = run), delete batch.asking;
+            resolve(run);
+          },
+        },
+      ]);
+    });
+    if (batch) batch.asking = { id, answer };
+    return answer;
+  }
+
   /** Asks the player which file of a release to download, after any app asked about before it; null: they cancelled. */
   function chooseFile(choice: Omit<Choice, "resolve">) {
     return new Promise<Asset | null>((resolve) => {
@@ -2471,6 +2526,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     const portableByDefault = settings.portableByDefault && config.os !== "android" && config.os !== "ios";
     // Kept as a file, not run: never for an app its setup already installed, whose update goes through its setup again.
     const keepSetup = !settings.runSetupPrograms && !was?.setup;
+    // The player's, for asking before a setup window opens anyway (`setupAsked`).
+    const setupSettings = { runSetupPrograms: settings.runSetupPrograms };
     // The player's, read here: further down, `settings` is the catalog's for installing it.
     const groupByConsole = Boolean(settings.groupByConsole);
     // The kind of file a new Linux install takes, when a release has more than one: unset, the player picks.
@@ -2495,7 +2552,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     const mine = releaseFilesOf(entry.id);
     const wanted = (list: Asset[]) => wantedFiles(list, mine);
     const noAnswer = () => new Problem(msg`Couldn't reach quiverlauncher.com. Check your connection and try again.`);
-    const stop = (stage: "unverified_prompt" | "file_choice") => {
+    const stop = (stage: "unverified_prompt" | "file_choice" | "setup_prompt") => {
       setJobs(({ [entry.id]: _, ...rest }) => rest);
       track("app_install_cancelled", { ...ref, version: version ?? null, update: Boolean(from), stage });
     };
@@ -2658,6 +2715,15 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const scan = why === "unapproved" ? asset.scan : undefined;
         if (!(await ask({ entry, version: release.version, file: { name: asset.filename, why }, reasons: [], scan, checkEndsAt: why === "unapproved" ? undefined : asset.checkEndsAt }))) return stop("unverified_prompt");
         unverified = true;
+      }
+      // A setup window that opens though the player turned running setup programs off: only once they say so.
+      const viaSetup = setupAsked(setupSettings, config.os, was, asset.filename);
+      if (viaSetup) {
+        if (auto) return waitForPlayer();
+        // Waiting on the player, not downloading, while they're asked.
+        setJobs((j) => ({ ...j, [entry.id]: { id: entry.id, phase: "waiting", received: 0, total: null } }));
+        if (!(await askSetup(entry, Boolean(was), options.setups))) return stop("setup_prompt");
+        setJobs((j) => ({ ...j, [entry.id]: { id: entry.id, phase: "downloading", received: 0, total: null } }));
       }
       format = installFormat(asset.filename);
       // One folder, one app: uninstalling either would take the other's files. A new install keeps clear of names apps
@@ -3141,6 +3207,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     clearFinished: () => setFinished([]),
     choice: choices[0] ?? null,
     asking: questions[0] ?? null,
+    askingSetup: setupQuestions[0] ?? null,
     confirming,
     confirmUninstall,
     choosingProgram,
@@ -3177,7 +3244,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       if (settings.askWhereToInstall && desktop && !installs[entry.id] && !options?.to && !isLocal(entry.id)) return askPlace(entry, release, options);
       setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
       add(entry);
-      await installEntry(entry, release, { pin: options?.pin, unverified: options?.unverified || Boolean(options?.blocked), blocked: options?.blocked, asset: options?.asset, platform: options?.platform, to: options?.to, early: options?.early });
+      await installEntry(entry, release, { pin: options?.pin, unverified: options?.unverified || Boolean(options?.blocked), blocked: options?.blocked, asset: options?.asset, platform: options?.platform, to: options?.to, early: options?.early, setups: options?.setups });
     },
     async play(id, executable, withoutCopy, shortcut) {
       /**

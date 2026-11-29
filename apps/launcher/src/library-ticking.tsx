@@ -17,7 +17,7 @@ import { Check, ChevronDown, EyeOff, ListPlus, Minus, MoreHorizontal, Tag, Trash
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
-import { PORTABLE_FILE, canGet, hasUpdate, pulledVerified, updatesByItself, useLauncher, type Install } from "./store";
+import { PORTABLE_FILE, canGet, hasUpdate, pulledVerified, setupBatch, updatesByItself, useLauncher, type Install } from "./store";
 import { Dialog, Popover, newKey } from "./library";
 import { menuArrows } from "./card-menu";
 import { tickRange, tickState, tickToggled, withIds, withOwnTag, type TickState } from "./ticking";
@@ -53,7 +53,9 @@ export function useInstallAll() {
   return (entries: Entry[]) => {
     const desktop = config.os !== "android" && config.os !== "ios";
     if (settings.askWhereToInstall && desktop && entries.length > 1) return askPlace(entries[0], undefined, undefined, entries.slice(1));
-    for (const entry of entries) void get(entry);
+    // Asked once for them all where their setup windows would open (`SetupBatch`).
+    const setups = setupBatch();
+    for (const entry of entries) void get(entry, undefined, { setups });
   };
 }
 
@@ -330,7 +332,10 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
   const installAll = useInstallAll();
   const getAll = (list: string[], action: string) => {
     if (action === "install") installAll(list.map((id) => catalog[id]));
-    else for (const id of list) void get(catalog[id]);
+    else {
+      const setups = setupBatch();
+      for (const id of list) void get(catalog[id], undefined, { setups });
+    }
     did(action, list.length);
   };
   // How they update: the choice they all have ticked; "Install automatically" only where some can (updatesByItself).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "@quiverlauncher/api";
-import { sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, versionKnown, type ImportedApp, type LibraryItem } from "./store";
+import { sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, setupAsked, versionKnown, type ImportedApp, type LibraryItem } from "./store";
 import type { OldApp, OldFilter } from "./native";
 
 const entry = {
@@ -1021,5 +1021,24 @@ describe("withReplaced", () => {
     expect(withReplaced({ executable: "/elsewhere/game-0.4.7.AppImage" }, replaced, "/apps/Game")).toEqual({ executable: "/elsewhere/game-0.4.7.AppImage" });
     expect(withReplaced(launch, null, "/apps/Game")).toBe(launch);
     expect(withReplaced(undefined, replaced, "/apps/Game")).toBeUndefined();
+  });
+});
+
+describe("asking before a setup window opens with Run setup programs for me off", () => {
+  it("asks for an app its setup installed, whose update runs its setup again", () => {
+    expect(setupAsked({}, "windows", { setup: true }, "NicoLauncher-setup.exe")).toBe("setup");
+    expect(setupAsked({}, "windows", { setup: true }, "Game.zip")).toBe("setup");
+  });
+  it("asks for a Windows Installer package, installed or updated", () => {
+    expect(setupAsked({}, "windows", undefined, "ChonkCraft-0.1.1-beta22-windows-x64.msi")).toBe("msi");
+    expect(setupAsked({}, "windows", {}, "Game.MSI")).toBe("msi");
+  });
+  it("doesn't ask for a setup program kept as a file, or any other download", () => {
+    expect(setupAsked({}, "windows", undefined, "NicoLauncher-setup.exe")).toBeUndefined();
+    expect(setupAsked({}, "windows", {}, "Game.zip")).toBeUndefined();
+  });
+  it("doesn't ask when the player turned running setup programs on, or off Windows", () => {
+    expect(setupAsked({ runSetupPrograms: true }, "windows", { setup: true }, "Game.msi")).toBeUndefined();
+    expect(setupAsked({}, "linux", { setup: true }, "Game.msi")).toBeUndefined();
   });
 });

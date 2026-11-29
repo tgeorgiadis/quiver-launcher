@@ -379,6 +379,10 @@ msgstr "{count, plural, one {也将它移至 {0}} other {也将它们移至 {1}}
 msgid "{count, plural, one {New apps install in {to}. Your # installed app stays where it is and plays from there.} other {New apps install in {to}. Your # installed apps stay where they are and play from there.}}"
 msgstr "{count, plural, one {新应用将安装到 {to}。已安装的 # 个应用仍留在原处，并从那里启动。} other {新应用将安装到 {to}。已安装的 # 个应用仍留在原处，并从那里启动。}}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {Open the setup program of # app?} other {Open the setup programs of # apps?}}"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "{count, plural, one {Puts its # app on a page anyone with the link can see, and add to their library.} other {Puts its # apps on a page anyone with the link can see, and add to their library.}}"
 msgstr "{count, plural, one {将其 # 个应用放到任何拥有链接的人都能查看并添加到游戏库的页面上。} other {将其 # 个应用放到任何拥有链接的人都能查看并添加到游戏库的页面上。}}"
@@ -687,6 +691,10 @@ msgstr ""
 msgid "{name} icon"
 msgstr "{name} 图标"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} installs with its own setup program. Quiver opens it, and you finish it there."
+msgstr ""
+
 #: ../../apps/launcher/src/store.tsx
 msgid "{name} is in your library."
 msgstr "{name} 已在你的游戏库中。"
@@ -736,6 +744,10 @@ msgstr "{name} 需要你自己的游戏副本才能运行。请选择包含游�
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "{name} needs your own copy of the game to run. Choose the ROM, and Quiver checks it and puts it where {name} needs it."
 msgstr "{name} 需要你自己的游戏副本才能运行。请选择 ROM，Quiver 会检查它，并将其放到 {name} 所需的位置。"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} updates with its own setup program. Quiver opens it, and you finish it there."
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
@@ -5398,6 +5410,10 @@ msgstr "打开"
 msgid "Open {app} in the catalog's admin pages on quiverlauncher.com"
 msgstr "在 quiverlauncher.com 的目录管理后台打开 {app}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Open {name}'s setup program?"
+msgstr ""
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Open {shown}'s folder in the download cache"
 msgstr "打开下载缓存中 {shown} 的文件夹"
@@ -6463,6 +6479,10 @@ msgstr "查看"
 msgid "Run installer again"
 msgstr "再次运行安装程序"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Run its setup"
+msgstr ""
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Run setup again"
 msgstr "再次运行设置程序"
@@ -6470,6 +6490,10 @@ msgstr "再次运行设置程序"
 #: ../../apps/launcher/src/app-files.tsx
 msgid "Run setup programs for me"
 msgstr "替我运行安装程序"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Run their setups"
+msgstr ""
 
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Run with"
@@ -7136,6 +7160,10 @@ msgid "Skip setup"
 msgstr "跳过设置"
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Skip them"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/card-menu.tsx
 msgid "Skip this update"
 msgstr "跳过此次更新"
@@ -7766,6 +7794,14 @@ msgstr ""
 msgid "There's no log of its setup step."
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "These apps install with their own setup programs: {names}. Quiver opens them one at a time, and you finish each one there."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "These apps update with their own setup programs: {names}. Quiver opens them one at a time, and you finish each one there."
+msgstr ""
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "These are my saves"
 msgstr ""
@@ -7963,6 +7999,10 @@ msgstr "标题"
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Titles kept in the download cache"
 msgstr "保留在下载缓存中的作品"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder."
+msgstr ""
 
 #. When something happened, as in "Updated today"
 #: ../ui/src/index.tsx
