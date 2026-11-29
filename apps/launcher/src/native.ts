@@ -14,6 +14,9 @@ const invoke = <T>(...[command, args, options]: Parameters<typeof tauriInvoke>) 
     throw e;
   });
 
+/** Where a quiverlauncher:// link goes (links.rs): an app's page by its slug, or just Quiver. */
+export type LinkTarget = { kind: "app"; slug: string } | { kind: "home" };
+
 type StateFile = "library" | "installs" | "catalog" | "settings" | "collections";
 /** An app in a Quiver Launcher 3 library, with its installed copy if any. */
 export type OldApp = {
@@ -400,6 +403,10 @@ export const native = {
   onAppFailed: (handler: (p: GameFailure) => void) => listen<GameFailure>("app-failed", (e) => handler(e.payload)),
   /** The end of what an app (by its id) last wrote as it ran, for a report of it; empty when it wrote nothing. */
   gameLog: (app: string) => invoke<string>("game_log", { app }),
+  /** The links to Quiver's pages that came since the page last asked (links.rs), oldest first. */
+  takeLinks: () => invoke<LinkTarget[]>("take_links"),
+  /** A link to one of Quiver's pages came, for `takeLinks`. */
+  onLinks: (handler: () => void) => listen("open-links", () => handler()),
   /** The shortcuts waiting for this Quiver to start their app: for a page that's only now ready. */
   shortcutRequests: () => invoke<ShortcutPlay[]>("shortcut_requests"),
   /** A shortcut asks this Quiver to start an app. */

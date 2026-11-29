@@ -64,6 +64,7 @@ struct Listening {
 #[derive(Serialize, Deserialize)]
 struct Ask {
     token: String,
+    #[serde(default)]
     app: String,
     /// Arguments the player gave the shortcut after Quiver's own, which go after the game's.
     #[serde(default)]
@@ -71,6 +72,9 @@ struct Ask {
     /// The helper started this Quiver to answer it.
     #[serde(default)]
     hidden: bool,
+    /// Not a shortcut: a link for Quiver to open (links.rs), from a Quiver it started. Quiver answers true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    link: Option<String>,
 }
 
 /// The game's command, as Play would start it (lib.rs `target`).
@@ -273,6 +277,13 @@ fn asked(app: &AppHandle, stream: TcpStream) {
     let mut reader = BufReader::new(clone);
     let Ok(ask) = read::<Ask>(&mut reader) else { return };
     if ask.token != *host.token.lock().unwrap() || ask.token.is_empty() {
+        return;
+    }
+    if let Some(link) = ask.link {
+        let Some(target) = crate::links::parse(&link) else { return };
+        crate::links::arrived(app, target);
+        let mut stream = stream;
+        let _ = send(&mut stream, &true);
         return;
     }
     let request = host.next.fetch_add(1, Ordering::SeqCst) + 1;
@@ -615,6 +626,15 @@ fn connect(data: &Path) -> Option<(TcpStream, String)> {
     Some((stream, listening.token))
 }
 
+/// Hands a link to the Quiver that's open (links.rs): Some(true) when it took it.
+pub fn hand_link(link: &str) -> Option<bool> {
+    let data = data_dir()?;
+    let (mut stream, token) = connect(&data)?;
+    stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
+    send(&mut stream, &Ask { token, app: String::new(), args: vec![], hidden: false, link: Some(link.to_string()) }).ok()?;
+    read::<bool>(&mut BufReader::new(stream)).ok()
+}
+
 /// The shortcut's arguments: the app, and what follows `--` (or anything else after it) for the game.
 pub fn parse(args: &[String]) -> Option<(String, Vec<String>)> {
     let at = args.iter().position(|a| a == LAUNCH)?;
@@ -709,7 +729,7 @@ pub fn helper(args: &[String]) -> i32 {
     if hidden {
         hand_off_on_stop(data.clone(), app.clone());
     }
-    let code = play(&mut stream, Ask { token, app: app.clone(), args: extra, hidden });
+    let code = play(&mut stream, Ask { token, app: app.clone(), args: extra, hidden, link: None });
     // On Linux the Quiver it started runs among Steam's processes, and from its AppImage or Flatpak sandbox: it ends
     // when this does, so it's given the time to send the saves.
     if let Some(mut host) = host {

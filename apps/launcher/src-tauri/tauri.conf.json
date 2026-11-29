@@ -13,6 +13,9 @@
     "windows": [{ "title": "Quiver Launcher", "width": 1280, "height": 800, "minWidth": 760, "minHeight": 500, "create": false }],
     "security": { "csp": null }
   },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["quiverlauncher"] } }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

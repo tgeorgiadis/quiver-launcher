@@ -2,9 +2,10 @@
 Type=Application
 Name=Quiver Launcher
 Comment=Find, install and play games, emulators and mods
-Exec=quiver-launcher
+Exec=quiver-launcher %u
 Icon=com.quiverlauncher.QuiverLauncher
 Terminal=false
 Categories=Game;
 Keywords=games;emulators;mods;launcher;
+MimeType=x-scheme-handler/quiverlauncher;
 StartupWMClass=com.quiverlauncher.app

@@ -6097,6 +6097,7 @@ msgstr "Quiver 不会安装它。"
 msgid "Quiver won't install this release"
 msgstr "Quiver 不会安装此版本"
 
+#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/store.tsx
 msgid "Quiver's catalog has no app at that address."
 msgstr "Quiver 的目录中没有该地址对应的应用。"
