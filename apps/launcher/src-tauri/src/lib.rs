@@ -2777,6 +2777,8 @@ fn main_window(app: &tauri::App, dir: &Path, theme: Option<tauri::Theme>, title_
     };
     // Hidden until it's back where it was, so it doesn't jump.
     let window = builder.visible(false).build()?;
+    #[cfg(windows)]
+    no_link_to_highlight(&window);
     // Game Mode's window fills the screen (run below), and keeps Desktop Mode's size and place as they were.
     let game_mode = in_game_mode();
     let maximize = !game_mode && window_state::restore(&window, dir);
@@ -2800,6 +2802,33 @@ fn main_window(app: &tauri::App, dir: &Path, theme: Option<tauri::Theme>, title_
         window_state::bring_on_screen(&window);
     }
     Ok(maximize)
+}
+
+/// WebView2's menu for selected text (main.tsx) without "Copy link to highlight", which WebView2 158 added: it copies a
+/// link to the launcher's own page (tauri.localhost), which opens nothing anywhere else. Copy stays.
+#[cfg(windows)]
+fn no_link_to_highlight(window: &tauri::WebviewWindow<AppRuntime>) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_11;
+    use webview2_com::{take_pwstr, ContextMenuRequestedEventHandler};
+    use windows_core::{Interface, PWSTR};
+    let _ = window.with_webview(|webview| unsafe {
+        let Ok(core) = webview.controller().CoreWebView2().and_then(|core| core.cast::<ICoreWebView2_11>()) else { return };
+        let handler = ContextMenuRequestedEventHandler::create(Box::new(|_, args| {
+            let Some(items) = args.map(|args| args.MenuItems()).transpose()? else { return Ok(()) };
+            let mut count = 0;
+            items.Count(&mut count)?;
+            for i in (0..count).rev() {
+                let mut name = PWSTR::null();
+                items.GetValueAtIndex(i)?.Name(&mut name)?;
+                if take_pwstr(name) == "copyLinkToHighlight" {
+                    items.RemoveValueAtIndex(i)?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = Default::default();
+        let _ = core.add_ContextMenuRequested(&handler, &mut token);
+    });
 }
 
 /// What `tauri::AppHandle` and the rest mean without a runtime named: wry, or on
