@@ -104,7 +104,8 @@ pub async fn download_image(url: &str, data: &Path) -> Result<image::DynamicImag
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err("Unsupported image address".into());
     }
-    let bytes = reqwest::get(url).await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+    let client = crate::net::client_builder().build().map_err(|e| e.to_string())?;
+    let bytes = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
     let bytes = bytes.bytes().await.map_err(|e| e.to_string())?;
     image::load_from_memory(&bytes).map_err(|e| e.to_string())
 }

@@ -534,7 +534,7 @@ async fn download(req: &InstallRequest, to: &Path, progress: &impl Fn(Progress))
 /// The host's answer for the file, ready to stream: fails with `MISSING` for a 404, or says why the host or the
 /// connection refused it. Nothing is written yet.
 async fn respond(req: &InstallRequest) -> Result<reqwest::Response, String> {
-    let client = reqwest::Client::builder().user_agent("QuiverLauncher/4").build().map_err(text)?;
+    let client = crate::net::client_builder().user_agent("QuiverLauncher/4").build().map_err(text)?;
     let failed = |_| "The download failed. Check your connection and try again.".to_string();
     let token = req.github_token.as_deref().map(str::trim).filter(|t| !t.is_empty());
     let mut request = client.get(&req.url);

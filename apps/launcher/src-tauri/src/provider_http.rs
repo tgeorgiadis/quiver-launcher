@@ -101,7 +101,7 @@ pub async fn provider_http(request: ProviderRequest) -> Result<ProviderResponse,
 /// host can't answer the check with a public address and the request with a
 /// private one.
 fn client_for(url: &reqwest::Url, addrs: &[SocketAddr]) -> Result<reqwest::Client, String> {
-    let mut builder = reqwest::Client::builder()
+    let mut builder = crate::net::client_builder()
         .user_agent("QuiverLauncher/4")
         .redirect(reqwest::redirect::Policy::none())
         .timeout(TIMEOUT);

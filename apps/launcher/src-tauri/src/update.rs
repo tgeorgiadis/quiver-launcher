@@ -164,7 +164,7 @@ pub async fn releases() -> Result<Vec<Release>, String> {
 }
 
 fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder().user_agent("QuiverLauncher").build().map_err(|e| e.to_string())
+    crate::net::client_builder().user_agent("QuiverLauncher").build().map_err(|e| e.to_string())
 }
 
 pub async fn download(url: &str, progress: impl Fn(u64, Option<u64>)) -> Result<Vec<u8>, String> {
