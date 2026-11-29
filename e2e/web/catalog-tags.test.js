@@ -31,7 +31,10 @@ after(async () => {
   await stop();
 });
 
-const kinds = async (slug) => ((await page.locator(`article[data-slug='${slug}'] .tile-kinds`).count()) ? (await page.locator(`article[data-slug='${slug}'] .tile-kinds`).innerText()).trim().toUpperCase() : "");
+// Read in one go: the tags line leaves the card when its last tag does, so a count then a read could find it gone and
+// wait on it for the whole timeout (which `until` doesn't retry).
+const kinds = (slug) =>
+  page.evaluate((slug) => document.querySelector(`article[data-slug='${slug}'] .tile-kinds`)?.innerText.trim().toUpperCase() ?? "", slug);
 const saved = () => s.app.execute(() => window.__calls.findLast((c) => c.cmd === "write_state" && c.args.name === "settings")?.args.value.hiddenTags);
 const until = (check) => s.until(check);
 const openSettings = async () => {
