@@ -64,7 +64,7 @@ fn windows_proxy_setting() -> Option<(String, Option<String>)> {
 }
 
 /// The proxies for http and https URLs in a Windows proxy setting: "host:port" for both, or per scheme as
-/// "http=host:port;https=host:port" (a scheme without its own entry uses none, so None when neither has one).
+/// "http=host:port;https=host:port" (a scheme without its own entry uses the other's, and None when neither has one).
 #[cfg_attr(not(windows), allow(dead_code))]
 fn proxy_servers(setting: &str) -> Option<(String, String)> {
     let setting = setting.trim();
