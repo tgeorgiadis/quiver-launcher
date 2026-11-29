@@ -2720,7 +2720,10 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const viaSetup = setupAsked(setupSettings, config.os, was, asset.filename);
       if (viaSetup) {
         if (auto) return waitForPlayer();
+        // Waiting on the player, not downloading, while they're asked.
+        setJobs((j) => ({ ...j, [entry.id]: { id: entry.id, phase: "waiting", received: 0, total: null } }));
         if (!(await askSetup(entry, Boolean(was), options.setups))) return stop("setup_prompt");
+        setJobs((j) => ({ ...j, [entry.id]: { id: entry.id, phase: "downloading", received: 0, total: null } }));
       }
       format = installFormat(asset.filename);
       // One folder, one app: uninstalling either would take the other's files. A new install keeps clear of names apps
