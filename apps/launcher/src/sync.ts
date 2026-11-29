@@ -5,7 +5,6 @@
  * never touched here.
  */
 import type { Entry } from "@quiverlauncher/api";
-import { isOwn } from "./custom";
 import { forPlatforms, type Platform } from "./platforms";
 import type { CustomApp, LibraryItem } from "./store";
 
@@ -226,15 +225,6 @@ export function inCollection(c: Filters & Pick<Collection, "apps">, app: AppFact
 }
 
 /**
- * The apps picked for a playlist that aren't in the library and still show on it: the catalog's, which have a page
- * to open and add them from. Not one the player added themselves and has since removed (or that a playlist kept
- * from before it was removed): it has no page and can't be added from here, so it would be a card nothing can be
- * done with.
- */
-export const pickedOutside = (c: Pick<Collection, "apps"> | undefined, inLibrary: (id: string) => boolean, catalog: Record<string, unknown>) =>
-  (c?.apps ?? []).filter((id) => !inLibrary(id) && Boolean(catalog[id]) && !isOwn(id));
-
-/**
  * `keys` (the player's playlists) with `key` moved to just before `before`, or to the end when that's undefined: what a
  * drop or a Move up or down asks for.
  */
@@ -259,8 +249,7 @@ export function reordered(collections: Collection[], keys: string[], account?: s
 }
 
 /**
- * The playlists once an app the player added themselves leaves the library: it comes off each one it was picked
- * for, and isn't the icon of any. Only the playlists changed are new objects, to save to `account` when there is one.
+ * The playlists once an app leaves the library: it comes off each one it was picked for, and isn't the icon of any. Only the playlists changed are new objects, to save to `account` when there is one.
  */
 export function withoutApp(collections: Collection[], id: string, account?: string): Collection[] {
   return collections.map((c) => {
