@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-384 8.7 768 768">
+<title>Quiver Launcher</title>
+<defs>
+<linearGradient id="arrowL" gradientUnits="userSpaceOnUse" x1="0" y1="25" x2="0" y2="522">
+<stop offset="0" stop-color="#aae2ff"/><stop offset=".65" stop-color="#98daff"/><stop offset=".84" stop-color="#78d0ff"/><stop offset="1" stop-color="#68ccff"/></linearGradient>
+<linearGradient id="arrowR" gradientUnits="userSpaceOnUse" x1="0" y1="25" x2="0" y2="522">
+<stop offset="0" stop-color="#40b2ff"/><stop offset=".35" stop-color="#369cff"/><stop offset=".65" stop-color="#2f85fa"/><stop offset=".84" stop-color="#2c76ed"/><stop offset="1" stop-color="#2b6ee5"/></linearGradient>
+<linearGradient id="wingL" gradientUnits="userSpaceOnUse" x1="-381.01" y1="261.4" x2="-92.48" y2="501.19">
+<stop offset="0" stop-color="#4eb3f8"/><stop offset=".6" stop-color="#4eb3f8"/><stop offset="1" stop-color="#49abf4"/></linearGradient>
+<linearGradient id="wingR" gradientUnits="userSpaceOnUse" x1="381.01" y1="0" x2="92.48" y2="0">
+<stop offset="0" stop-color="#378ee1"/><stop offset="1" stop-color="#3d99e8"/></linearGradient>
+<clipPath id="crown"><path d="M-8.57 51.72 A9 9 0 0 1 8.57 51.72 L126.84 420.42 L356.03 277.03 A9 9 0 0 1 369.03 288.32 L295.32 453.9 A4 4 0 0 1 292.55 456.18 L0.88 521.8 A4 4 0 0 1 -0.88 521.8 L-292.55 456.18 A4 4 0 0 1 -295.32 453.9 L-369.03 288.32 A9 9 0 0 1 -356.03 277.03 L-126.84 420.42 Z"/></clipPath>
+<clipPath id="base"><path d="M-268.56 509.28 A5 5 0 0 1 -262.7 502.89 L0 562 L262.7 502.89 A5 5 0 0 1 268.56 509.28 L231.66 625.81 A6 6 0 0 1 228.87 629.23 L2.93 755.76 A6 6 0 0 1 -2.93 755.76 L-228.87 629.23 A6 6 0 0 1 -231.66 625.81 Z"/></clipPath>
+</defs>
+<g clip-path="url(#crown)">
+<path fill="url(#wingL)" d="M-381.01 261.4 L-126.84 420.42 L-92.48 501.19 L-294.51 455.74 Z"/>
+<path fill="url(#wingR)" d="M381.01 261.4 L126.84 420.42 L92.48 501.19 L294.51 455.74 Z"/>
+<path fill="url(#arrowL)" d="M0 25 L-126.84 420.42 L-92.48 501.19 L0 522 Z"/>
+<path fill="url(#arrowR)" d="M0 25 L126.84 420.42 L92.48 501.19 L0 522 Z"/>
+</g>
+<g clip-path="url(#base)">
+<path fill="#2b7bff" d="M-400 462 L0 462 L0 800 L-400 800 Z"/>
+<path fill="#2b55b1" d="M400 462 L0 462 L0 800 L400 800 Z"/>
+<path fill="#56a6ff" d="M-400 462 L0 462 L0 598 L-258.91 539.74 Z"/>
+<path fill="#2b7bff" d="M400 462 L0 462 L0 598 L258.91 539.74 Z"/>
+</g>
+</svg>

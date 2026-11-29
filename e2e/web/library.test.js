@@ -119,6 +119,22 @@ test("the library's sidebar layout", async () => {
   assert.match(await reach.focused(app), /^button ".+" in App sections$/);
 });
 
+test("a new player's library: a grid, its playlists in the side panel; one who'd put them on top keeps that", async () => {
+  for (const [saved, panel] of [[undefined, 1], [{ playlists: "top" }, 0]]) {
+    const first = await openApp({ state: { ...installed, settings: { setupDone: false, ...(saved && { library: saved }) } } });
+    try {
+      const { page: p } = first;
+      await p.getByRole("button", { name: "Skip setup" }).click();
+      await p.locator("article[data-slug]").first().waitFor();
+      assert.equal(await p.locator(".library-grid").count() > 0, true, "a grid");
+      assert.equal(await p.locator(".playlist-panel").count(), panel);
+      assert.equal(await p.locator("nav.playlists").count(), 1 - panel);
+    } finally {
+      await first.close();
+    }
+  }
+});
+
 test("the grid's playlists in a side panel: the d-pad gets everywhere, and a right-click puts them back on top", async () => {
   const playlists = [
     { key: "fav", name: "Favourites", tags: [], consoles: [], apps: ["entry_test-port"], order: 0 },
