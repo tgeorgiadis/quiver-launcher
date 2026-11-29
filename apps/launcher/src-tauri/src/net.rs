@@ -144,4 +144,18 @@ mod tests {
     fn bypass_list() {
         assert_eq!(normalize_bypass("localhost;*.lan;192.168.*;10.*.*.*;<local>"), "localhost,lan,192.168.0.0/16,10.0.0.0/8,<local>");
     }
+
+    /// WinHTTP gives the proxy that's set in Internet Settings (read here from the registry, which the program itself
+    /// no longer does), or none when it's off.
+    #[cfg(windows)]
+    #[test]
+    fn winhttp_matches_internet_settings() {
+        let settings = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Internet Settings")
+            .unwrap();
+        let enabled = settings.get_value::<u32, _>("ProxyEnable").unwrap_or(0) != 0;
+        let server: Option<String> = settings.get_value("ProxyServer").ok().filter(|s: &String| !s.is_empty());
+        let expected = if enabled { server } else { None };
+        assert_eq!(windows_proxy_setting().map(|(server, _)| server), expected);
+    }
 }
