@@ -1402,7 +1402,7 @@ fn put_in_steam(data: &Data, name: &str, folder: &str, target: &shortcut::Target
             return Err("Steam is running Quiver, so it can't add games now. Switch to Desktop Mode (or close Steam) and add it from there.".into());
         }
         queue_steam(data, folder, &shortcut)?;
-        Ok(format!("{name} will be added to Steam when Steam closes.{proton} Restart Steam to see it."))
+        Ok(format!("{name} will be added to Steam when Steam closes.{proton} To see it, exit Steam (Steam > Exit), wait a few seconds, then start it again."))
     }
 }
 
@@ -1436,7 +1436,7 @@ fn add_native(data: &Data, name: &str, folder: &str, target: &shortcut::Target, 
             // Steam wouldn't take it now: a waiting copy adds it once Steam closes.
             Err(_) => {
                 queue_steam(data, folder, &shortcut)?;
-                return Ok(format!("{name} will be added to Steam when Steam closes. Restart Steam to see it."));
+                return Ok(format!("{name} will be added to Steam when Steam closes. To see it, exit Steam (Steam > Exit), wait a few seconds, then start it again."));
             }
         },
     };
