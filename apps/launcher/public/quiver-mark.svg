@@ -2,11 +2,11 @@
 <title>Quiver Launcher</title>
 <defs>
 <linearGradient id="arrowL" gradientUnits="userSpaceOnUse" x1="0" y1="25" x2="0" y2="522">
-<stop offset="0" stop-color="#aae2ff"/><stop offset=".65" stop-color="#98daff"/><stop offset=".84" stop-color="#78d0ff"/><stop offset="1" stop-color="#68ccff"/></linearGradient>
+<stop offset="0" stop-color="#6ec4fb"/><stop offset=".65" stop-color="#5cb8f8"/><stop offset=".84" stop-color="#4eb0f6"/><stop offset="1" stop-color="#46abf5"/></linearGradient>
 <linearGradient id="arrowR" gradientUnits="userSpaceOnUse" x1="0" y1="25" x2="0" y2="522">
 <stop offset="0" stop-color="#40b2ff"/><stop offset=".35" stop-color="#369cff"/><stop offset=".65" stop-color="#2f85fa"/><stop offset=".84" stop-color="#2c76ed"/><stop offset="1" stop-color="#2b6ee5"/></linearGradient>
 <linearGradient id="wingL" gradientUnits="userSpaceOnUse" x1="-381.01" y1="261.4" x2="-92.48" y2="501.19">
-<stop offset="0" stop-color="#4eb3f8"/><stop offset=".6" stop-color="#4eb3f8"/><stop offset="1" stop-color="#49abf4"/></linearGradient>
+<stop offset="0" stop-color="#3c9ff0"/><stop offset=".6" stop-color="#3c9ff0"/><stop offset="1" stop-color="#3898ec"/></linearGradient>
 <linearGradient id="wingR" gradientUnits="userSpaceOnUse" x1="381.01" y1="0" x2="92.48" y2="0">
 <stop offset="0" stop-color="#378ee1"/><stop offset="1" stop-color="#3d99e8"/></linearGradient>
 <clipPath id="crown"><path d="M-8.57 51.72 A9 9 0 0 1 8.57 51.72 L126.84 420.42 L356.03 277.03 A9 9 0 0 1 369.03 288.32 L295.32 453.9 A4 4 0 0 1 292.55 456.18 L0.88 521.8 A4 4 0 0 1 -0.88 521.8 L-292.55 456.18 A4 4 0 0 1 -295.32 453.9 L-369.03 288.32 A9 9 0 0 1 -356.03 277.03 L-126.84 420.42 Z"/></clipPath>
