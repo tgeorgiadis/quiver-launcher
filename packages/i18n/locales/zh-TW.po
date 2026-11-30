@@ -3344,10 +3344,10 @@ msgstr ""
 msgid "Get Quiver Launcher"
 msgstr "獲取 Quiver Launcher"
 
-#. Discover apps is the label of the button under it
+#. Discover is the tab the Discover apps button under it opens
 #: ../../apps/launcher/src/library.tsx
-msgid "Get started and add some apps. Discover apps is the easiest way to get started."
-msgstr "開始加入一些應用程式吧。「探索應用程式」是最簡單的入門方式。"
+msgid "Get started by adding some apps. Discover is the easiest place to find them."
+msgstr "先加入一些應用程式吧。在「探索」裡最容易找到它們。"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Get updates right away, or wait 48 hours in case a release is harmful, which gives the Quiver team time to withdraw it."
