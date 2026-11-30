@@ -1629,6 +1629,11 @@ msgstr "Les apps compatibles gardent leurs sauvegardes et leurs réglages dans l
 msgid "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to."
 msgstr ""
 
+#. Discover is the name of the tab with the catalog
+#: ../../apps/launcher/src/library.tsx
+msgid "Apps you add from Discover show up here."
+msgstr "Les apps que vous ajoutez depuis Découvrir apparaissent ici."
+
 #: ../../apps/launcher/src/github-token.tsx
 msgid "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one."
 msgstr "Les apps que vous ajoutez depuis GitHub récupèrent leurs versions sur GitHub même, qui autorise 60 requêtes par heure depuis ce réseau, ou 5 000 avec un jeton. Les apps du catalogue n'en ont pas besoin."
@@ -3151,11 +3156,6 @@ msgstr "Filtres"
 #: ../../apps/launcher/src/library.tsx
 msgid "Filters on"
 msgstr "Filtres actifs"
-
-#. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
-#: ../../apps/launcher/src/library.tsx
-msgid "Find an app in Discover and press Add. It shows up here, ready to install."
-msgstr "Trouvez une app dans Découvrir et appuyez sur Ajouter. Elle apparaît ici, prête à être installée."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

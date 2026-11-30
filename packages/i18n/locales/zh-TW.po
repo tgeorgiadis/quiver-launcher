@@ -1629,6 +1629,11 @@ msgstr "支援此功能的應用程式會將存檔和設定儲存在各自的資
 msgid "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to."
 msgstr ""
 
+#. Discover is the name of the tab with the catalog
+#: ../../apps/launcher/src/library.tsx
+msgid "Apps you add from Discover show up here."
+msgstr "你從「探索」加入的應用程式會顯示在這裡。"
+
 #: ../../apps/launcher/src/github-token.tsx
 msgid "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one."
 msgstr "你從 GitHub 新增的應用程式會直接從 GitHub 獲取版本。此網路每小時允許 60 次請求；使用權杖時為 5,000 次。目錄中的應用程式無需權杖。"
@@ -3151,11 +3156,6 @@ msgstr "篩選條件"
 #: ../../apps/launcher/src/library.tsx
 msgid "Filters on"
 msgstr "已啟用篩選"
-
-#. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
-#: ../../apps/launcher/src/library.tsx
-msgid "Find an app in Discover and press Add. It shows up here, ready to install."
-msgstr "在「探索」中找到應用程式並按下「新增」。它會出現在這裡，隨時可以安裝。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

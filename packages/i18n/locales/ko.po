@@ -1629,6 +1629,11 @@ msgstr "지원하는 앱은 저장 데이터와 설정을 자체 폴더에 보�
 msgid "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to."
 msgstr ""
 
+#. Discover is the name of the tab with the catalog
+#: ../../apps/launcher/src/library.tsx
+msgid "Apps you add from Discover show up here."
+msgstr "탐색에서 추가한 앱이 여기에 표시됩니다."
+
 #: ../../apps/launcher/src/github-token.tsx
 msgid "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one."
 msgstr "GitHub에서 추가한 앱은 GitHub에서 직접 버전을 가져와요. GitHub는 이 네트워크에 시간당 60회, 토큰이 있으면 5,000회까지 요청을 허용해요. 카탈로그의 앱에는 토큰이 필요 없어요."
@@ -3151,11 +3156,6 @@ msgstr "필터"
 #: ../../apps/launcher/src/library.tsx
 msgid "Filters on"
 msgstr "필터 사용 중"
-
-#. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
-#: ../../apps/launcher/src/library.tsx
-msgid "Find an app in Discover and press Add. It shows up here, ready to install."
-msgstr "탐색에서 앱을 찾아 추가를 누르세요. 여기에 표시되며 바로 설치할 수 있습니다."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."
