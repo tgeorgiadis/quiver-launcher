@@ -211,10 +211,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.scrolling-text.active {
+.scrolling-text.scrolling {
   text-overflow: clip;
 }
-.scrolling-text.active > span {
+.scrolling-text.scrolling > span {
   display: inline-block;
 }
 .based-on {
@@ -243,11 +243,11 @@
 .game-chip-row .scrolling-text {
   text-overflow: clip;
 }
-.game-chip-row .scrolling-text.overflows:not(.active) {
+.game-chip-row .scrolling-text.overflows:not(.scrolling) {
   mask-image: linear-gradient(to right, #000 80%, transparent);
 }
 .game-chip-row .scrolling-text > span,
-.game-chip-row .scrolling-text.active > span {
+.game-chip-row .scrolling-text.scrolling > span {
   display: inline-flex;
   gap: 6px;
   vertical-align: top;
