@@ -1844,10 +1844,6 @@ msgstr "瀏覽"
 msgid "Browse for a folder for {name}"
 msgstr "為 {name} 瀏覽資料夾"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Browse the catalog"
-msgstr "瀏覽目錄"
-
 #. Opens a folder picker for a system's apps
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Browse…"
@@ -2790,6 +2786,11 @@ msgstr "探索"
 msgid "Discover cards"
 msgstr "探索卡片"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover games"
+msgstr "探索遊戲"
+
 #. Heading over a discussion's facts, in the column beside it
 #: ../../apps/launcher/src/discussions.tsx
 msgid "DISCUSSION"
@@ -3151,10 +3152,10 @@ msgstr "篩選條件"
 msgid "Filters on"
 msgstr "已啟用篩選"
 
-#. Add is the label of the catalog's button that puts an app in the library
+#. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
 #: ../../apps/launcher/src/library.tsx
-msgid "Find a game in the catalog and press Add. It shows up here, ready to install."
-msgstr "在目錄中找到遊戲並按下「新增」。它會出現在這裡，隨時可以安裝。"
+msgid "Find a game in Discover and press Add. It shows up here, ready to install."
+msgstr "在「探索」中找到遊戲並按下「新增」。它會出現在這裡，隨時可以安裝。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

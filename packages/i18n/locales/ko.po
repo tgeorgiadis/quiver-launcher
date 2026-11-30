@@ -1844,10 +1844,6 @@ msgstr "둘러보기"
 msgid "Browse for a folder for {name}"
 msgstr "{name} 폴더 찾아보기"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Browse the catalog"
-msgstr "카탈로그 둘러보기"
-
 #. Opens a folder picker for a system's apps
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Browse…"
@@ -2790,6 +2786,11 @@ msgstr "탐색"
 msgid "Discover cards"
 msgstr "탐색 카드"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover games"
+msgstr "게임 탐색"
+
 #. Heading over a discussion's facts, in the column beside it
 #: ../../apps/launcher/src/discussions.tsx
 msgid "DISCUSSION"
@@ -3151,10 +3152,10 @@ msgstr "필터"
 msgid "Filters on"
 msgstr "필터 사용 중"
 
-#. Add is the label of the catalog's button that puts an app in the library
+#. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
 #: ../../apps/launcher/src/library.tsx
-msgid "Find a game in the catalog and press Add. It shows up here, ready to install."
-msgstr "카탈로그에서 게임을 찾아 추가를 누르세요. 여기에 표시되며 바로 설치할 수 있습니다."
+msgid "Find a game in Discover and press Add. It shows up here, ready to install."
+msgstr "탐색에서 게임을 찾아 추가를 누르세요. 여기에 표시되며 바로 설치할 수 있습니다."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

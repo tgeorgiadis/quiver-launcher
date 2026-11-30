@@ -1844,10 +1844,6 @@ msgstr "Esplora"
 msgid "Browse for a folder for {name}"
 msgstr "Cerca una cartella per {name}"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Browse the catalog"
-msgstr "Esplora il catalogo"
-
 #. Opens a folder picker for a system's apps
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Browse…"
@@ -2790,6 +2786,11 @@ msgstr "Scopri"
 msgid "Discover cards"
 msgstr "Schede di Scopri"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover games"
+msgstr "Scopri giochi"
+
 #. Heading over a discussion's facts, in the column beside it
 #: ../../apps/launcher/src/discussions.tsx
 msgid "DISCUSSION"
@@ -3151,10 +3152,10 @@ msgstr "Filtri"
 msgid "Filters on"
 msgstr "Filtri attivi"
 
-#. Add is the label of the catalog's button that puts an app in the library
+#. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
 #: ../../apps/launcher/src/library.tsx
-msgid "Find a game in the catalog and press Add. It shows up here, ready to install."
-msgstr "Trova un gioco nel catalogo e premi Aggiungi. Comparirà qui, pronto da installare."
+msgid "Find a game in Discover and press Add. It shows up here, ready to install."
+msgstr "Trova un gioco in Scopri e premi Aggiungi. Comparirà qui, pronto da installare."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

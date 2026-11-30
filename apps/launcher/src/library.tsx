@@ -562,12 +562,12 @@ export function LibraryPage({
           <Trans>Your library is empty</Trans>
         </h2>
         <p>
-          <Trans comment="Add is the label of the catalog's button that puts an app in the library">Find a game in the catalog and press Add. It shows up here, ready to install.</Trans>
+          <Trans comment="Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library">Find a game in Discover and press Add. It shows up here, ready to install.</Trans>
         </p>
-        {/* Two ways in, on one line: the catalog, or an app it doesn't have. A shared playlist is in the library's + menu. */}
+        {/* Two ways in, on one line: Discover's catalog, or an app it doesn't have. A shared playlist is in the library's + menu. */}
         <div className="row empty-actions">
           <button className="primary" onClick={onBrowse}>
-            <Compass size={15} aria-hidden="true" /> <Trans>Browse the catalog</Trans>
+            <Compass size={15} aria-hidden="true" /> <Trans comment="Button: opens the Discover tab, where the catalog is">Discover games</Trans>
           </button>
           <button onClick={onAdd}>
             <Plus size={15} aria-hidden="true" /> <Trans comment="Button: add an app the catalog doesn't have">Add your own app</Trans>
