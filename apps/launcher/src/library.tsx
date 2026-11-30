@@ -562,17 +562,15 @@ export function LibraryPage({
           <Trans>Your library is empty</Trans>
         </h2>
         <p>
-          <Trans comment="Get is the label of the button that installs an app">Find a port in the catalog and press Get. It's added here and downloads straight away.</Trans>
+          <Trans comment="Add is the label of the catalog's button that puts an app in the library">Find a game in the catalog and press Add. It shows up here, ready to install.</Trans>
         </p>
-        <div className="row">
+        {/* Two ways in, on one line: the catalog, or an app it doesn't have. A shared playlist is in the library's + menu. */}
+        <div className="row empty-actions">
           <button className="primary" onClick={onBrowse}>
-            <Trans>Browse the catalog</Trans>
+            <Compass size={15} aria-hidden="true" /> <Trans>Browse the catalog</Trans>
           </button>
           <button onClick={onAdd}>
-            <Plus size={15} /> <Trans>Add an app</Trans>
-          </button>
-          <button onClick={() => setFollowing(true)}>
-            <ListPlus size={15} /> <Trans>Add a shared playlist</Trans>
+            <Plus size={15} aria-hidden="true" /> <Trans comment="Button: add an app the catalog doesn't have">Add your own app</Trans>
           </button>
         </div>
         {dialogs}

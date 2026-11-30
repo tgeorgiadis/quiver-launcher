@@ -1288,6 +1288,11 @@ msgstr "Adicionar sua pasta de jogos de {consoleName}…"
 msgid "Add your games folder…"
 msgstr "Adicionar sua pasta de jogos…"
 
+#. Button: add an app the catalog doesn't have
+#: ../../apps/launcher/src/library.tsx
+msgid "Add your own app"
+msgstr "Adicionar seu próprio app"
+
 #. When the player added an app to their library, then a date
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Added"
@@ -3146,10 +3151,10 @@ msgstr "Filtros"
 msgid "Filters on"
 msgstr "Filtros ativos"
 
-#. Get is the label of the button that installs an app
+#. Add is the label of the catalog's button that puts an app in the library
 #: ../../apps/launcher/src/library.tsx
-msgid "Find a port in the catalog and press Get. It's added here and downloads straight away."
-msgstr "Encontre um port no catálogo e aperte Obter. Ele é adicionado aqui e o download começa na hora."
+msgid "Find a game in the catalog and press Add. It shows up here, ready to install."
+msgstr "Encontre um jogo no catálogo e toque em Adicionar. Ele aparece aqui, pronto para instalar."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

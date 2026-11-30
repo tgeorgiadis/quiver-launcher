@@ -2947,3 +2947,6 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 .playlist-tab.drop-before::before, .playlist-tab.drop-after::after { top: 4px; bottom: 4px; width: 2px; }
 .playlist-tab.drop-before::before { left: -3px; }
 .playlist-tab.drop-after::after { right: -3px; }
+/* The empty library's two ways in, side by side on one line (library.tsx): each as wide as its words. */
+.empty-actions { justify-content: center; }
+.empty-actions > button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
