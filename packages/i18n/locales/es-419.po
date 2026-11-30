@@ -2781,15 +2781,15 @@ msgstr "No terminó"
 msgid "Discover"
 msgstr "Descubrir"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover apps"
+msgstr "Descubrir apps"
+
 #. Settings section: how the catalog's cards look in Discover
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Discover cards"
 msgstr "Tarjetas de Descubrir"
-
-#. Button: opens the Discover tab, where the catalog is
-#: ../../apps/launcher/src/library.tsx
-msgid "Discover games"
-msgstr "Descubrir juegos"
 
 #. Heading over a discussion's facts, in the column beside it
 #: ../../apps/launcher/src/discussions.tsx
@@ -3154,8 +3154,8 @@ msgstr "Filtros activos"
 
 #. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
 #: ../../apps/launcher/src/library.tsx
-msgid "Find a game in Discover and press Add. It shows up here, ready to install."
-msgstr "Busca un juego en Descubrir y presiona Agregar. Aparecerá aquí, listo para instalar."
+msgid "Find an app in Discover and press Add. It shows up here, ready to install."
+msgstr "Busca una app en Descubrir y presiona Agregar. Aparecerá aquí, lista para instalar."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."

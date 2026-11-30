@@ -2781,15 +2781,15 @@ msgstr "완료되지 않음"
 msgid "Discover"
 msgstr "탐색"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover apps"
+msgstr "앱 탐색"
+
 #. Settings section: how the catalog's cards look in Discover
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Discover cards"
 msgstr "탐색 카드"
-
-#. Button: opens the Discover tab, where the catalog is
-#: ../../apps/launcher/src/library.tsx
-msgid "Discover games"
-msgstr "게임 탐색"
 
 #. Heading over a discussion's facts, in the column beside it
 #: ../../apps/launcher/src/discussions.tsx
@@ -3154,8 +3154,8 @@ msgstr "필터 사용 중"
 
 #. Discover is the name of the tab with the catalog; Add is the label of its button that puts an app in the library
 #: ../../apps/launcher/src/library.tsx
-msgid "Find a game in Discover and press Add. It shows up here, ready to install."
-msgstr "탐색에서 게임을 찾아 추가를 누르세요. 여기에 표시되며 바로 설치할 수 있습니다."
+msgid "Find an app in Discover and press Add. It shows up here, ready to install."
+msgstr "탐색에서 앱을 찾아 추가를 누르세요. 여기에 표시되며 바로 설치할 수 있습니다."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."
