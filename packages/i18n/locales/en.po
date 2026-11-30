@@ -1628,11 +1628,6 @@ msgstr "Apps that support it keep their saves and settings in their own folder. 
 msgid "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to."
 msgstr "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to."
 
-#. Discover is the name of the tab with the catalog
-#: ../../apps/launcher/src/library.tsx
-msgid "Apps you add from Discover show up here."
-msgstr "Apps you add from Discover show up here."
-
 #: ../../apps/launcher/src/github-token.tsx
 msgid "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one."
 msgstr "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one."
@@ -1640,6 +1635,10 @@ msgstr "Apps you add from GitHub get their releases from GitHub itself, which al
 #: ../../apps/launcher/src/gitlab-token.tsx
 msgid "Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog don't need one."
 msgstr "Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog don't need one."
+
+#: ../../apps/launcher/src/library.tsx
+msgid "Apps you add show up here."
+msgstr "Apps you add show up here."
 
 #. Get is the label of the button that installs an app
 #: ../../apps/launcher/src/library.tsx

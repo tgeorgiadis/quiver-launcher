@@ -562,7 +562,7 @@ export function LibraryPage({
           <Trans>Your library is empty</Trans>
         </h2>
         <p>
-          <Trans comment="Discover is the name of the tab with the catalog">Apps you add from Discover show up here.</Trans>
+          <Trans>Apps you add show up here.</Trans>
         </p>
         {/* Two ways in, on one line: Discover's catalog, or an app it doesn't have. A shared playlist is in the library's + menu. */}
         <div className="row empty-actions">

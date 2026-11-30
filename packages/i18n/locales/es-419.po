@@ -1629,11 +1629,6 @@ msgstr "Las apps compatibles guardan sus partidas y ajustes en su propia carpeta
 msgid "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to."
 msgstr ""
 
-#. Discover is the name of the tab with the catalog
-#: ../../apps/launcher/src/library.tsx
-msgid "Apps you add from Discover show up here."
-msgstr "Las apps que agregues desde Descubrir aparecerán aquí."
-
 #: ../../apps/launcher/src/github-token.tsx
 msgid "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one."
 msgstr "Las apps que agregas desde GitHub obtienen sus versiones del propio GitHub, que permite a esta red 60 solicitudes por hora, o 5,000 con un token. Las apps del catálogo no lo necesitan."
@@ -1641,6 +1636,10 @@ msgstr "Las apps que agregas desde GitHub obtienen sus versiones del propio GitH
 #: ../../apps/launcher/src/gitlab-token.tsx
 msgid "Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog don't need one."
 msgstr "Las apps que agregas desde GitLab obtienen sus versiones del propio GitLab, que permite menos solicitudes a esta red sin un token. Las apps del catálogo no lo necesitan."
+
+#: ../../apps/launcher/src/library.tsx
+msgid "Apps you add show up here."
+msgstr "Las apps que agregues aparecerán aquí."
 
 #. Get is the label of the button that installs an app
 #: ../../apps/launcher/src/library.tsx
