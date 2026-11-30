@@ -15,7 +15,7 @@ in Quiver Launcher 3, aren't changed by this page.
 The brand assets are the logo and icon files:
 
 - `icon.ico`
-- `apps/launcher/public/quiver-icon-96.png` and `apps/launcher/public/quiver-mark.svg`
+- `apps/launcher/public/quiver-icon-96.png`
 - everything in `apps/launcher/src-tauri/icons/`
 - the Android launcher icons, in `apps/launcher/src-tauri/gen/android/app/src/main/res/mipmap-*/`
 
