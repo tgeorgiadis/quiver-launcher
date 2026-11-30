@@ -46,13 +46,13 @@
 .resize-edge:is(.ne, .sw) { cursor: nesw-resize; }
 /* The website's brand (its src/styles.css), smaller as the window narrows. */
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; flex-shrink: 0; }
-.brand > img { width: 40px; height: 40px; }
+.brand > img { width: 34px; height: 34px; }
 .brand > span { display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; letter-spacing: -1.3px; }
 .brand-label { font-size: var(--size-11); letter-spacing: 0.06em; color: var(--muted); font-weight: 600; border-left: 1px solid var(--line-strong); padding-left: 14px; }
 @media (max-width: 760px) {
   .brand-label { display: none; }
   .brand > span { font-size: 22px; }
-  .brand > img { width: 34px; height: 34px; }
+  .brand > img { width: 29px; height: 29px; }
 }
 /* Narrowest (a small window at a large interface size): the icon alone. */
 @media (max-width: 600px) {
