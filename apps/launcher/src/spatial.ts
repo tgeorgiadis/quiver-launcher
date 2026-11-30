@@ -215,15 +215,17 @@ function pressedByCard(el: HTMLElement) {
  * dialog when one is open, else on the page. Not the
  * sidebar's edge (unless it has the focus): a stop on the way from the sidebar
  * to the page, it's for a mouse or Tab, and the View menu has its widths. Nor
- * a card's only button, which the card's Confirm presses.
+ * a card's only button, which the card's Confirm presses. Only those `near`
+ * passes, if given, which is asked first: the rest is the costly part.
  */
-function candidates() {
+function candidates(near?: (el: HTMLElement) => boolean) {
   const dialogs = document.querySelectorAll('[role="dialog"]');
   const scope = pickerPanel() ?? dialogs[dialogs.length - 1] ?? document;
   // Not a mouse's helper either, kept out of the keys' order (tabindex -1): a shelf's arrows, the letters beside a
   // library, a download's name; the d-pad has its own way to each.
   return [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (el) =>
+      (!near || near(el)) &&
       !hiddenOnCard(el) &&
       shown(el) &&
       !foldedAway(el) &&
@@ -648,10 +650,19 @@ function keepInView(area: Element | null, delta = 0) {
   };
   let to: HTMLElement | undefined;
   let rank = Infinity;
-  for (const el of candidates()) {
-    if (el === current || bar?.contains(el) || takesText(el)) continue;
+  // Where it is asked first, and the rest of what makes a candidate only of the few in its column on the screen: asked
+  // of every control on Browse's front page, each time the stick moved the focus on, it held the scrolling still. Not
+  // what content-visibility leaves undrawn (its shelves away from the screen), which a box asked of would lay out.
+  const boxes = new Map<HTMLElement, DOMRect>();
+  const near = (el: HTMLElement) => {
+    if (el === current || el.checkVisibility?.({ contentVisibilityAuto: true }) === false) return false;
     const r = el.getBoundingClientRect();
-    if (!shows(r) || r.right <= from.left || r.left >= from.right) continue;
+    boxes.set(el, r);
+    return shows(r) && r.right > from.left && r.left < from.right;
+  };
+  for (const el of candidates(near)) {
+    if (bar?.contains(el) || takesText(el)) continue;
+    const r = boxes.get(el)!;
     const score = Math.abs(r.top - from.top) + (whole(r) ? 0 : 1e6);
     if (score >= rank) continue;
     // Last, for the few left: what it's in, which takes asking each of its ancestors' styles (each frame of the stick).
@@ -752,6 +763,8 @@ function showing(el: Element) {
 }
 
 let gliding = 0;
+/** How long a held stick waits at the end of what it scrolls for more to come, in ms. */
+const GLIDE_WAITS = 3000;
 /**
  * The right stick: a smooth scroll of what the focus is in for as long as it's
  * held, faster the longer it is (about 10 to 33 pixels a frame), with the focus
@@ -765,12 +778,18 @@ function glide(way: -1 | 0 | 1) {
   stopEasing(scrolling(area));
   const since = performance.now();
   let last = since;
+  let moved = since;
   const frame = (now: number) => {
     const speed = Math.min(2000, 600 + (now - since) * 1.4);
-    scrollBy(area, (way * speed * (now - last)) / 1000, "instant");
+    if (canScroll(area, way)) {
+      scrollBy(area, (way * speed * (now - last)) / 1000, "instant");
+      keepInView(area);
+      moved = now;
+    }
     last = now;
-    keepInView(area);
-    gliding = canScroll(area, way) ? requestAnimationFrame(frame) : 0;
+    // At the end, on while it's held for a while: a page that's still coming (Browse's next) goes on from there, rather
+    // than leaving the stick still until it's let go of and pushed again.
+    gliding = now - moved < GLIDE_WAITS ? requestAnimationFrame(frame) : 0;
   };
   gliding = requestAnimationFrame(frame);
 }

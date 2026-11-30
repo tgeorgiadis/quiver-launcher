@@ -4,7 +4,7 @@
  * handhelds' (console-shelves.ts). Each shelf is one request to the catalog, for this computer's apps, and See all
  * shows the same in the grid, its consoles on the console filter.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { i18n } from "@quiverlauncher/i18n";
 import type { AppQuery, Client as ApiClient, Entry, Os, Sort } from "@quiverlauncher/api";
@@ -20,7 +20,7 @@ import { answer, appKey, keptAnswer } from "./app-memory";
 
 export type ShelfKey = "rating" | "updated" | "added" | `consoles:${string}`;
 /** A shelf's See all: its order, or its consoles as Browse's console filter takes them. */
-type SeeAll = { sort: Sort } | { consoles: string[] };
+export type SeeAll = { sort: Sort } | { consoles: string[] };
 
 /** A console shelf's request: its console filters, "maker:Nintendo" or ids, after the colon. */
 const consolesKey = (shelf: ConsoleShelf): ShelfKey => `consoles:${shelf.consoles.join(",")}`;
@@ -118,7 +118,9 @@ export async function prefetchBrowse({
     }
 }
 
-export function Discover({
+// Drawn again only when what it's given changes, not with each change to Browse's grid under it (a page of it coming,
+// its spinner): each time, every card on its shelves was drawn again, which held a scrolling stick still.
+export const Discover = memo(function Discover({
   onOpen,
   onSeeAll,
   action,
@@ -229,7 +231,7 @@ export function Discover({
       <h2 className="discover-all">{i18n._(ALL_APPS)}</h2>
     </div>
   );
-}
+});
 
 /**
  * At the foot of an app's page: the best rated apps for other games on its console, for this computer, as a shelf.
