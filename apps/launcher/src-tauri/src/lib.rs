@@ -17,6 +17,7 @@ mod keyboard;
 mod launch;
 mod links;
 mod mods;
+mod net;
 mod move_journal;
 mod msi;
 mod own_copy;
@@ -314,7 +315,7 @@ async fn cache_readme_save(dir: String, app: String, slug: String, readme: cache
     if cache::readme_is(&at, &app, &slug, &cache::readme_hash(&readme)) {
         return Ok(false);
     }
-    let client = reqwest::Client::builder()
+    let client = crate::net::client_builder()
         .user_agent("QuiverLauncher/4")
         .timeout(std::time::Duration::from_secs(30))
         .build()
@@ -1035,7 +1036,7 @@ fn cloud_link(url: &str) -> Result<reqwest::Url, String> {
 }
 
 fn cloud_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder().user_agent("QuiverLauncher/4").connect_timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())
+    crate::net::client_builder().user_agent("QuiverLauncher/4").connect_timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())
 }
 
 /// Sends one of an app's backups to the link the site signed for it, with the headers that link was signed with.
@@ -2503,7 +2504,7 @@ async fn gitlab_limit(url: String, token: Option<String>) -> Result<GitlabLimit,
     let client = match CLIENT.get() {
         Some(client) => client,
         None => {
-            let client = reqwest::Client::builder().user_agent("QuiverLauncher/4").build().map_err(|e| e.to_string())?;
+            let client = crate::net::client_builder().user_agent("QuiverLauncher/4").build().map_err(|e| e.to_string())?;
             CLIENT.get_or_init(|| client)
         }
     };
