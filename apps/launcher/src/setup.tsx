@@ -227,7 +227,7 @@ function features(): Feature[] {
       ),
     },
     { key: "tv", title: t`TV mode`, text: t`A full-screen launcher made for playing with a controller from the couch.`, art: art(Tv, [Gamepad2, Sofa, Maximize]) },
-    { key: "playlists", title: t`Playlists`, text: t`Choose the apps in each playlist and arrange them your way. Share them too, and add other people's that stay synced.`, art: art(ListVideo, [ListPlus, ArrowUpDown, Share2]) },
+    { key: "playlists", title: t`Playlists`, text: t`Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced.`, art: art(ListVideo, [ListPlus, ArrowUpDown, Share2]) },
     {
       key: "languages",
       title: t`Ten languages`,

@@ -2229,8 +2229,8 @@ msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "Escolher minha pasta do Quiver Launcher 3…"
 
 #: ../../apps/launcher/src/setup.tsx
-msgid "Choose the apps in each playlist and arrange them your way. Share them too, and add other people's that stay synced."
-msgstr "Escolha os apps de cada playlist e organize-os do seu jeito. Compartilhe também e adicione as de outras pessoas, que ficam sincronizadas."
+msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
+msgstr "Escolha os apps que você quer nas suas playlists e organize-os do seu jeito. Compartilhe também e adicione as de outras pessoas, que ficam sincronizadas."
 
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Choose the executable you want Quiver to run. It can be in any folder or drive."

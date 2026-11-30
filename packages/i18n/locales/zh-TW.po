@@ -2229,8 +2229,8 @@ msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "選擇我的 Quiver Launcher 3 資料夾 →"
 
 #: ../../apps/launcher/src/setup.tsx
-msgid "Choose the apps in each playlist and arrange them your way. Share them too, and add other people's that stay synced."
-msgstr "為每個播放清單挑選應用程式，並依你的方式排列。你也可以分享它們，或加入別人的播放清單並保持同步。"
+msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
+msgstr "挑選你想放進播放清單的應用程式，並依你的方式排列。你也可以分享它們，或加入別人的播放清單並保持同步。"
 
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Choose the executable you want Quiver to run. It can be in any folder or drive."
