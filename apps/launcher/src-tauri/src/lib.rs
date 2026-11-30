@@ -3027,9 +3027,10 @@ pub fn run() {
             app.manage(Playing::default());
             app.manage(picker::Picks::default());
             gamepad::start(app.handle().clone());
-            // A portable copy or an AppImage opens Quiver's links, when no installed copy does. Never a debug build (a dev
-            // build or the tests'): it would keep the links from then on, and a dev build's page needs its dev server.
-            #[cfg(any(windows, target_os = "linux"))]
+            // An AppImage opens Quiver's links, when no installed copy does (on Windows only the installer registers them:
+            // links.rs). Never a debug build (a dev build or the tests'): it would keep the links from then on, and a dev
+            // build's page needs its dev server.
+            #[cfg(target_os = "linux")]
             if !cfg!(debug_assertions) {
                 std::thread::spawn(links::register);
             }
