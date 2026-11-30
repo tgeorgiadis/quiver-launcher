@@ -1312,7 +1312,7 @@ button.download { width: 100%; text-align: left; }
 }
 .menu > button { padding: 8px 10px; border-radius: 8px; text-align: left; font-size: 13px; white-space: nowrap; }
 /* Not lit by a mouse left resting while a controller or the keys move (spatial.ts): the option under it looked chosen. */
-.menu > button:hover:where(:not([data-navigating] *)), .menu > button:focus-visible { background: var(--field-hover); }
+:where(:root:not([data-navigating])) .menu > button:hover, .menu > button:focus-visible { background: var(--field-hover); }
 /* At once, not animated: a held d-pad steps a card several times a second, and each step's lift and shadow redrew two cards a frame. */
 .entry-card { transition: none; }
 /*
@@ -1322,7 +1322,7 @@ button.download { width: 100%; text-align: left; }
  * Steam Deck each new layer showed black for a frame, or another card's art, so the cards round the focus flickered
  * black and Browse's swapped their pictures. A mouse's hover still eases them.
  */
-html[data-navigating] :is(.entry-card, .entry-card :is(.card-open, .card-cover, .card-cover > *, .card-action)) { transition: none; }
+html[data-navigating] :is(.entry-card, .entry-card :is(.card-open, .card-cover, .card-cover > :is(.artwork, .box-fallback, .cover-strip, .cover-platforms), .card-action)) { transition: none; }
 /* Nor does a shelf snap to its cards under a scroll eased by script (spatial.ts), which it would fight frame by frame. */
 html[data-navigating] .shelf-row { scroll-snap-type: none; }
 /*
@@ -1355,7 +1355,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 /* A step brighter than the menu itself (var(--panel)), in the menu and its submenus alike. */
 /* Focus shows once it's from a key or a controller: a right-click puts it on the first item too, for them, without looking picked. */
 /* Chromium (WebView2, CEF) doesn't count a controller's focus, by script, as :focus-visible once the mouse has been used, whatever focus() asks: so data-navigating. */
-.game-menu button:not(:disabled, .game-menu-main):is(:hover, :focus-visible, [data-navigating] *:focus), .game-menu button[aria-expanded="true"] { background: var(--field-hover); }
+.game-menu button:not(:disabled, .game-menu-main):is(:hover, :focus-visible), :where(:root[data-navigating]) .game-menu button:not(:disabled, .game-menu-main):focus, .game-menu button[aria-expanded="true"] { background: var(--field-hover); }
 .game-menu button:focus { outline: 0; }
 .game-menu .game-menu-main:focus { outline: 0; }
 .game-menu button:disabled { color: var(--muted); }
@@ -1523,7 +1523,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .panel-tab > button:not(.menu-button) > svg { flex-shrink: 0; width: 18px; color: var(--muted); }
 .panel-tab .playlist-icon { margin: 0; }
 .panel-tab-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.panel-tab:hover:where(:not([data-navigating] *)) { background: var(--panel); }
+:where(:root:not([data-navigating])) .panel-tab:hover { background: var(--panel); }
 .panel-tab:hover > button:not(.menu-button) { color: var(--strong); }
 .panel-tab.active { background: var(--accent-soft); color: var(--strong); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .panel-tab.active > button:not(.menu-button), .panel-tab.active > button > svg { color: var(--strong); }
@@ -1798,10 +1798,10 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
   .entry-card.box .card-action { aspect-ratio: 2 / 3; transition: opacity 0.14s, transform 0.16s; }
   .entry-card.wide .card-action { height: 173px; }
   .entry-card:is(.box, .wide) .card-action > * { pointer-events: auto; }
-  .entry-card:is(.box, .wide):is(:hover:where(:not([data-navigating] *)), :focus-within, .busy) .card-action { opacity: 1; }
-  .entry-card:is(.box, .wide):is(:hover:where(:not([data-navigating] *)), :focus-within, .busy) :is(.card-arrow, .cover-strip, .cover-platforms) { opacity: 0; }
+  :where(:root:not([data-navigating])) .entry-card:is(.box, .wide):hover .card-action, .entry-card:is(.box, .wide):is(:focus-within, .busy) .card-action { opacity: 1; }
+  :where(:root:not([data-navigating])) .entry-card:is(.box, .wide):hover :is(.card-arrow, .cover-strip, .cover-platforms), .entry-card:is(.box, .wide):is(:focus-within, .busy) :is(.card-arrow, .cover-strip, .cover-platforms) { opacity: 0; }
   /* With the art as it lifts. */
-  .entry-card.box:is(:hover:where(:not([data-navigating] *)), :focus-within) .card-action { transform: translateY(-4px); }
+  :where(:root:not([data-navigating])) .entry-card.box:hover .card-action, .entry-card.box:focus-within .card-action { transform: translateY(-4px); }
   .entry-card:is(.box, .wide) .card-action :is(.primary, .row > button) { box-shadow: 0 6px 16px rgb(0 0 0 / 0.45); }
 }
 
@@ -1819,7 +1819,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .card-status [data-state="ready"] { color: var(--green); }
 /* Another card in the library (one installed here but not in it) that isn't installed: dimmed. A library card's picture stays as it is. */
 .library-grid .entry-card:not(.library-tile):has([data-state="missing"]) .card-cover > :first-child { filter: grayscale(0.7); opacity: 0.6; transition: filter 0.2s, opacity 0.2s; }
-.library-grid .entry-card:not(.library-tile):has([data-state="missing"]):is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-cover > :first-child { filter: none; opacity: 1; }
+:where(:root:not([data-navigating])) .library-grid .entry-card:not(.library-tile):has([data-state="missing"]):hover .card-cover > :is(.artwork, .box-fallback):first-child, .library-grid .entry-card:not(.library-tile):has([data-state="missing"])[data-focus] .card-cover > :first-child { filter: none; opacity: 1; }
 
 /* Continue playing: the app played last, on its art, at the top of the library. */
 .continue { margin-bottom: 20px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
@@ -1888,7 +1888,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
  * filter faded in on the picture, which redrew two cards with each step of a d-pad held down a long library.
  */
 .library-tile .card-cover::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
-.library-tile:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-cover::after { opacity: 0.58; }
+:where(:root:not([data-navigating])) .library-tile:hover .card-cover::after, .library-tile[data-focus] .card-cover::after { opacity: 0.58; }
 .library-tile .card-body {
   position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 1px; padding: 9px 12px 10px;
   /* A band behind the names: enough to read them over busy box art and covers, with the art still showing through. A
@@ -1904,7 +1904,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .layout-grid.image-icon:not(.no-names) .library-tile .card-art.icon img { width: 76%; height: 76%; min-height: 0; }
 .layout-grid.image-icon:not(.no-names) .library-tile .card-body { position: static; flex: 1; align-content: start; }
 /* Dims with the icon on hover, as brightness(0.42) does to it. */
-.layout-grid.image-icon:not(.no-names) .library-tile:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-open { background: color-mix(in srgb, var(--field) 42%, #000); }
+:where(:root:not([data-navigating])) .layout-grid.image-icon:not(.no-names) .library-tile:hover .card-open, .layout-grid.image-icon:not(.no-names) .library-tile[data-focus] .card-open { background: color-mix(in srgb, var(--field) 42%, #000); }
 .layout-grid .library-tile .card-body > .tile-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
 /* The details picked (view.ts): tags, AI label and platforms in small capitals over the name; a line each under it. */
 .layout-grid .library-tile .card-body > .tile-tags { display: flex; align-items: center; gap: 6px; min-width: 0; height: 16px; color: rgb(255 255 255 / 0.7); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1924,7 +1924,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .grey-uninstalled .library-tile[data-installed="false"] :is(.card-art, .artwork) { opacity: 0.55; filter: grayscale(0.7); }
 .layout-grid.grey-uninstalled.image-icon:not(.no-names) .library-tile[data-installed="false"]:not(:hover) .card-open { background: color-mix(in srgb, var(--field) 60%, var(--bg)); }
 /* A pointer on it shows it in its colours again, ready to Get. */
-.grey-uninstalled .library-tile[data-installed="false"]:hover:where(:not([data-navigating] *)) :is(.card-art, .artwork) { opacity: 1; filter: none; }
+:where(:root:not([data-navigating])) .grey-uninstalled .library-tile[data-installed="false"]:hover :is(.card-art, .artwork) { opacity: 1; filter: none; }
 .tile-mark { flex-shrink: 0; color: #fff; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); }
 span.tile-mark { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: rgb(255 255 255 / 0.4); }
 .tile-mark[data-copy="update"] { color: #6fd0ff; }
@@ -1940,9 +1940,9 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
   position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto; align-content: start; gap: 8px; padding: 10px;
   pointer-events: none; visibility: hidden;
 }
-.library-tile:is(:hover:where(:not([data-navigating] *)), [data-focus]) .tile-overlay, .library-tile[data-busy] .tile-overlay { visibility: visible; }
+:where(:root:not([data-navigating])) .library-tile:hover .tile-overlay, .library-tile[data-focus] .tile-overlay, .library-tile[data-busy] .tile-overlay { visibility: visible; }
 /* A download or what went wrong shows without hover; the rest still waits for it. */
-.library-tile[data-busy]:not(:hover:where(:not([data-navigating] *)), [data-focus]) .tile-overlay > :not(.tile-main) { visibility: hidden; }
+.library-tile[data-busy]:not(:hover, [data-focus]) .tile-overlay > :not(.tile-main), :where(:root[data-navigating]) .library-tile[data-busy]:not([data-focus]) .tile-overlay > :is(.tile-icon, .tile-icons, .tile-facts) { visibility: hidden; }
 .tile-overlay > * { pointer-events: auto; }
 .tile-facts { grid-row: 1; grid-column: 1; align-self: start; display: grid; gap: 1px; min-width: 0; color: rgb(255 255 255 / 0.88); font-size: 12px; line-height: 1.35; text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); pointer-events: none; }
 .tile-facts .card-status, .tile-facts .card-status [data-state] { color: #fff; font-weight: 600; }
@@ -1982,8 +1982,8 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
 .size-small .tile-icon, .size-small .tile-icons .menu-button { width: 26px; height: 26px; }
 .size-small .tile-play { width: 44px; height: 44px; }
 /* The names make room for Play beside them. */
-.library-tile[data-round]:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-body { padding-right: 76px; }
-.size-small .library-tile[data-round]:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-body { padding-right: 62px; }
+:where(:root:not([data-navigating])) .library-tile[data-round]:hover .card-body, .library-tile[data-round][data-focus] .card-body { padding-right: 76px; }
+:where(:root:not([data-navigating])) .size-small .library-tile[data-round]:hover .card-body, .size-small .library-tile[data-round][data-focus] .card-body { padding-right: 62px; }
 /* An icon card's round Play says its word to a screen reader only; Update is with the small buttons at its top. */
 .tile-play .tile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tile-main .tile-update { display: none; }
@@ -2010,7 +2010,7 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
 }
 /* What's installed and verified stops above both. */
 .layout-grid:not(.image-icon) .library-tile[data-copy="update"] .tile-overlay { padding-bottom: 106px; }
-.layout-grid:not(.image-icon) .library-tile[data-round]:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-body { padding-right: 12px; }
+:where(:root:not([data-navigating])) .layout-grid:not(.image-icon) .library-tile[data-round]:hover .card-body, .layout-grid:not(.image-icon) .library-tile[data-round][data-focus] .card-body { padding-right: 12px; }
 /* A withdrawn release: hover or focus says why, with the way off it and Play anyway in place of Play. */
 .tile-mark[data-copy="withdrawn"] { color: #ff8a80; }
 /* Withdrawn: the badge has the top left, so why goes under the buttons, and the way off it fills the foot in place of the names. */
@@ -2021,7 +2021,7 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
 .tile-withdrawn strong { color: #ff9f97; font-weight: 700; }
 .layout-grid.image-icon .tile-facts .tile-withdrawn { -webkit-line-clamp: 2; }
 /* The names make way for the buttons. */
-.library-tile[data-withdrawn]:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-body { visibility: hidden; }
+:where(:root:not([data-navigating])) .library-tile[data-withdrawn]:hover .card-body, .library-tile[data-withdrawn][data-focus] .card-body { visibility: hidden; }
 .tile-withdrawn-actions { display: grid; justify-items: center; gap: 2px; }
 .tile-fix {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-width: 0; padding: 8px 10px; border-radius: 8px;
@@ -2080,9 +2080,9 @@ body:has(.overlay) .shell > main { overflow: hidden; scrollbar-gutter: stable; }
  * the names. The names keep a set height, two lines, so the art ends at the same place on every card.
  */
 .layout-grid:not(.no-names, .image-icon) .library-tile { --tile-names: calc(36px + 18px * var(--tile-lines, 1)); overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.layout-grid:not(.no-names, .image-icon) .library-tile:is(:hover:where(:not([data-navigating] *)), :focus-within, [data-focus]) { border-color: transparent; box-shadow: none; }
+:where(:root:not([data-navigating])) .layout-grid:not(.no-names, .image-icon) .library-tile:hover, .layout-grid:not(.no-names, .image-icon) .library-tile:is(:focus-within, [data-focus]) { border-color: transparent; box-shadow: none; }
 .layout-grid:not(.no-names, .image-icon) .library-tile .card-cover { border: 1px solid var(--ql-card-line); border-radius: var(--radius-8); box-shadow: 0 10px 24px var(--ql-card-shadow); }
-.layout-grid:not(.no-names, .image-icon) .library-tile:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-cover { border-color: var(--ql-accent); box-shadow: 0 18px 36px var(--ql-card-shadow), 0 0 0 1px var(--ql-accent); }
+:where(:root:not([data-navigating])) .layout-grid:not(.no-names, .image-icon) .library-tile:hover .card-cover, .layout-grid:not(.no-names, .image-icon) .library-tile[data-focus] .card-cover { border-color: var(--ql-accent); box-shadow: 0 18px 36px var(--ql-card-shadow), 0 0 0 1px var(--ql-accent); }
 .layout-grid:not(.no-names, .image-icon) .library-tile .card-body { position: static; height: var(--tile-names); padding: 10px 2px 0; align-content: start; background: none; border: 0; }
 .layout-grid:not(.no-names, .image-icon) .library-tile .card-title { color: var(--strong); font-size: var(--size-14); font-weight: 600; text-shadow: none; }
 .layout-grid:not(.no-names, .image-icon) .library-tile .card-body > .card-subtitle { color: var(--muted); font-size: var(--size-12); text-shadow: none; }
@@ -2113,8 +2113,8 @@ body:has(.overlay) .shell > main { overflow: hidden; scrollbar-gutter: stable; }
 .layout-grid.wrap-names .library-tile .tile-name { align-items: flex-start; }
 .layout-grid.size-small:not(.no-names, .image-icon) .library-tile .card-title { font-size: var(--size-13); }
 .layout-grid.size-large:not(.no-names, .image-icon) .library-tile .card-title { font-size: 16px; }
-.layout-grid:not(.no-names, .image-icon) .library-tile[data-round]:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-body { padding-right: 2px; }
-.layout-grid:not(.no-names, .image-icon) .library-tile[data-withdrawn]:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-body { visibility: visible; }
+:where(:root:not([data-navigating])) .layout-grid:not(.no-names, .image-icon) .library-tile[data-round]:hover .card-body, .layout-grid:not(.no-names, .image-icon) .library-tile[data-round][data-focus] .card-body { padding-right: 2px; }
+:where(:root:not([data-navigating])) .layout-grid:not(.no-names, .image-icon) .library-tile[data-withdrawn]:hover .card-body, .layout-grid:not(.no-names, .image-icon) .library-tile[data-withdrawn][data-focus] .card-body { visibility: visible; }
 /* A game's card: how many ports it has, in the art's corner, over the shade hover puts on the art. */
 .tile-count {
   position: absolute; top: 8px; right: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 7px; border-radius: 999px;
@@ -2357,11 +2357,15 @@ main:has(> div:not([hidden]) > .kept-screen > .kept-box > .library-split) > div 
   content: ""; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 0 var(--halo-glow, 22px) 2px color-mix(in srgb, var(--accent) 45%, transparent);
   opacity: 0.35; animation: halo-pulse 1.8s ease-in-out infinite; will-change: opacity;
 }
-.pad-halo[hidden] { display: none; }
+/* Not [hidden], which the page's :has() rules name: shown and hidden, the box restyled the whole page (spatial.ts). */
+.pad-halo.off { display: none; }
 /*
  * Moving by a controller or the keys (spatial.ts) sets data-navigating: the cards' and rows' hover looks
- * (:hover:where(:not([data-navigating] *)), here and in catalog.css) wait for the mouse to move, so a card a resting
- * mouse is over as the page scrolls under it isn't lit as if chosen too. Only the looks: a click or a tap that comes
+ * (:where(:root:not([data-navigating])) before them, here and in catalog.css) wait for the mouse to move, so a card a
+ * resting mouse is over as the page scrolls under it isn't lit as if chosen too. Each with a class (or tag) on what it
+ * styles: the flag changes as the mouse or the controller takes over, and a rule whose end could be anything (the
+ * :where(:not([data-navigating] *)) these were) had the webview restyle all of a large library's page, ~27,000
+ * elements and over 100 ms, at the first press after the mouse. Hence no [data-navigating] before a bare :focus or a *. Only the looks: a click or a tap that comes
  * without a move first (a touch screen's, after the d-pad) still lands on the card, which pointer-events: none lost.
  */
 @keyframes halo-pulse {
@@ -2370,8 +2374,11 @@ main:has(> div:not([hidden]) > .kept-screen > .kept-box > .library-split) > div 
 @media (prefers-reduced-motion: reduce) {
   .pad-halo::before { animation: none; opacity: 0.6; }
 }
-/* The box stands in for the ring while it shows. */
-html[data-halo] :focus-visible { outline-color: transparent; }
+/*
+ * The box stands in for the ring while it shows: marked on what has the focus (spatial.ts), not on html, where it went
+ * on and off with the box and, ending in a bare :focus-visible, restyled every element of the page each time.
+ */
+[data-halo-ring]:focus-visible { outline-color: transparent; }
 .sidebar-fold { width: 10px; color: var(--muted); }
 .sidebar-heading-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sidebar-count { flex-shrink: 0; color: var(--muted); font-weight: 500; letter-spacing: 0; }
@@ -2379,7 +2386,7 @@ html[data-halo] :focus-visible { outline-color: transparent; }
   display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; padding: 3px 14px 3px 20px; border-radius: 0;
   background: none; color: var(--fg); font-size: 14px; text-align: left;
 }
-.sidebar-row:hover:where(:not([data-navigating] *)), .sidebar-row:focus-visible { background: var(--panel); }
+:where(:root:not([data-navigating])) .sidebar-row:hover, .sidebar-row:focus-visible { background: var(--panel); }
 .sidebar-row.selected { background: var(--accent-soft); color: var(--strong); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 /*
  * Moved by a controller or the keys (spatial.ts marks the side): the side with the focus stands out and the other
@@ -2644,12 +2651,12 @@ main:has(> div:not([hidden]) > .kept-screen > .kept-box > .library-split) > div 
  * release's why aside).
  */
 .tv-mode .entry-card.box .card-cover { transition: none; }
-.tv-mode .entry-card.box:is(:hover:where(:not([data-navigating] *)), :focus-within) .card-cover { transform: none; border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
+:where(:root:not([data-navigating])) .tv-mode .entry-card.box:hover .card-cover, .tv-mode .entry-card.box:focus-within .card-cover { transform: none; border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
 .tv-mode .entry-card.box :is(.card-action, .cover-strip, .cover-platforms) { transition: none; }
-.tv-mode .entry-card.box:is(:hover:where(:not([data-navigating] *)), :focus-within) .card-action { transform: none; }
+:where(:root:not([data-navigating])) .tv-mode .entry-card.box:hover .card-action, .tv-mode .entry-card.box:focus-within .card-action { transform: none; }
 .tv-mode .layout-grid .library-tile, .tv-mode .layout-grid .library-tile .card-cover { transition: none; }
-.tv-mode .layout-grid .library-tile:is(:hover:where(:not([data-navigating] *)), :focus-within, [data-focus]) { transform: none; }
-.tv-mode .layout-grid .library-tile:is(:hover:where(:not([data-navigating] *)), [data-focus]) .card-cover { border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
+:where(:root:not([data-navigating])) .tv-mode .layout-grid .library-tile:hover, .tv-mode .layout-grid .library-tile:is(:focus-within, [data-focus]) { transform: none; }
+:where(:root:not([data-navigating])) .tv-mode .layout-grid .library-tile:hover .card-cover, .tv-mode .layout-grid .library-tile[data-focus] .card-cover { border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
 .tv-mode .library-tile:not([data-withdrawn]) .card-cover::after { display: none; }
 /*
  * The bar is part of the page, not a banner over it, lined up with what's under

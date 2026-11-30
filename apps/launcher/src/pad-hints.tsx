@@ -139,7 +139,10 @@ export function PadHints() {
       if (saying !== said) (said = saying), setNow(next);
     };
     check();
-    const soon = () => (frame ||= requestAnimationFrame(() => ((frame = 0), check())));
+    // After the frame that shows the move, not in it: the hints are looked at again (most of a step's work in a large
+    // library, the page asked whether a dialog, tabs or a grid show) once the focus box has been drawn where it went.
+    let later = 0;
+    const soon = () => (frame ||= requestAnimationFrame(() => (later = window.setTimeout(() => ((frame = 0), check())))));
     // Scrolling changes only Top, Scroll and Show (spatial.ts's buttonsNow): looked at once it stops.
     const scrolled = () => {
       clearTimeout(settled);
@@ -155,6 +158,7 @@ export function PadHints() {
     changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(later);
       clearTimeout(settled);
       document.removeEventListener("focusin", focused);
       document.removeEventListener("focusout", soon);
