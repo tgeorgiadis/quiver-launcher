@@ -8,4 +8,5 @@ Terminal=false
 Categories=Game;
 Keywords=games;emulators;mods;launcher;
 MimeType=x-scheme-handler/quiverlauncher;
-StartupWMClass=com.quiverlauncher.app
+# The window's X11 class is the program's name, as winit gives it (CEF draws through X11, XWayland on Wayland).
+StartupWMClass=quiver-launcher
