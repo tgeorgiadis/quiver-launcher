@@ -1637,10 +1637,6 @@ msgstr "你从 GitHub 添加的应用会直接从 GitHub 获取版本。此网�
 msgid "Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog don't need one."
 msgstr "你从 GitLab 添加的应用会直接从 GitLab 获取版本。不使用令牌时，GitLab 允许此网络发送的请求更少。目录中的应用无需令牌。"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Apps you add show up here."
-msgstr "你添加的应用会显示在这里。"
-
 #. Get is the label of the button that installs an app
 #: ../../apps/launcher/src/library.tsx
 msgid "Apps you don't have yet show with Get; nothing downloads until you press it."
@@ -3347,6 +3343,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Get Quiver Launcher"
 msgstr "获取 Quiver Launcher"
+
+#. Discover apps is the label of the button under it
+#: ../../apps/launcher/src/library.tsx
+msgid "Get started and add some apps. Discover apps is the easiest way to get started."
+msgstr "开始添加一些应用吧。“发现应用”是最简单的入门方式。"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Get updates right away, or wait 48 hours in case a release is harmful, which gives the Quiver team time to withdraw it."

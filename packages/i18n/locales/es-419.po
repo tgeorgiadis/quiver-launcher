@@ -1637,10 +1637,6 @@ msgstr "Las apps que agregas desde GitHub obtienen sus versiones del propio GitH
 msgid "Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog don't need one."
 msgstr "Las apps que agregas desde GitLab obtienen sus versiones del propio GitLab, que permite menos solicitudes a esta red sin un token. Las apps del catálogo no lo necesitan."
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Apps you add show up here."
-msgstr "Las apps que agregues aparecerán aquí."
-
 #. Get is the label of the button that installs an app
 #: ../../apps/launcher/src/library.tsx
 msgid "Apps you don't have yet show with Get; nothing downloads until you press it."
@@ -3347,6 +3343,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Get Quiver Launcher"
 msgstr "Obtener Quiver Launcher"
+
+#. Discover apps is the label of the button under it
+#: ../../apps/launcher/src/library.tsx
+msgid "Get started and add some apps. Discover apps is the easiest way to get started."
+msgstr "Empieza agregando algunas apps. «Descubrir apps» es la forma más fácil de comenzar."
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Get updates right away, or wait 48 hours in case a release is harmful, which gives the Quiver team time to withdraw it."
