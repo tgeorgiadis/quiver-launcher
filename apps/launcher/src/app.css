@@ -1295,7 +1295,12 @@ button.download { width: 100%; text-align: left; }
 }
 .playlists .more-tabs select:hover { color: var(--strong); border-color: var(--line-strong); }
 .more-select > svg { position: absolute; right: 12px; color: var(--muted); pointer-events: none; }
-.more-select:has(select.active) > svg { color: var(--strong); }
+/*
+ * Its chevron lit with it: by the sibling, not :has(select.active). A class named in a :has() makes the webview restyle
+ * the whole page whenever that class changes on anything: each card's names scrolling as a pointer came and went
+ * restyled all of a large library (~27,000 elements, ~120 ms on Windows), and the hover skipped the cards in between.
+ */
+.more-select > select.active + svg { color: var(--strong); }
 .playlists .more-tabs select.active { color: var(--strong); border-color: var(--accent); background: var(--accent-soft); }
 .menu-box { position: relative; display: inline-flex; }
 .menu-button { display: inline-flex; align-items: center; justify-content: center; padding: 6px; border-radius: 999px; color: var(--muted); }

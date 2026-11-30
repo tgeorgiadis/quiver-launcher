@@ -343,7 +343,7 @@ export function ScrollingText({
     return () => animation.cancel();
   }, [active, shift, speed]);
   return (
-    <span ref={outer} className={`scrolling-text${shift ? " overflows" : ""}${active ? " active" : ""}`} title={shift ? text : undefined}>
+    <span ref={outer} className={`scrolling-text${shift ? " overflows" : ""}${active ? " scrolling" : ""}`} title={shift ? text : undefined}>
       <span ref={inner}>{children ?? text}</span>
     </span>
   );

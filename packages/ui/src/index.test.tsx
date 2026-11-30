@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import {
@@ -184,14 +185,27 @@ describe("ScrollingText", () => {
       fireEvent.pointerEnter(container.querySelector("button")!);
       // Not on a card a held d-pad only passes (a step each 120 ms): from a moment after.
       act(() => void vi.advanceTimersByTime(200));
-      expect(text.classList.contains("active")).toBe(false);
+      expect(text.classList.contains("scrolling")).toBe(false);
       act(() => void vi.advanceTimersByTime(50));
-      expect(text.classList.contains("active")).toBe(true);
+      expect(text.classList.contains("scrolling")).toBe(true);
       fireEvent.pointerLeave(container.querySelector("button")!);
-      expect(text.classList.contains("active")).toBe(false);
+      expect(text.classList.contains("scrolling")).toBe(false);
     } finally {
       for (const name of Object.keys(widths)) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
       vi.useRealTimers();
+    }
+  });
+});
+
+describe("the stylesheets' :has()", () => {
+  // A class named inside a :has() has the webview restyle the whole page each time that class changes on anything. The
+  // class a card's scrolling names turn on and off as a pointer comes and goes is named in none, or each card the
+  // pointer passed restyled a large library (some 27,000 elements, ~120 ms), and its hover skipped the cards between.
+  it("never name the class scrolling text turns on and off", () => {
+    const sheets = ["catalog.css", "../../../apps/launcher/src/app.css", "../../../apps/launcher/src/base.css", "../../../apps/launcher/src/discussions.css"];
+    for (const sheet of sheets) {
+      const css = readFileSync(new URL(sheet, import.meta.url), "utf8");
+      for (const has of css.match(/:has\([^{]*/g) ?? []) expect(has, sheet).not.toMatch(/\.scrolling(?![\w-])/);
     }
   });
 });
