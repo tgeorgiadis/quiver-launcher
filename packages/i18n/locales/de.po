@@ -2228,6 +2228,10 @@ msgstr "Musik auswählen…"
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "Meinen Quiver Launcher 3-Ordner wählen…"
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "Choose the apps in each playlist and arrange them your way. Share them too, and add other people's that stay synced."
+msgstr "Wähle die Apps für jede Playlist aus und ordne sie, wie du willst. Teile sie auch und füge die anderer hinzu, die synchron bleiben."
+
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Choose the executable you want Quiver to run. It can be in any folder or drive."
 msgstr "Wähle die ausführbare Datei, die Quiver starten soll. Sie kann in jedem Ordner oder Laufwerk liegen."
@@ -5707,6 +5711,7 @@ msgstr "Name der Playlist"
 #: ../../apps/launcher/src/detail.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 #: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/setup.tsx
 msgid "Playlists"
 msgstr "Playlists"
 
@@ -6896,10 +6901,6 @@ msgstr "Feedback teilen…"
 msgid "Share how it ran"
 msgstr "Teilen, wie es lief"
 
-#: ../../apps/launcher/src/setup.tsx
-msgid "Share your playlists, and add other people's that stay synced."
-msgstr "Teile deine Playlists und füge die anderer hinzu, die synchron bleiben."
-
 #: ../../apps/launcher/src/library.tsx
 msgid "Shared playlist"
 msgstr "Geteilte Playlist"
@@ -6907,10 +6908,6 @@ msgstr "Geteilte Playlist"
 #: ../../apps/launcher/src/library.tsx
 msgid "Shared playlist link"
 msgstr "Link zur geteilten Playlist"
-
-#: ../../apps/launcher/src/setup.tsx
-msgid "Shared playlists"
-msgstr "Geteilte Playlists"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Shortcuts"
