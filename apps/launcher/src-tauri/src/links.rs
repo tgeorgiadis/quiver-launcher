@@ -5,11 +5,8 @@
 //!   hands it the link over shortcut_play's port (`forward`) and exits, so a portable copy and a Flatpak do too.
 //! - macOS hands the link to the Quiver that's open, starting it first if it isn't (RunEvent::Opened, lib.rs run).
 //! - The installer, the deb, the Flatpak and the Mac app register the scheme as they're installed (tauri.conf.json's
-//!   plugins > deep-link, which the bundler reads). An AppImage registers itself (`register`), but a debug build
-//!   doesn't: a dev build's page needs its dev server, so links it took would open an error.
-//! - A Windows portable copy doesn't register itself. Microsoft Defender's machine learning quarantined the portable zip
-//!   while its exe held the code that writes the scheme under HKCU\Software\Classes, even behind a button (#577), so
-//!   on Windows only the installer registers the scheme. A portable copy still takes links that start it.
+//!   plugins > deep-link, which the bundler reads). A portable copy and an AppImage register themselves (`register`),
+//!   but a debug build doesn't: a dev build's page needs its dev server, so links it took would open an error.
 //!
 //! The page takes the links that came while it loaded with `take_links`, and hears of the rest by `open-links`.
 use serde::Serialize;
@@ -100,6 +97,38 @@ pub fn forward(link: &str) -> bool {
     crate::shortcut_play::hand_link(link).unwrap_or(false)
 }
 
+/// Makes this copy the one the scheme opens, when no other copy is: a portable copy and an AppImage, which nothing
+/// installed. One that's registered and still there (the installed one, or the deb or Flatpak) is left as it is, and
+/// so is one whose program is gone replaced.
+#[cfg(windows)]
+pub fn register() {
+    use winreg::enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER};
+    use winreg::RegKey;
+    let Ok(exe) = std::env::current_exe() else { return };
+    let current: Option<String> = RegKey::predef(HKEY_CLASSES_ROOT).open_subkey(format!(r"{SCHEME}\shell\open\command")).and_then(|k| k.get_value("")).ok();
+    if current.as_deref().and_then(program_of).is_some_and(|p| std::path::Path::new(&p).is_file()) {
+        return;
+    }
+    let classes = RegKey::predef(HKEY_CURRENT_USER);
+    let Ok((key, _)) = classes.create_subkey(format!(r"Software\Classes\{SCHEME}")) else { return };
+    let _ = key.set_value("", &"URL:Quiver Launcher");
+    let _ = key.set_value("URL Protocol", &"");
+    if let Ok((command, _)) = classes.create_subkey(format!(r"Software\Classes\{SCHEME}\shell\open\command")) {
+        let _ = command.set_value("", &format!("{} \"%1\"", crate::shortcut::windows_quote(&exe.to_string_lossy())));
+    }
+}
+
+/// The program a registered command starts: its first word, or the quoted part.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn program_of(command: &str) -> Option<String> {
+    let command = command.trim();
+    let program = match command.strip_prefix('"') {
+        Some(rest) => rest.split('"').next()?,
+        None => command.split(' ').next()?,
+    };
+    (!program.is_empty()).then(|| program.to_string())
+}
+
 /// The desktop file an AppImage registers itself by.
 #[cfg(target_os = "linux")]
 const HANDLER: &str = "com.quiverlauncher.app-links.desktop";
@@ -152,7 +181,7 @@ fn handler_entry(image: &std::path::Path, extract: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{from_args, parse, Target};
+    use super::{from_args, parse, program_of, Target};
 
     fn app(slug: &str) -> Option<Target> {
         Some(Target::App { slug: slug.into() })
@@ -186,6 +215,13 @@ mod tests {
         assert_eq!(from_args(&args(&["quiver", "quiverlauncher://app/x"])).as_deref(), Some("quiverlauncher://app/x"));
         // The program's own name is never the link.
         assert_eq!(from_args(&args(&["quiverlauncher://app/x"])), None);
+    }
+
+    #[test]
+    fn finds_the_program_a_command_starts() {
+        assert_eq!(program_of(r#""C:\Program Files\Quiver Launcher\quiver-launcher.exe" "%1""#).as_deref(), Some(r"C:\Program Files\Quiver Launcher\quiver-launcher.exe"));
+        assert_eq!(program_of(r"C:\Q\quiver.exe %1").as_deref(), Some(r"C:\Q\quiver.exe"));
+        assert_eq!(program_of(""), None);
     }
 
     #[cfg(target_os = "linux")]
