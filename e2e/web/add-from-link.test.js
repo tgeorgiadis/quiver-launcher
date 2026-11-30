@@ -8,10 +8,10 @@ import { openApp, stop } from "./app.js";
 
 after(stop);
 
-/** Opens Add an app from the library and looks `input` up From a git repository. */
+/** Opens Add an app from the (empty) library's Add your own app and looks `input` up From a git repository. */
 async function lookUp(page, input) {
   await page.locator("button", { hasText: "Library" }).first().click();
-  await page.getByRole("button", { name: "Add an app" }).first().click();
+  await page.getByRole("button", { name: "Add your own app" }).click();
   const dialog = page.locator('[role="dialog"]');
   await dialog.locator("button", { hasText: "From a git repository" }).click();
   await dialog.getByLabel("Repository").fill(input);

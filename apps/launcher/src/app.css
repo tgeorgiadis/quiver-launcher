@@ -256,8 +256,9 @@ button.danger { color: var(--danger); }
 .account-menu > button > svg { color: var(--text-3); }
 .account-menu-note { padding: 6px 10px 8px; color: var(--muted); font-size: 13px; }
 /* Text fields (not tick boxes, which keep the focus ring): their border shows the focus. :where() keeps it as specific as it was. */
-.detail-body input:where(:not([type="checkbox"], [type="radio"], [type="range"])), .detail-body textarea,
-.app-page input:where(:not([type="checkbox"], [type="radio"], [type="range"])), .app-page textarea,
+/* A Field's control (.ql-field, controls.css) keeps the Field's own look: on --field, so it stands out from the panel. */
+.detail-body input:where(:not([type="checkbox"], [type="radio"], [type="range"], .ql-field > *)), .detail-body textarea:where(:not(.ql-field > *)),
+.app-page input:where(:not([type="checkbox"], [type="radio"], [type="range"], .ql-field > *)), .app-page textarea:where(:not(.ql-field > *)),
 .settings-pane input:where(:not([type="checkbox"], [type="radio"], [type="range"])) {
   padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); outline: 0;
 }
@@ -287,7 +288,7 @@ p.job-error { color: var(--danger); font-size: 13px; }
 .add-repo { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .add-repo input { min-width: 260px; } .add-repo p { flex-basis: 100%; }
 .options { margin: 12px 0; align-items: center; }
 .filters { gap: 10px; margin-top: -8px; }
-.toolbar select, .detail-body select, .app-page select, .settings-pane select:where(:not(.ql-field > *)) { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.toolbar select, :is(.detail-body, .app-page, .settings-pane) select:where(:not(.ql-field > *)) { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .playlists { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .playlists button { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; display: inline-flex; align-items: center; }
 .playlists button.active, .playlists button:hover { color: var(--strong); border-color: var(--accent); background: var(--accent-soft); }
@@ -532,6 +533,24 @@ main.app-main { padding: 0 0 40px; }
  * fifths, up to 1600px), still with room either side to keep the eye to the middle.
  */
 .detail-tabs { margin-inline: auto; }
+/*
+ * Tabs too many for the window scroll sideways (tab-scroller.tsx): an arrow at the end there are more past, over a
+ * fade of the band, so it's plain that the row goes on and where. The arrows are the mouse's; LB/RB and the keys move
+ * along the tabs themselves.
+ */
+.tab-scroller { --tab-scroll-room: 64px; position: relative; display: flex; min-width: 0; margin-inline: auto; }
+.tab-scroller > .detail-tabs { flex: 1 1 auto; }
+.tab-scroll {
+  position: absolute; top: 6px; bottom: 0; z-index: 1; display: flex; align-items: center; width: var(--tab-scroll-room); padding: 0;
+  border: 0; border-radius: 0; color: var(--text-2);
+}
+.tab-scroll-back { left: 0; justify-content: flex-start; background: linear-gradient(to right, var(--panel) 55%, transparent); }
+.tab-scroll-on { right: 0; justify-content: flex-end; background: linear-gradient(to left, var(--panel) 55%, transparent); }
+.tab-scroll-dot {
+  display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 50%;
+  background: var(--field); box-shadow: var(--shadow-menu); transition: background 0.12s, color 0.12s;
+}
+.tab-scroll:hover .tab-scroll-dot { background: var(--field-hover); color: var(--strong); }
 .app-columns { justify-items: center; }
 .app-columns > .app-content { width: min(100%, max(1200px, 82%), 1600px); }
 /* More like this's shelf at the foot, as wide as what's over it and in line with it. */
@@ -2928,3 +2947,6 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 .playlist-tab.drop-before::before, .playlist-tab.drop-after::after { top: 4px; bottom: 4px; width: 2px; }
 .playlist-tab.drop-before::before { left: -3px; }
 .playlist-tab.drop-after::after { right: -3px; }
+/* The empty library's two ways in, side by side on one line (library.tsx): each as wide as its words. */
+.empty-actions { justify-content: center; }
+.empty-actions > button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }

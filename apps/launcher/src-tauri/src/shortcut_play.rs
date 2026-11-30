@@ -480,13 +480,23 @@ fn quit_if_done(app: &AppHandle) {
 /// system starts it (the Flatpak through `flatpak run`, an AppImage as itself). Quiver works out the game's command
 /// each time, so a shortcut follows the player's launch options and the program they chose as those change.
 pub fn shortcut_target(id: &str) -> crate::shortcut::Target {
+    quiver_target_with(&[LAUNCH.to_string(), id.to_string()])
+}
+
+/// What a Steam shortcut to Quiver itself starts (Add Quiver Launcher to Steam): this Quiver as the system starts it,
+/// with no app to launch.
+pub fn quiver_target() -> crate::shortcut::Target {
+    quiver_target_with(&[])
+}
+
+fn quiver_target_with(extra: &[String]) -> crate::shortcut::Target {
     let (program, mut args) = match (crate::sandbox::id(), crate::update::kind()) {
         (Some(flatpak), _) => (crate::flatpak::program(), vec!["run".to_string(), flatpak]),
         (None, crate::update::Kind::AppImage(image)) => (image, vec![]),
         _ => (std::env::current_exe().unwrap_or_else(|_| PathBuf::from("quiver-launcher")), vec![]),
     };
     args.extend(data_args());
-    args.extend([LAUNCH.to_string(), id.to_string()]);
+    args.extend(extra.iter().cloned());
     let dir = if crate::sandbox::id().is_some() { dirs::home_dir().unwrap_or_default() } else { program.parent().map(Path::to_path_buf).unwrap_or_default() };
     crate::shortcut::Target { exe: program.clone(), program, args, env: vec![], dir, extract_appimage: false, steam_proton: false, options: Default::default() }
 }
@@ -794,6 +804,17 @@ mod tests {
 
     fn s(words: &[&str]) -> Vec<String> {
         words.iter().map(|w| w.to_string()).collect()
+    }
+
+    #[test]
+    fn quiver_s_own_shortcut_starts_it_as_an_app_s_does_but_launches_nothing() {
+        let own = quiver_target();
+        let app = shortcut_target("abc");
+        assert_eq!((&own.program, &own.dir), (&app.program, &app.dir));
+        assert!(!own.args.iter().any(|a| a == LAUNCH));
+        assert_eq!(&app.args[app.args.len() - 2..], &s(&[LAUNCH, "abc"])[..]);
+        assert_eq!(own.args, app.args[..app.args.len() - 2]);
+        assert_eq!(parse(&std::iter::once("quiver".to_string()).chain(own.args).collect::<Vec<_>>()), None);
     }
 
     #[test]

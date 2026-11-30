@@ -1251,6 +1251,10 @@ msgstr "Adicionar pastas para um console"
 msgid "Add folders…"
 msgstr "Adicionar pastas…"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Add Quiver Launcher to Steam"
+msgstr "Adicionar o Quiver Launcher à Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -1283,6 +1287,11 @@ msgstr "Adicionar sua pasta de jogos de {consoleName}…"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Add your games folder…"
 msgstr "Adicionar sua pasta de jogos…"
+
+#. Button: add an app the catalog doesn't have
+#: ../../apps/launcher/src/library.tsx
+msgid "Add your own app"
+msgstr "Adicionar seu próprio app"
 
 #. When the player added an app to their library, then a date
 #: ../../apps/launcher/src/library-sidebar.tsx
@@ -1835,10 +1844,6 @@ msgstr "Explorar"
 msgid "Browse for a folder for {name}"
 msgstr "Procurar uma pasta para {name}"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Browse the catalog"
-msgstr "Explorar o catálogo"
-
 #. Opens a folder picker for a system's apps
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Browse…"
@@ -2227,6 +2232,10 @@ msgstr "Escolher música…"
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "Escolher minha pasta do Quiver Launcher 3…"
+
+#: ../../apps/launcher/src/setup.tsx
+msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
+msgstr "Escolha os apps que você quer nas suas playlists e organize-os do seu jeito. Compartilhe também e adicione as de outras pessoas, que ficam sincronizadas."
 
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Choose the executable you want Quiver to run. It can be in any folder or drive."
@@ -2772,6 +2781,11 @@ msgstr "Não terminou"
 msgid "Discover"
 msgstr "Descobrir"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover apps"
+msgstr "Descobrir apps"
+
 #. Settings section: how the catalog's cards look in Discover
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Discover cards"
@@ -3138,11 +3152,6 @@ msgstr "Filtros"
 msgid "Filters on"
 msgstr "Filtros ativos"
 
-#. Get is the label of the button that installs an app
-#: ../../apps/launcher/src/library.tsx
-msgid "Find a port in the catalog and press Get. It's added here and downloads straight away."
-msgstr "Encontre um port no catálogo e aperte Obter. Ele é adicionado aqui e o download começa na hora."
-
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."
 msgstr "Termine no seu navegador e depois entre aqui."
@@ -3334,6 +3343,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Get Quiver Launcher"
 msgstr "Obter o Quiver Launcher"
+
+#. Discover is the tab the Discover apps button under it opens
+#: ../../apps/launcher/src/library.tsx
+msgid "Get started by adding some apps. Discover is the easiest place to find them."
+msgstr "Comece adicionando alguns apps. Em \"Descobrir\" é mais fácil encontrá-los."
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Get updates right away, or wait 48 hours in case a release is harmful, which gives the Quiver team time to withdraw it."
@@ -4615,6 +4629,10 @@ msgstr "Mais como este"
 msgid "More playlists"
 msgstr ""
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "More tabs"
+msgstr "Mais abas"
+
 #. Picks a playlist that isn't among the tabs
 #: ../../apps/launcher/src/library.tsx
 msgid "More…"
@@ -5707,6 +5725,7 @@ msgstr "Nome da playlist"
 #: ../../apps/launcher/src/detail.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 #: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/setup.tsx
 msgid "Playlists"
 msgstr "Playlists"
 
@@ -6617,6 +6636,10 @@ msgstr "Rolar {title} para frente"
 msgid "Scroll down"
 msgstr "Rolar para baixo"
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "Scroll the tabs back"
+msgstr "Rolar as abas para trás"
+
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll up"
 msgstr "Rolar para cima"
@@ -6896,10 +6919,6 @@ msgstr "Compartilhar feedback…"
 msgid "Share how it ran"
 msgstr "Conte como rodou"
 
-#: ../../apps/launcher/src/setup.tsx
-msgid "Share your playlists, and add other people's that stay synced."
-msgstr "Compartilhe suas playlists e adicione as de outras pessoas, que ficam sincronizadas."
-
 #: ../../apps/launcher/src/library.tsx
 msgid "Shared playlist"
 msgstr "Playlist compartilhada"
@@ -6908,9 +6927,10 @@ msgstr "Playlist compartilhada"
 msgid "Shared playlist link"
 msgstr "Link da playlist compartilhada"
 
-#: ../../apps/launcher/src/setup.tsx
-msgid "Shared playlists"
-msgstr "Playlists compartilhadas"
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "shortcut big picture game mode steam deck non-steam"
+msgstr "atalho big picture modo de jogo game mode steam deck não steam"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Shortcuts"
@@ -7284,6 +7304,10 @@ msgstr "Iniciar uma discussão"
 msgid "Start a discussion from an app's page, or in General."
 msgstr "Inicie uma discussão na página de um app ou em Geral."
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Start Quiver from your Steam library, Big Picture or a Steam Deck's Game Mode, with its own artwork there."
+msgstr "Abra o Quiver pela sua biblioteca da Steam, pelo Big Picture ou pelo Modo de Jogo do Steam Deck, com arte própria."
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Start using Quiver"
 msgstr "Começar a usar o Quiver"
@@ -7360,6 +7384,10 @@ msgstr "Mantendo {installedLabel}"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Steam is running Quiver, so it can't add games now. Close Steam and start Quiver on its own, then add it from there."
 msgstr ""
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there."
+msgstr "A Steam está executando o Quiver, então não dá para adicioná-lo agora. Feche a Steam, abra o Quiver sozinho e adicione por lá."
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Step {n} of {total}"

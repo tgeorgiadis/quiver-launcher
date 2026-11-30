@@ -1251,6 +1251,10 @@ msgstr "为主机添加文件夹"
 msgid "Add folders…"
 msgstr "添加文件夹…"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Add Quiver Launcher to Steam"
+msgstr "将 Quiver Launcher 添加到 Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -1283,6 +1287,11 @@ msgstr "添加你的 {consoleName} 游戏文件夹…"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Add your games folder…"
 msgstr "添加你的游戏文件夹…"
+
+#. Button: add an app the catalog doesn't have
+#: ../../apps/launcher/src/library.tsx
+msgid "Add your own app"
+msgstr "添加自己的应用"
 
 #. When the player added an app to their library, then a date
 #: ../../apps/launcher/src/library-sidebar.tsx
@@ -1835,10 +1844,6 @@ msgstr "浏览"
 msgid "Browse for a folder for {name}"
 msgstr "为 {name} 浏览文件夹"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "Browse the catalog"
-msgstr "浏览目录"
-
 #. Opens a folder picker for a system's apps
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Browse…"
@@ -2227,6 +2232,10 @@ msgstr "选择音乐…"
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "选择我的 Quiver Launcher 3 文件夹…"
+
+#: ../../apps/launcher/src/setup.tsx
+msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
+msgstr "挑选你想放进播放列表的应用，并按你的方式排列。你还可以分享它们，或添加别人的播放列表并保持同步。"
 
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Choose the executable you want Quiver to run. It can be in any folder or drive."
@@ -2772,6 +2781,11 @@ msgstr "未完成"
 msgid "Discover"
 msgstr "发现"
 
+#. Button: opens the Discover tab, where the catalog is
+#: ../../apps/launcher/src/library.tsx
+msgid "Discover apps"
+msgstr "发现应用"
+
 #. Settings section: how the catalog's cards look in Discover
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Discover cards"
@@ -3138,11 +3152,6 @@ msgstr "筛选条件"
 msgid "Filters on"
 msgstr "已启用筛选"
 
-#. Get is the label of the button that installs an app
-#: ../../apps/launcher/src/library.tsx
-msgid "Find a port in the catalog and press Get. It's added here and downloads straight away."
-msgstr "在目录中找到一个移植版并按“获取”。它会添加到这里并立即开始下载。"
-
 #: ../../apps/launcher/src/App.tsx
 msgid "Finish in your browser, then sign in here."
 msgstr "在浏览器中完成操作，然后在此处登录。"
@@ -3334,6 +3343,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Get Quiver Launcher"
 msgstr "获取 Quiver Launcher"
+
+#. Discover is the tab the Discover apps button under it opens
+#: ../../apps/launcher/src/library.tsx
+msgid "Get started by adding some apps. Discover is the easiest place to find them."
+msgstr "先添加一些应用吧。在“发现”里最容易找到它们。"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Get updates right away, or wait 48 hours in case a release is harmful, which gives the Quiver team time to withdraw it."
@@ -4615,6 +4629,10 @@ msgstr "类似内容"
 msgid "More playlists"
 msgstr "更多播放列表"
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "More tabs"
+msgstr "更多标签页"
+
 #. Picks a playlist that isn't among the tabs
 #: ../../apps/launcher/src/library.tsx
 msgid "More…"
@@ -5707,6 +5725,7 @@ msgstr "播放列表名称"
 #: ../../apps/launcher/src/detail.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 #: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/setup.tsx
 msgid "Playlists"
 msgstr "播放列表"
 
@@ -6617,6 +6636,10 @@ msgstr "滚动 {title}"
 msgid "Scroll down"
 msgstr "向下滚动"
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "Scroll the tabs back"
+msgstr "向回滚动标签页"
+
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll up"
 msgstr "向上滚动"
@@ -6896,10 +6919,6 @@ msgstr "分享反馈…"
 msgid "Share how it ran"
 msgstr "分享运行体验"
 
-#: ../../apps/launcher/src/setup.tsx
-msgid "Share your playlists, and add other people's that stay synced."
-msgstr "分享你的播放列表，也可以添加别人的播放列表并保持同步。"
-
 #: ../../apps/launcher/src/library.tsx
 msgid "Shared playlist"
 msgstr "共享播放列表"
@@ -6908,9 +6927,10 @@ msgstr "共享播放列表"
 msgid "Shared playlist link"
 msgstr "共享播放列表链接"
 
-#: ../../apps/launcher/src/setup.tsx
-msgid "Shared playlists"
-msgstr "共享播放列表"
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "shortcut big picture game mode steam deck non-steam"
+msgstr "快捷方式 大屏幕 big picture 游戏模式 game mode steam deck 非 steam"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Shortcuts"
@@ -7284,6 +7304,10 @@ msgstr "发起讨论"
 msgid "Start a discussion from an app's page, or in General."
 msgstr "在应用页面或综合中发起讨论。"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Start Quiver from your Steam library, Big Picture or a Steam Deck's Game Mode, with its own artwork there."
+msgstr "从 Steam 库、Big Picture 或 Steam Deck 的游戏模式启动 Quiver，并显示它自己的图片。"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Start using Quiver"
 msgstr "开始使用 Quiver"
@@ -7360,6 +7384,10 @@ msgstr "正在保留在 {installedLabel}"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Steam is running Quiver, so it can't add games now. Close Steam and start Quiver on its own, then add it from there."
 msgstr "Quiver 是由 Steam 启动的，现在无法把游戏添加到 Steam。请关闭 Steam，单独启动 Quiver，再从那里添加。"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there."
+msgstr "Steam 正在运行 Quiver，所以现在无法添加。请关闭 Steam，单独启动 Quiver，再从那里添加。"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Step {n} of {total}"

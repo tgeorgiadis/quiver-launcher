@@ -8,6 +8,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { Artwork, OS_NAMES, PlatformIcons, ReleaseBadge, SourcedImage, cardSources, tagLabel, warmImage } from "@quiverlauncher/ui";
 import { PORTABLE_FILE, availableOn, canGet, catalogOs, declinedUpdate, earlyGetOffer, earlyOffer, filesAddable, folderNameOf, hasUpdate, locatable, movable, noProgram, pulledVerified, renamable, rootOf, samePath, setupBatch, skipped, stillWaiting, tvModeOn, updateFor, updatesByItself, updatesOf, useJob, useLauncher, KeptLauncher, versionKnown, type AppMove, type Choice, type SetupAsking } from "./store";
 import { TabPrompt } from "./pad-hints";
+import { TabScroller } from "./tab-scroller";
 import { Dialog, FilterPill, LibraryPage, MultiPill, Popover, consoleOptions, filterLabel, pickedLabel, projectTypeOptions, withOverrides, type MultiOption } from "./library";
 import { BrowseCardOptions, browseCardSource, useBrowseCards, useLibraryView, useSidebarFits } from "./library-view";
 import { DownloadsButton, DownloadsPage, DownloadsStrip, SidebarDownloads } from "./downloads-page";
@@ -1938,6 +1939,7 @@ function AppPage({
       </div>
       <div className="detail-bar">
         {tabs.length > 0 && (
+          <TabScroller open={tab}>
           <div className="detail-tabs" role="tablist" aria-label={t`App sections`}>
             <TabPrompt step="prevTab" />
             {tabs.map(([key, label, count]) => {
@@ -1960,6 +1962,7 @@ function AppPage({
             })}
             <TabPrompt step="nextTab" />
           </div>
+          </TabScroller>
         )}
         {/* A catalog app's platforms and repository are in its Project details, beside every tab. */}
         {!site && (

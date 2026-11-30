@@ -1345,29 +1345,64 @@ async fn add_to_steam(app: tauri::AppHandle, request: shortcut::ShortcutRequest)
             }
         }
     }
+    let _ = game;
+    put_in_steam(&data, &request.name, folder, &target, icon.as_deref(), art)
+}
+
+/// Quiver's own artwork for its Steam shortcut, by grid file suffix: the portrait and wide capsules, the hero and the
+/// logo over it. Its icon is the app's.
+const QUIVER_STEAM_ART: [(&str, &[u8]); 5] = [
+    ("", include_bytes!("../steam-art/header.png")),
+    ("p", include_bytes!("../steam-art/capsule.png")),
+    ("_hero", include_bytes!("../steam-art/hero.png")),
+    ("_logo", include_bytes!("../steam-art/logo.png")),
+    ("_icon", include_bytes!("../icons/128x128@2x.png")),
+];
+
+/// Adds Quiver Launcher itself to Steam as a non-Steam game, with its own artwork, so it starts from Steam's
+/// library, Big Picture or a Steam Deck's Game Mode; says what happened.
+#[tauri::command]
+async fn add_quiver_to_steam(app: tauri::AppHandle) -> Result<String, String> {
+    let data = app.state::<Data>();
+    steam::account()?;
+    let folder = "quiver-launcher";
+    let dir = data.0.join("steam-art");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut art: Vec<(String, PathBuf)> = Vec::new();
+    for (suffix, bytes) in QUIVER_STEAM_ART {
+        let path = dir.join(format!("{folder}{suffix}.png"));
+        std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+        art.push((suffix.into(), path));
+    }
+    // Windows shows a program's own icon best; elsewhere the PNG.
+    let icon = if cfg!(windows) { std::env::current_exe().ok() } else { Some(dir.join(format!("{folder}_icon.png"))) };
+    put_in_steam(&data, "Quiver Launcher", folder, &shortcut_play::quiver_target(), icon.as_deref(), art)
+}
+
+/// Puts a shortcut in Steam with its artwork, at once or, while Steam runs, as it allows; says what happened.
+fn put_in_steam(data: &Data, name: &str, folder: &str, target: &shortcut::Target, icon: Option<&Path>, art: Vec<(String, PathBuf)>) -> Result<String, String> {
     // On Linux a `.desktop` names Quiver and its arguments, so Steam stores
     // Quiver as the shortcut's program and the arguments as its launch
     // options. Quiver runs a Windows game with Proton itself, as Play does.
     #[cfg(target_os = "linux")]
     {
-        let _ = game;
-        return add_native(&data, &request.name, folder, &target, icon.as_deref(), art);
+        add_native(data, name, folder, target, icon, art)
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let mut shortcut = steam::Shortcut::new(&request.name, &target, icon.as_deref());
+        let mut shortcut = steam::Shortcut::new(name, target, icon);
         shortcut.art = art;
         let proton = if shortcut.proton { " It's set to run with Proton." } else { "" };
         if !steam::running() {
             steam::apply(&shortcut)?;
-            return Ok(format!("{} is in Steam.{proton} Start Steam to see it.", request.name));
+            return Ok(format!("{name} is in Steam.{proton} Start Steam to see it."));
         }
         // Steam overwrites its shortcuts as it closes, so a waiting copy writes them after.
         if steam_runs_us() {
             return Err("Steam is running Quiver, so it can't add games now. Switch to Desktop Mode (or close Steam) and add it from there.".into());
         }
-        queue_steam(&data, folder, &shortcut)?;
-        Ok(format!("{} will be added to Steam when Steam closes.{proton} Restart Steam to see it.", request.name))
+        queue_steam(data, folder, &shortcut)?;
+        Ok(format!("{name} will be added to Steam when Steam closes.{proton} To see it, exit Steam (Steam > Exit), wait a few seconds, then start it again."))
     }
 }
 
@@ -1401,7 +1436,7 @@ fn add_native(data: &Data, name: &str, folder: &str, target: &shortcut::Target, 
             // Steam wouldn't take it now: a waiting copy adds it once Steam closes.
             Err(_) => {
                 queue_steam(data, folder, &shortcut)?;
-                return Ok(format!("{name} will be added to Steam when Steam closes. Restart Steam to see it."));
+                return Ok(format!("{name} will be added to Steam when Steam closes. To see it, exit Steam (Steam > Exit), wait a few seconds, then start it again."));
             }
         },
     };
@@ -3064,6 +3099,7 @@ pub fn run() {
             set_window_position,
             create_shortcut,
             add_to_steam,
+            add_quiver_to_steam,
             upgrade_shortcuts,
             shortcut_play::shortcut_requests,
             shortcut_play::shortcut_start,

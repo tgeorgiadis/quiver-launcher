@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Bug, ChevronLeft, ChevronRight, CircleCheck, Clock3, Cloud, Disc3, Download, FolderSearch, Gamepad2, Languages, Laptop, ListVideo, Maximize, MessageSquare, Monitor, RefreshCw, Save, Share2, ShieldCheck, Sofa, Sparkles, Tv, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, Bug, ChevronLeft, ChevronRight, CircleCheck, Clock3, Cloud, Disc3, Download, FolderSearch, Gamepad2, Languages, Laptop, ListPlus, ListVideo, Maximize, MessageSquare, Monitor, RefreshCw, Save, Share2, ShieldCheck, Sofa, Sparkles, Tv, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useLauncher, type Settings } from "./store";
 import { useAccount } from "./account";
 import { AppsFolder, LanguageSetting, MoveOldApps } from "./settings-page";
@@ -227,7 +227,7 @@ function features(): Feature[] {
       ),
     },
     { key: "tv", title: t`TV mode`, text: t`A full-screen launcher made for playing with a controller from the couch.`, art: art(Tv, [Gamepad2, Sofa, Maximize]) },
-    { key: "playlists", title: t`Shared playlists`, text: t`Share your playlists, and add other people's that stay synced.`, art: art(ListVideo, [Share2, Users, RefreshCw]) },
+    { key: "playlists", title: t`Playlists`, text: t`Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced.`, art: art(ListVideo, [ListPlus, ArrowUpDown, Share2]) },
     {
       key: "languages",
       title: t`Ten languages`,
