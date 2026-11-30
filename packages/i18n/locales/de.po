@@ -1251,6 +1251,10 @@ msgstr "Ordner für eine Konsole hinzufügen"
 msgid "Add folders…"
 msgstr "Ordner hinzufügen…"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Add Quiver Launcher to Steam"
+msgstr "Quiver Launcher zu Steam hinzufügen"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -6917,6 +6921,11 @@ msgstr "Geteilte Playlist"
 msgid "Shared playlist link"
 msgstr "Link zur geteilten Playlist"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "shortcut big picture game mode steam deck non-steam"
+msgstr "verknüpfung big picture spielmodus game mode steam deck nicht-steam"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Shortcuts"
 msgstr "Verknüpfungen"
@@ -7289,6 +7298,10 @@ msgstr "Diskussion starten"
 msgid "Start a discussion from an app's page, or in General."
 msgstr "Starte eine Diskussion auf der Seite einer App oder unter Allgemein."
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Start Quiver from your Steam library, Big Picture or a Steam Deck's Game Mode, with its own artwork there."
+msgstr "Starte Quiver aus deiner Steam-Bibliothek, aus Big Picture oder im Spielmodus des Steam Deck, mit eigenem Artwork."
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Start using Quiver"
 msgstr "Quiver verwenden"
@@ -7365,6 +7378,10 @@ msgstr "Bleibt bei {installedLabel}"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Steam is running Quiver, so it can't add games now. Close Steam and start Quiver on its own, then add it from there."
 msgstr ""
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there."
+msgstr "Steam führt Quiver aus, daher kann es jetzt nicht hinzugefügt werden. Schließe Steam, starte Quiver eigenständig und füge es dort hinzu."
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Step {n} of {total}"

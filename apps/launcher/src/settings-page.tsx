@@ -10,6 +10,7 @@ import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n, LANGUAGES, type Language } from "@quiverlauncher/i18n";
 import { Button, Field, Panel } from "@quiverlauncher/ui/controls";
+import { FaSteam } from "react-icons/fa6";
 import type { MessageDescriptor } from "@lingui/core";
 import { consoleHome, folderClash, parentOf, samePath, useLauncher, type AppsFolder as AppsFolderRow, type StaysReason } from "./store";
 import { WHEEL_SPEEDS, pageArea } from "./spatial";
@@ -39,7 +40,7 @@ import type { Theme } from "./theme";
 import type { Entry } from "@quiverlauncher/api";
 import { INTERFACE_SIZES } from "./zoom";
 import { GameCopySettings } from "./own-copy-settings";
-import { foldersOn, useConsolePicks } from "./detail";
+import { foldersOn, shortcutsOn, useConsolePicks } from "./detail";
 import { filterSettings, highlightMatches } from "./settings-search";
 
 type Section = "general" | "library" | "apps" | "copies" | "cloud" | "cache" | "controllers" | "updates" | "advanced";
@@ -452,6 +453,7 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
         </label>
       )}
       <TelemetrySetting />
+      {shortcutsOn(config.os) && <AddQuiverToSteam />}
       <div className="settings-section">
         <Button onClick={onRunSetup}>
           <Trans>Run setup again</Trans>
@@ -461,6 +463,41 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
         </p>
       </div>
     </>
+  );
+}
+
+/**
+ * Quiver Launcher itself in Steam, with its own artwork (src-tauri/steam-art), as Add to Steam puts a game there: to
+ * start it from Steam's library, Big Picture or a Steam Deck's Game Mode.
+ */
+function AddQuiverToSteam() {
+  const { config } = useLauncher();
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  // As for a game: Steam running Quiver writes its shortcuts as it closes, over Quiver's (lib.rs put_in_steam).
+  const blocked = config.steamRunsUs && config.os !== "linux";
+  const add = () => {
+    setBusy(true);
+    native.addQuiverToSteam().then(
+      (text) => setMessage({ text }),
+      (e) => setMessage({ text: String(e), error: true }),
+    ).finally(() => setBusy(false));
+  };
+  return (
+    <div className="settings-section">
+      <Button disabled={blocked} busy={busy} onClick={add} data-search={t({ message: "shortcut big picture game mode steam deck non-steam", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam" })}>
+        <FaSteam size={15} aria-hidden="true" /> <Trans>Add Quiver Launcher to Steam</Trans>
+      </Button>
+      <p className="muted">
+        <Trans>Start Quiver from your Steam library, Big Picture or a Steam Deck's Game Mode, with its own artwork there.</Trans>
+      </p>
+      {blocked && <p className="muted">{t`Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there.`}</p>}
+      {message && (
+        <p className={message.error ? "job-error" : "muted"} role="status">
+          {message.text}
+        </p>
+      )}
+    </div>
   );
 }
 

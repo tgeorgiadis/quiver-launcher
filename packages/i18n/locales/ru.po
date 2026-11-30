@@ -1251,6 +1251,10 @@ msgstr "Добавить папки для консоли"
 msgid "Add folders…"
 msgstr "Добавить папки…"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Add Quiver Launcher to Steam"
+msgstr "Добавить Quiver Launcher в Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -6917,6 +6921,11 @@ msgstr "Общий плейлист"
 msgid "Shared playlist link"
 msgstr "Ссылка на общий плейлист"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "shortcut big picture game mode steam deck non-steam"
+msgstr "ярлык big picture игровой режим game mode steam deck сторонняя игра"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Shortcuts"
 msgstr "Ярлыки"
@@ -7289,6 +7298,10 @@ msgstr "Начать обсуждение"
 msgid "Start a discussion from an app's page, or in General."
 msgstr "Начните обсуждение на странице приложения или в разделе «Общее»."
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Start Quiver from your Steam library, Big Picture or a Steam Deck's Game Mode, with its own artwork there."
+msgstr "Запускайте Quiver из библиотеки Steam, Big Picture или игрового режима Steam Deck — со своим оформлением."
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Start using Quiver"
 msgstr "Начать пользоваться Quiver"
@@ -7365,6 +7378,10 @@ msgstr "Остаётся на {installedLabel}"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Steam is running Quiver, so it can't add games now. Close Steam and start Quiver on its own, then add it from there."
 msgstr ""
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there."
+msgstr "Steam сейчас запускает Quiver, поэтому добавить его нельзя. Закройте Steam, запустите Quiver отдельно и добавьте оттуда."
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Step {n} of {total}"

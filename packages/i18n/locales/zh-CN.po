@@ -1251,6 +1251,10 @@ msgstr "为主机添加文件夹"
 msgid "Add folders…"
 msgstr "添加文件夹…"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Add Quiver Launcher to Steam"
+msgstr "将 Quiver Launcher 添加到 Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -6917,6 +6921,11 @@ msgstr "共享播放列表"
 msgid "Shared playlist link"
 msgstr "共享播放列表链接"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "shortcut big picture game mode steam deck non-steam"
+msgstr "快捷方式 大屏幕 big picture 游戏模式 game mode steam deck 非 steam"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Shortcuts"
 msgstr "快捷方式"
@@ -7289,6 +7298,10 @@ msgstr "发起讨论"
 msgid "Start a discussion from an app's page, or in General."
 msgstr "在应用页面或综合中发起讨论。"
 
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Start Quiver from your Steam library, Big Picture or a Steam Deck's Game Mode, with its own artwork there."
+msgstr "从 Steam 库、Big Picture 或 Steam Deck 的游戏模式启动 Quiver，并显示它自己的图片。"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Start using Quiver"
 msgstr "开始使用 Quiver"
@@ -7365,6 +7378,10 @@ msgstr "正在保留在 {installedLabel}"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Steam is running Quiver, so it can't add games now. Close Steam and start Quiver on its own, then add it from there."
 msgstr "Quiver 是由 Steam 启动的，现在无法把游戏添加到 Steam。请关闭 Steam，单独启动 Quiver，再从那里添加。"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there."
+msgstr "Steam 正在运行 Quiver，所以现在无法添加。请关闭 Steam，单独启动 Quiver，再从那里添加。"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Step {n} of {total}"
