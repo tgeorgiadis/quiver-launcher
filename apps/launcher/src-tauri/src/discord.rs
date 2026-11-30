@@ -14,7 +14,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const CLIENT_ID: &str = "1555927002362675301";
 /// Where the button goes: the website's download page.
 const DOWNLOAD: &str = "https://quiverlauncher.com/download/";
-const LOGO: &str = "https://quiverlauncher.com/icon-512.png";
+/// The logo, as the "quiver" art asset uploaded to that application (Rich Presence, Art Assets). Discord keeps its
+/// own copy of a web address's picture for a long time, so the old logo stayed after the website's file changed.
+const LOGO: &str = "quiver";
 /// How often a connection is checked, and a Discord that wasn't running looked for again.
 const CHECK: Duration = Duration::from_secs(15);
 
