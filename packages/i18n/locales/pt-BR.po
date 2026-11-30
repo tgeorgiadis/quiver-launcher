@@ -4619,6 +4619,10 @@ msgstr "Mais como este"
 msgid "More playlists"
 msgstr ""
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "More tabs"
+msgstr "Mais abas"
+
 #. Picks a playlist that isn't among the tabs
 #: ../../apps/launcher/src/library.tsx
 msgid "More…"
@@ -6621,6 +6625,10 @@ msgstr "Rolar {title} para frente"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll down"
 msgstr "Rolar para baixo"
+
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "Scroll the tabs back"
+msgstr "Rolar as abas para trás"
 
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll up"

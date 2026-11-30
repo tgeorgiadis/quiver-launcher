@@ -4619,6 +4619,10 @@ msgstr "Más como este"
 msgid "More playlists"
 msgstr ""
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "More tabs"
+msgstr "Más pestañas"
+
 #. Picks a playlist that isn't among the tabs
 #: ../../apps/launcher/src/library.tsx
 msgid "More…"
@@ -6621,6 +6625,10 @@ msgstr "Desplazar {title} hacia adelante"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll down"
 msgstr "Desplazar hacia abajo"
+
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "Scroll the tabs back"
+msgstr "Desplazar las pestañas hacia atrás"
 
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll up"

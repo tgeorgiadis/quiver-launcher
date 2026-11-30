@@ -4619,6 +4619,10 @@ msgstr "비슷한 앱"
 msgid "More playlists"
 msgstr ""
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "More tabs"
+msgstr "탭 더 보기"
+
 #. Picks a playlist that isn't among the tabs
 #: ../../apps/launcher/src/library.tsx
 msgid "More…"
@@ -6621,6 +6625,10 @@ msgstr "{title} 다음으로 스크롤"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll down"
 msgstr "아래로 스크롤"
+
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "Scroll the tabs back"
+msgstr "탭을 앞으로 스크롤"
 
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll up"

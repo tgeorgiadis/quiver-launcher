@@ -4619,6 +4619,10 @@ msgstr "类似内容"
 msgid "More playlists"
 msgstr "更多播放列表"
 
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "More tabs"
+msgstr "更多标签页"
+
 #. Picks a playlist that isn't among the tabs
 #: ../../apps/launcher/src/library.tsx
 msgid "More…"
@@ -6621,6 +6625,10 @@ msgstr "滚动 {title}"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll down"
 msgstr "向下滚动"
+
+#: ../../apps/launcher/src/tab-scroller.tsx
+msgid "Scroll the tabs back"
+msgstr "向回滚动标签页"
 
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll up"
