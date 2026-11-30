@@ -88,9 +88,9 @@ pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
                 open_window(icon.app_handle());
             }
         });
-    if let Some(image) = app.default_window_icon() {
-        builder = builder.icon(image.clone());
-    }
+    // The logo on its own, filling the space as the notification area's other icons do: the app icon's dark square
+    // would leave it small there, and dark on a dark taskbar.
+    builder = builder.icon(tauri::include_image!("icons/tray.png"));
     builder.build(app)?;
     Ok(())
 }
