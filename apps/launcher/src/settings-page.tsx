@@ -477,6 +477,7 @@ function AddQuiverToSteam() {
   // As for a game: Steam running Quiver writes its shortcuts as it closes, over Quiver's (lib.rs put_in_steam).
   const blocked = config.steamRunsUs && config.os !== "linux";
   const add = () => {
+    setMessage(null);
     setBusy(true);
     native.addQuiverToSteam().then(
       (text) => setMessage({ text }),
