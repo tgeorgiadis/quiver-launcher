@@ -873,8 +873,8 @@ function placeHalo() {
   const el = haloFor;
   const rect = el?.isConnected && !pointing && el !== document.body ? el.getBoundingClientRect() : null;
   const on = Boolean(rect && rect.width && rect.height);
-  document.documentElement.toggleAttribute("data-halo", on);
-  halo.hidden = !on;
+  ringUnder(on);
+  showHalo(on);
   if (!on) [haloWas, haloDrawn, haloGlide] = [null, null, null];
   if (!on || !rect || !el) return;
   // The interface size zooms the page, the box with it; its place is in unzoomed pixels (zoom.ts).
@@ -908,8 +908,8 @@ function placeHalo() {
   const inset = [box.y - top, box.x + box.w - far, box.y + box.h - low, box.x - left].map((d, i) => Math.max(i === 0 || i === 3 ? -d : d, -glow));
   if (inset[0] + inset[2] >= box.h || inset[1] + inset[3] >= box.w) {
     // Scrolled out of sight: no box, and none to glide from once it's back.
-    halo.hidden = true;
-    document.documentElement.toggleAttribute("data-halo", false);
+    showHalo(false);
+    ringUnder(false);
     [haloWas, haloDrawn, haloGlide] = [el, null, null];
     return;
   }
@@ -947,6 +947,25 @@ function placeHalo() {
   [haloWas, haloDrawn] = [el, drawn];
   if (haloGlide) queueHalo();
 }
+/**
+ * The box shown or not, by a class of its own rather than hidden: the page's :has() rules name [hidden] (app.css's
+ * main:has(> div:not([hidden]) ...)), so each time the box came or went, as the mouse or the controller took over, the
+ * webview restyled every element of a large library's page, some 24,000 and 90 ms.
+ */
+const showHalo = (on: boolean) => halo?.classList.toggle("off", !on);
+const haloOff = () => !halo || halo.classList.contains("off");
+/**
+ * What has the focus, marked while the box stands in for its ring (app.css's [data-halo-ring]): the one element, where a
+ * mark on html for it restyled the whole page each time the box came or went.
+ */
+let ringed: Element | null = null;
+function ringUnder(on: boolean) {
+  const el = on && document.activeElement !== document.body ? document.activeElement : null;
+  if (el === ringed) return;
+  ringed?.removeAttribute("data-halo-ring");
+  el?.setAttribute("data-halo-ring", "");
+  ringed = el;
+}
 const glideBox = (a: HaloBox, b: HaloBox, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
 const queueHalo = () => void (haloFrame ||= requestAnimationFrame(placeHalo));
 /** What has the focus moved with no scroll or transition to say so (a panel placed again under its button): the box with it. */
@@ -974,11 +993,11 @@ const follow = (now: number) => {
 const moves = (e: Event) => e.target instanceof Element && e.target !== halo && !halo?.contains(e.target) && Boolean(haloFor && (e.target === haloFor || e.target.contains(haloFor)));
 function startHalo() {
   halo = document.createElement("div");
-  halo.className = "pad-halo";
-  halo.hidden = true;
+  halo.className = "pad-halo off";
   halo.setAttribute("aria-hidden", "true");
   document.body.appendChild(halo);
-  document.addEventListener("focusin", (e) => ((haloFor = e.target instanceof Element ? haloTarget(e.target) : null), queueHalo()), true);
+  // The ring under the box at once, as the focus comes, rather than a frame later as the box is drawn.
+  document.addEventListener("focusin", (e) => ((haloFor = e.target instanceof Element ? haloTarget(e.target) : null), haloOff() || ringUnder(true), queueHalo()), true);
   document.addEventListener("focusout", (e) => e.relatedTarget === null && ((haloFor = null), queueHalo()), true);
   // Along with the page as it scrolls (a held d-pad's eased scroll too) and the window as it changes size.
   window.addEventListener("scroll", queueHalo, { capture: true, passive: true });

@@ -1157,6 +1157,24 @@ export function withAllTags(entry: CatalogEntry): CatalogEntry {
   return { ...rest, tags: allTags };
 }
 
+/**
+ * `entries` laid over the catalog's own, or the catalog itself when they change nothing in it. Asked ahead as the focus
+ * or the pointer rests on a card (its ways to play, Browse's shelves), they mostly come back as the catalog has them
+ * already: a new catalog for each drew the whole library again, a stall of a few hundred milliseconds in a large one
+ * that the d-pad and the keys stuttered on.
+ */
+export function mergedInto(catalog: Record<string, CatalogEntry>, entries: Entry[]) {
+  let next: Record<string, CatalogEntry> | undefined;
+  for (const e of entries) {
+    const was = (next ?? catalog)[e.id];
+    if (was && (Object.keys(e) as (keyof Entry)[]).every((k) => sameValue(was[k], e[k]))) continue;
+    next ??= { ...catalog };
+    next[e.id] = { ...was, ...e };
+  }
+  return next ?? catalog;
+}
+const sameValue = (a: unknown, b: unknown) => a === b || (typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
+
 /** Entries as they're kept: each the site's own. The same object when none had the player's choice in it. */
 function keptAsSent(catalog: Record<string, CatalogEntry>) {
   if (!Object.values(catalog).some((e) => e.verifiedMain || e.allTags)) return catalog;
@@ -3229,11 +3247,11 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     cloudSavesFor: (id) => cloudNow.current(id),
     settingUpCopy,
     setUpCopy,
-    cache: (entries) => setCatalog((c) => ({ ...c, ...Object.fromEntries(entries.map((e) => [e.id, { ...c[e.id], ...e }])) })),
+    cache: (entries) => setCatalog((c) => mergedInto(c, entries)),
     remember: (entries) => {
       const known = new Set(library.map((i) => i.id));
       const fresh = entries.filter((e) => known.has(e.id));
-      if (fresh.length) setCatalog((c) => ({ ...c, ...Object.fromEntries(fresh.map((e) => [e.id, { ...c[e.id], ...e }])) }));
+      if (fresh.length) setCatalog((c) => mergedInto(c, fresh));
     },
     async get(entry, release, options) {
       if (jobs[entry.id] && !("error" in jobs[entry.id])) return;

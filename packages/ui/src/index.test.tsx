@@ -208,6 +208,38 @@ describe("the stylesheets' :has()", () => {
       for (const has of css.match(/:has\([^{]*/g) ?? []) expect(has, sheet).not.toMatch(/\.scrolling(?![\w-])/);
     }
   });
+
+});
+
+describe("the stylesheets' navigation flags", () => {
+  // The flags on html that a controller or the keys turn on and off (spatial.ts) restyle only what a rule naming them
+  // ends on. One ending on anything (a bare :hover or :focus-visible, a *, :first-child) had the webview restyle the
+  // whole page each time, a large library's ~24,000 elements and over 100 ms at the first press after the mouse.
+  it("end every rule on a navigation flag on a class or a tag", () => {
+    const sheets = ["catalog.css", "../../../apps/launcher/src/app.css", "../../../apps/launcher/src/base.css", "../../../apps/launcher/src/discussions.css"];
+    const top = (list: string, at: string) => {
+      const parts: string[] = [];
+      let depth = 0, from = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] === "(") depth++;
+        else if (list[i] === ")") depth--;
+        else if (depth === 0 && at.includes(list[i])) (parts.push(list.slice(from, i)), (from = i + 1));
+      }
+      return [...parts, list.slice(from)].map((p) => p.trim()).filter(Boolean);
+    };
+    for (const sheet of sheets) {
+      const css = readFileSync(new URL(sheet, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const [, selectors] of css.matchAll(/([^{}]+)\{/g)) {
+        for (const selector of top(selectors, ",")) {
+          if (!/data-navigating|data-halo\]/.test(selector)) continue;
+          expect(selector, sheet).not.toMatch(/html\[data-halo\]|\[data-navigating\] \*/);
+          // The last compound, its pseudo-element left off: a class or a tag in it, or in an :is() it is.
+          const last = top(selector, " >+~").at(-1)!.replace(/::[\w-]+$/, "");
+          expect(last, `${sheet}: ${selector}`).toMatch(/^([a-z]|\.|:is\(.*\.)/);
+        }
+      }
+    }
+  });
 });
 
 describe("EntryCard", () => {
