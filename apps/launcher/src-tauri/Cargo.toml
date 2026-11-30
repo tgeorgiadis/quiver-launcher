@@ -1,6 +1,6 @@
 [package]
 name = "quiver-launcher"
-version = "4.0.0-beta.10"
+version = "4.0.0-beta.11"
 edition = "2021"
 license-file = "../../../LICENSE"
 
