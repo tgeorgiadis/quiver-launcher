@@ -2,7 +2,8 @@
  * The library's view options (view.ts): the controls, in the library's View
  * menu and in Settings, and the picture a box art or icon card shows.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { LibraryTile } from "./library-tile";
 import { ChevronDown, Gamepad2, Grid2x2, Grid3x3, LayoutGrid, List, PanelLeft, PanelTop, RectangleHorizontal, RectangleVertical, Square } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -79,7 +80,7 @@ export function useSidebarFits() {
  * Layout, card image, card size, names and what the cards show with them; in Settings and on a phone, the library's
  * sections too (elsewhere the library has them beside Sort).
  */
-export function ViewOptions({ groups }: { groups?: boolean }) {
+export function ViewOptions({ groups, inSettings }: { groups?: boolean; inSettings?: boolean }) {
   const { view, set } = useLibraryView();
   const { settings, config } = useLauncher();
   const fits = useSidebarFits();
@@ -88,8 +89,27 @@ export function ViewOptions({ groups }: { groups?: boolean }) {
   // Where the sidebar doesn't fit, the library is a grid; the choice is kept for a wider window.
   const layout = view.layout === "sidebar" && !fits ? "grid" : view.layout;
   const cards = layout !== "sidebar";
+  // The card's look, its long names and what shows with them: what Discover's cards have too (BrowseCardOptions), so in
+  // Settings, where the two are one under the other, first and in the same order.
+  const cardImage = cards && !tv && <Choice label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />;
+  const wrapNames = cards && view.names && <WrapNamesToggle value={view.wrapNames} onChange={(wrapNames) => set({ wrapNames })} />;
+  // With the names: a card without them has the art alone.
+  const details = cards && view.names && <DetailChoice options={LIBRARY_DETAILS} value={view.details} onChange={(details) => set({ details })} names={LIBRARY_DETAIL_NAMES} />;
   return (
     <div className="view-options">
+      {inSettings && (
+        <>
+          {cardImage}
+          {wrapNames}
+          {/* A card from the library as these options have it, beside what the cards show: as Discover cards has. */}
+          {cards && (
+            <div className="card-preview">
+              <LibraryCardSample />
+              {details}
+            </div>
+          )}
+        </>
+      )}
       {/* Where the sidebar doesn't fit, the grid is the only layout. */}
       {fits && !tv && <Choice label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => set({ layout })} />}
       {/* The grid's playlists: along the top, or down a panel beside it, where one fits. */}
@@ -97,7 +117,7 @@ export function ViewOptions({ groups }: { groups?: boolean }) {
         <Choice label={t({ message: "Playlists position", comment: "Library view option: where the grid's playlists go" })} options={PLAYLISTS_PLACES} icons={PLAYLISTS_ICONS} value={view.playlists} onChange={(playlists) => set({ playlists })} />
       )}
       {/* The sidebar has no cards. */}
-      {cards && !tv && <Choice label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />}
+      {!inSettings && cardImage}
       {cards && !tv && <CardSizeSlider value={view.cardScale} onChange={(cardScale) => set({ cardScale })} />}
       {cards && (
         <label className="toggle">
@@ -141,9 +161,12 @@ export function ViewOptions({ groups }: { groups?: boolean }) {
           <Trans comment="Library view option: the cards of apps in the library but not installed on this computer have a greyed picture">Grey out apps that aren't installed</Trans>
         </label>
       )}
-      {cards && view.names && <WrapNamesToggle value={view.wrapNames} onChange={(wrapNames) => set({ wrapNames })} />}
-      {/* With the names: a card without them has the art alone. */}
-      {cards && view.names && <DetailChoice options={LIBRARY_DETAILS} value={view.details} onChange={(details) => set({ details })} names={LIBRARY_DETAIL_NAMES} />}
+      {!inSettings && (
+        <>
+          {wrapNames}
+          {details}
+        </>
+      )}
       {groups && (
         <div className="view-choice">
           <span className="view-label">
@@ -361,16 +384,37 @@ export function BrowseCardOptions() {
   );
 }
 
+/**
+ * A library card as the View options have it (Settings → Library cards), as CardSample is Discover's, and of the same
+ * app (useSampleEntry), in a grid of one with the library grid's look. Only to look at, with nothing to focus or press.
+ */
+function LibraryCardSample() {
+  const { view } = useLibraryView();
+  const entry = useSampleEntry();
+  if (!entry) return null;
+  const grid = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.names && view.wrapNames ? " wrap-names" : ""}`;
+  const lines = view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0);
+  return (
+    <div className="view-choice card-sample library-card-sample" aria-hidden="true">
+      <span className="view-label">
+        <Trans comment="Above a sample card, showing how the options picked look">Preview</Trans>
+      </span>
+      <div className={grid} style={{ "--tile-lines": lines } as CSSProperties} inert>
+        <LibraryTile entry={entry} image={view.image} size={view.size} names={view.names} nameOrder={view.nameOrder} marks={view.marks} details={view.details} inLibrary action={() => null} onOpen={() => {}} />
+      </div>
+    </div>
+  );
+}
+
 /** The catalog's app for the sample card, kept while the launcher runs so it stays the same one each time the menu opens. */
 let sampled: Entry | undefined;
 
 /**
- * A card as the options have it, since the page's own are out of sight: under Browse's banner, or not there at all in
- * Settings. Only to look at, with nothing to focus or press. Offline, one from the library; with none, no card.
+ * The app the sample cards show, Discover's and the library's the same one: the catalog's best rated, or offline, one
+ * the launcher has. Undefined while it's asked for; null with none.
  */
-function CardSample() {
-  const { client, config, catalog, consoleNames } = useLauncher();
-  const { look, details, wrap, card } = useBrowseCards();
+function useSampleEntry() {
+  const { client, config, catalog } = useLauncher();
   const [entry, setEntry] = useState<Entry | null | undefined>(sampled);
   useEffect(() => {
     if (sampled) return;
@@ -386,6 +430,17 @@ function CardSample() {
       live = false;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return entry;
+}
+
+/**
+ * A card as the options have it, since the page's own are out of sight: under Browse's banner, or not there at all in
+ * Settings. Only to look at, with nothing to focus or press. Offline, one from the library; with none, no card.
+ */
+function CardSample() {
+  const { consoleNames } = useLauncher();
+  const { look, details, wrap, card } = useBrowseCards();
+  const entry = useSampleEntry();
   if (entry === null) return null;
   return (
     <div className="view-choice card-sample" aria-hidden="true">

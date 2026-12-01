@@ -1490,8 +1490,8 @@ msgid "Any tag"
 msgstr "Any tag"
 
 #: ../../apps/launcher/src/old-library.tsx
-msgid "Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps folder."
-msgstr "Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps folder."
+msgid "Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps."
+msgstr "Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps."
 
 #: ../../apps/launcher/src/library.tsx
 msgid "Anyone with the link can see it on quiverlauncher.com and add it to their library. Changes you make here reach them when you update it."
@@ -1507,6 +1507,11 @@ msgstr "App"
 msgid "App {looked} of {of}"
 msgstr "App {looked} of {of}"
 
+#. Heading in Settings → Apps folder: apps' saves kept with the player's account, and a sync folder of their own
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "App cloud saves"
+msgstr "App cloud saves"
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "App details"
 msgstr "App details"
@@ -1519,6 +1524,11 @@ msgstr "APP DETAILS"
 #: ../../apps/launcher/src/browse-cards.ts
 msgid "App icon"
 msgstr "App icon"
+
+#. Heading in Settings → Apps folder: the folders apps install in, and how new installs go there
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "App install folders"
+msgstr "App install folders"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -1538,7 +1548,9 @@ msgstr "App updates"
 msgid "appearance dark mode light mode colors"
 msgstr "appearance dark mode light mode colors"
 
+#. Settings section: where apps install, Windows apps, game copies, cloud saves and the download cache
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/settings-page.tsx
 msgid "Apps"
 msgstr "Apps"
 
@@ -1562,10 +1574,6 @@ msgstr "Apps are set to update to the newest release right away, and {release} i
 #: ../../apps/launcher/src/detail.tsx
 msgid "Apps are set to update to the newest release right away, so Quiver Launcher offers this one now"
 msgstr "Apps are set to update to the newest release right away, so Quiver Launcher offers this one now"
-
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Apps folder"
-msgstr "Apps folder"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Apps folders"
@@ -1650,6 +1658,12 @@ msgstr "Apps you install from now on are kept as they install. Check now keeps t
 #: ../../apps/launcher/src/App.tsx
 msgid "Archive (tar.gz, zip…), unpacked"
 msgstr "Archive (tar.gz, zip…), unpacked"
+
+#. Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)
+#. Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)
+#: ../../apps/launcher/src/cache-page.tsx
+msgid "Archive apps"
+msgstr "Archive apps"
 
 #: ../../apps/launcher/src/own.tsx
 msgid "Artwork and consoles from the game"
@@ -1803,6 +1817,11 @@ msgstr "Before an update"
 msgid "Before uninstalling"
 msgstr "Before uninstalling"
 
+#. Heading in Settings → General: how the launcher behaves (the tray, scrolling, Discord)
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Behavior"
+msgstr "Behavior"
+
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "Best first, by player feedback"
@@ -1875,11 +1894,6 @@ msgstr "by {author}"
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "By name"
 msgstr "By name"
-
-#. Settings section: the download cache
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Cache"
-msgstr "Cache"
 
 #. Menu item: the download cache keeps this installed app's file now
 #: ../../apps/launcher/src/card-menu.tsx
@@ -2379,7 +2393,6 @@ msgstr "Close to the system tray (Quiver Launcher keeps running and updating app
 #. Heading on an app's Saves tab: the copies of its saves kept with the player's account
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 #: ../../apps/launcher/src/saves-tab.tsx
-#: ../../apps/launcher/src/settings-page.tsx
 #: ../../apps/launcher/src/setup.tsx
 msgid "Cloud saves"
 msgstr "Cloud saves"
@@ -2415,6 +2428,10 @@ msgstr "Cloud saves aren't available yet. Backups stay on this computer."
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves used"
 msgstr "Cloud saves used"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Collapse all"
+msgstr "Collapse all"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "Collapse all sections"
@@ -2488,6 +2505,11 @@ msgstr "Controller support"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Controllers"
 msgstr "Controllers"
+
+#. Heading in Settings → Controllers: using controllers, and the buttons and keys for each action
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Controls"
+msgstr "Controls"
 
 #: ../../apps/launcher/src/downloads-page.tsx
 #: ../../apps/launcher/src/game-report-prompt.tsx
@@ -2786,9 +2808,10 @@ msgid "Discover apps"
 msgstr "Discover apps"
 
 #. Settings section: how the catalog's cards look in Discover
+#. Settings section: how the catalog's cards look in Discover
 #: ../../apps/launcher/src/settings-page.tsx
-msgid "Discover cards"
-msgstr "Discover cards"
+msgid "Discover cards look"
+msgstr "Discover cards look"
 
 #. Heading over a discussion's facts, in the column beside it
 #: ../../apps/launcher/src/discussions.tsx
@@ -2838,8 +2861,8 @@ msgid "Don't allow"
 msgstr "Don't allow"
 
 #: ../../apps/launcher/src/settings-page.tsx
-msgid "Don't delete your Quiver Launcher 3 folder yet. Move them anytime in Settings › Apps folder."
-msgstr "Don't delete your Quiver Launcher 3 folder yet. Move them anytime in Settings › Apps folder."
+msgid "Don't delete your Quiver Launcher 3 folder yet. Move them anytime in Settings › Apps."
+msgstr "Don't delete your Quiver Launcher 3 folder yet. Move them anytime in Settings › Apps."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Don't play yet"
@@ -2865,9 +2888,7 @@ msgstr "Done. Your apps are in your library, except these, as Quiver Launcher 3 
 msgid "Downgrade to {version}"
 msgstr "Downgrade to {version}"
 
-#. Heading in Settings: a folder of downloaded release files, kept to install again and as a backup
 #. Section of Downloads: the files the download cache downloads by itself
-#: ../../apps/launcher/src/cache-page.tsx
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Download cache"
 msgstr "Download cache"
@@ -3100,6 +3121,10 @@ msgstr "Executable"
 #: ../../apps/launcher/src/window-bar.tsx
 msgid "Exit full screen"
 msgstr "Exit full screen"
+
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Expand all"
+msgstr "Expand all"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "Expand all sections"
@@ -3944,6 +3969,11 @@ msgstr "Installing…"
 msgid "Installs from the repository's releases, and updates like other apps."
 msgstr "Installs from the repository's releases, and updates like other apps."
 
+#. Heading in Settings → General: how the launcher looks (full screen, TV mode, size, theme, language)
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Interface"
+msgstr "Interface"
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Interface size"
 msgstr "Interface size"
@@ -4311,13 +4341,22 @@ msgstr "Letters"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library-sidebar.tsx
-#: ../../apps/launcher/src/settings-page.tsx
 msgid "Library"
 msgstr "Library"
+
+#. Settings section: the library's and Discover's settings
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Library + Discover"
+msgstr "Library + Discover"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Library background"
 msgstr "Library background"
+
+#. Settings section: how the library's cards look, as the library's View options have it
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Library cards look"
+msgstr "Library cards look"
 
 #: ../../apps/launcher/src/library-sidebar.tsx
 #: ../../apps/launcher/src/library.tsx
@@ -5331,8 +5370,8 @@ msgid "Nothing is kept. Each install downloads its files."
 msgstr "Nothing is kept. Each install downloads its files."
 
 #: ../../apps/launcher/src/old-library.tsx
-msgid "Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps folder."
-msgstr "Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps folder."
+msgid "Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps."
+msgstr "Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps."
 
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Nothing is moved, copied or deleted, and your Quiver Launcher 3 folder stays as it is."
@@ -5804,6 +5843,7 @@ msgid "Press what you want to use, or Esc to cancel."
 msgstr "Press what you want to use, or Esc to cancel."
 
 #. Above a sample card, showing how the options picked look
+#. Above a sample card, showing how the options picked look
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Preview"
 msgstr "Preview"
@@ -5853,6 +5893,11 @@ msgstr "Quick action"
 msgid "Quit"
 msgstr "Quit"
 
+#. Settings section: Quiver Launcher itself: its and the apps' updates, bringing a library back from Quiver Launcher 3 or a backup, and setup again
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Quiver App"
+msgstr "Quiver App"
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
@@ -5886,8 +5931,8 @@ msgid "Quiver blocked this version"
 msgstr "Quiver blocked this version"
 
 #: ../../apps/launcher/src/store.tsx
-msgid "Quiver can't find {where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps folder."
-msgstr "Quiver can't find {where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps folder."
+msgid "Quiver can't find {where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps."
+msgstr "Quiver can't find {where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps."
 
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Quiver can't find this folder right now. If it's on a drive, plug it in. Backups carry on on this computer and go in the folder once it's back."
@@ -8037,8 +8082,8 @@ msgid "Titles kept in the download cache"
 msgstr "Titles kept in the download cache"
 
 #: ../../apps/launcher/src/App.tsx
-msgid "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder."
-msgstr "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder."
+msgid "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps."
+msgstr "To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps."
 
 #. When something happened, as in "Updated today"
 #: ../ui/src/index.tsx
@@ -8377,7 +8422,6 @@ msgstr "Updated to {version} · {when}"
 #. How an installed app gets new releases
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
-#: ../../apps/launcher/src/settings-page.tsx
 msgid "Updates"
 msgstr "Updates"
 

@@ -88,7 +88,7 @@ test("Ctrl+F goes to the search, Escape empties it, and the next Escape leaves S
     await pause(100);
     assert.deepEqual(Object.keys(await shown(page)), ["cache"]);
     await page.keyboard.press("Escape");
-    await page.locator('.settings-pane[aria-label="Updates"]').waitFor();
+    await page.locator('.settings-pane[aria-label="Quiver App"]').waitFor();
     assert.equal(await page.locator(".settings-search input").inputValue(), "");
     assert.equal(await page.locator(".settings-page").count(), 1, "still in Settings");
     await page.keyboard.press("Escape");
@@ -113,7 +113,7 @@ test("with a controller, Down from the search goes into what it found, and B emp
     await page.locator(".settings-search input").fill("update");
     await pause(100);
     // On Linux, the Download format hint says each app keeps its own on updates.
-    assert.deepEqual(await nav(page), ["Library", "Apps folder", "Updates"]);
+    assert.deepEqual(await nav(page), ["Library + Discover", "Apps", "Quiver App"]);
     await reach.press(app, "DPadDown");
     await pause(100);
     assert.equal(await focus(), "Show installed and update icons");

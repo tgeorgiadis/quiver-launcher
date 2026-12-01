@@ -5,6 +5,7 @@
  * one that couldn't be checked (offline) is.
  */
 import { useEffect, useState } from "react";
+import { FaGitlab } from "react-icons/fa6";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
@@ -66,6 +67,7 @@ export function GitlabTokenSetting() {
   return (
     <section className="settings-section gitlab-token" aria-label={t`GitLab token`}>
       <h3>
+        <FaGitlab size={17} aria-hidden="true" />
         <Trans>GitLab token</Trans>
       </h3>
       <p className="muted">

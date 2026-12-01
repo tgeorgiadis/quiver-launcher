@@ -4,6 +4,7 @@
  * keychain and sent only to the host it belongs to.
  */
 import { useState } from "react";
+import { KeyRound } from "lucide-react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { defaultHost, providerById, providerForHost } from "@quiverlauncher/api";
@@ -44,6 +45,7 @@ export function RepositoryTokens() {
   return (
     <section className="settings-section" aria-label={t`Other repository tokens`}>
       <h3>
+        <KeyRound size={17} aria-hidden="true" />
         <Trans>Other repository tokens</Trans>
       </h3>
       <p className="muted">

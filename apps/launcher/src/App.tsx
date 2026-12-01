@@ -81,6 +81,7 @@ type View =
   | { kind: "game"; game: GameLink }
   | { kind: "downloads" }
   | { kind: "settings"; section?: "library" | "copies" | "cloud" | "updates"; anchor?: "v3" }
+  // ("copies" and "cloud": Apps folder, at its Game copies or App cloud saves.)
   // A discussion opens in Community, at it, from wherever there's a link to one (a followed one's, the site's).
   | { kind: "community"; thread?: string };
 const viewKey = (v: View) => (v.kind === "app" ? `app:${v.entry.id}` : v.kind === "game" ? `game:${v.game.slug}` : v.kind);
@@ -497,7 +498,7 @@ export function App() {
             {/* The updates waiting: the library's to offer, not Browse's; in TV mode, the Downloads button's count says so. */}
             {strip && tab === "library" && !tv && <DownloadsStrip onOpen={openDownloads} active={false} />}
             {/* Bringing over Quiver Launcher 3: Settings has what comes and the choices it takes. */}
-            <OldLibrary onOpen={() => open({ kind: "settings", section: "library", anchor: "v3" })} />
+            <OldLibrary onOpen={() => open({ kind: "settings", section: "updates", anchor: "v3" })} />
             {/* Once, for a player set up before Game copies: where their ROMs and disc images are. */}
             <GameCopiesNotice onOpen={() => open({ kind: "settings", section: "copies" })} />
             {/* Once, for a player set up before there was a choice: how apps update. */}
@@ -3425,7 +3426,7 @@ function SetupPromptDialog({ question }: { question: SetupAsking }) {
               : t`${name} installs with its own setup program. Quiver opens it, and you finish it there.`}
         </p>
         <p className="muted">
-          <Trans>To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder.</Trans>
+          <Trans>To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps.</Trans>
         </p>
         <div className="row">
           <button className="primary" autoFocus onClick={() => resolve(true)}>

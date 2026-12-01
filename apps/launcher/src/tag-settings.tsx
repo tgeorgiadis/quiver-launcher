@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Tags, Trash2 } from "lucide-react";
 import { Button } from "@quiverlauncher/ui/controls";
 import { tagLabel } from "@quiverlauncher/ui";
 import { useLauncher, type LibraryItem } from "./store";
@@ -85,6 +85,7 @@ export function TagSettings() {
   return (
     <section ref={section} className="settings-section" aria-label={t`Tags`}>
       <h3>
+        <Tags size={17} aria-hidden="true" />
         <Trans comment="Settings section: the player's own tags and the catalog's">Tags</Trans>
       </h3>
       <p className="muted">

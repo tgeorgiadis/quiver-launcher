@@ -5,7 +5,7 @@
  * played from where 3.x put them.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArchiveRestore, Check, FolderInput, LoaderCircle, SettingsIcon, X } from "lucide-react";
+import { ArchiveRestore, Check, FolderInput, History, LoaderCircle, SettingsIcon, X } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { bringsAlong, useLauncher } from "./store";
@@ -113,7 +113,7 @@ function KeepNote({ library, inSetup }: { library: V3Library; inSetup?: boolean 
       {installedIn(library) && inSetup
         ? t`Adding them moves nothing: your installed apps stay where Quiver Launcher 3 put them, and play from there. Next, you choose whether to move them into Quiver Launcher 4's folder now or later.`
         : installedIn(library)
-        ? t`Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps folder.`
+        ? t`Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps.`
         : t`Nothing is moved, copied or deleted, and your Quiver Launcher 3 folder stays as it is.`}
     </p>
   );
@@ -247,6 +247,7 @@ export function FindOldLibrary({ shown }: { shown?: boolean }) {
   return (
     <section ref={section} className="settings-section" aria-label={t`Quiver Launcher 3`}>
       <h3>
+        <History size={17} aria-hidden="true" />
         <Trans>Coming from Quiver Launcher 3?</Trans>
       </h3>
       {(!library || done) && (
@@ -286,7 +287,7 @@ export function FindOldLibrary({ shown }: { shown?: boolean }) {
       {done && (
         <p className="muted" role="status">
           {state.length ? notImported(state) : t`Your apps are in your library.`}{" "}
-          {t`Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps folder.`}
+          {t`Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps.`}
         </p>
       )}
     </section>

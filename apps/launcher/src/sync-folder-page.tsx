@@ -75,6 +75,7 @@ export function SyncFolderSettings() {
   return (
     <section className="settings-section sync-folder" aria-label={t`Sync folder`}>
       <h3>
+        <FolderSync size={17} aria-hidden="true" />
         <Trans comment="Heading in Settings: a folder of the player's own that save backups are also kept in">Sync folder</Trans>
       </h3>
       <p className="muted">

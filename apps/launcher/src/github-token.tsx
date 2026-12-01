@@ -6,6 +6,7 @@
  * (offline) is.
  */
 import { useEffect, useState } from "react";
+import { FaGithub } from "react-icons/fa6";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
@@ -62,6 +63,7 @@ export function GithubTokenSetting() {
   return (
     <section className="settings-section github-token" aria-label={t`GitHub token`}>
       <h3>
+        <FaGithub size={17} aria-hidden="true" />
         <Trans>GitHub token</Trans>
       </h3>
       <p className="muted">

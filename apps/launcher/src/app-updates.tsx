@@ -6,7 +6,7 @@
  * early by asking, and right away, a release VirusTotal warned of or flagged asks first when the player installs it, though
  * an automatic update takes it without asking (store.tsx `installNow`).
  */
-import { Rocket, ShieldCheck, Zap } from "lucide-react";
+import { PackageCheck, Rocket, ShieldCheck, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -46,6 +46,7 @@ export function AppUpdatesSetting({ inSetup = false }: { inSetup?: boolean }) {
     <section className="settings-section app-updates" aria-label={t`App updates`}>
       {!inSetup && (
         <h3>
+          <PackageCheck size={17} aria-hidden="true" />
           <Trans>App updates</Trans>
         </h3>
       )}

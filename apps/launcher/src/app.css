@@ -1724,7 +1724,27 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .view-options .toggle:has(input:disabled) { opacity: 0.55; }
 .settings-section { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .settings-section h3 { font-size: 16px; }
-/* Moving the apps folder (settings-page.tsx): the panel asking, the move's bar, and old copies left behind. */
+/*
+ * The settings themselves, set in a little from their headings and in a darker grey, the headings staying white:
+ * everything in the pane but the headings and the sections that hold them.
+ */
+.settings-pane { color: var(--text-3); }
+.settings-pane :is(h2, h3) { color: var(--strong); }
+.settings-pane :is(.toggle, .ql-field, .view-options .toggle) { color: var(--text-3); }
+.settings-pane > :not(.settings-section, .settings-search-group, h2),
+.settings-search-group > :not(.settings-section, h2),
+.settings-section:not(.general-heading) > :not(h3) { margin-left: 32px; }
+/* A heading's icon before its name. */
+.settings-section h3:has(> svg) { display: flex; align-items: center; gap: 8px; }
+.settings-section h3 > svg { flex: none; color: var(--text-3); }
+/*
+ * In Settings: the sub-category headings larger, their icons white as their names, a line under each heading and none
+ * between the settings (nor above a part with no heading of its own).
+ */
+.settings-pane :is(.settings-section, .controls, .prereleases-setting, .cache-titles-box, .old-library-choices) { border-top: 0; }
+.settings-pane .settings-section h3 { padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 19px; }
+.settings-pane .settings-section h3:has(> svg) { gap: 10px; }
+.settings-pane .settings-section h3 > svg { width: 20px; height: 20px; color: currentColor; }/* Moving the apps folder (settings-page.tsx): the panel asking, the move's bar, and old copies left behind. */
 /* The apps folders, one row each: path and what's in it on the left, its actions on the right. */
 .apps-folders { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-width: 760px; }
 .apps-folder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }
@@ -2576,10 +2596,10 @@ main > div:not([hidden]) > .kept-screen > .kept-box > .library-split > .library-
 .settings-pane h2 { font-size: 22px; }
 /* A setting's select, its label above it: no wider than its longest choice needs. */
 .settings-pane .ql-field { max-width: 320px; }
-/* A setting of the pane's own is a row: its name on the left, its control on the right, a line between it and the next. */
+/* A setting of the pane's own is a row: its name on the left, its control on the right; no line between it and the next (its heading has one under it). */
 :is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field), .settings-section > :is(.toggle, .ql-field) {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
-  max-width: none; padding-top: 12px; border-top: 1px solid var(--line); color: var(--fg); font-size: 14px;
+  max-width: none; padding-top: 12px; color: var(--fg); font-size: 14px;
 }
 :is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field):is(:first-child, h2 + *), .settings-section > :is(.toggle, .ql-field):first-child { padding-top: 0; border-top: 0; }
 :is(.settings-pane, .settings-search-group) > .toggle, .settings-section > .toggle { flex-direction: row-reverse; flex-wrap: nowrap; }
@@ -2592,7 +2612,7 @@ main > div:not([hidden]) > .kept-screen > .kept-box > .library-split > .library-
  * Searching (settings-search.ts): the field over the list, and every section's matching settings in one pane, each
  * section under its name; what doesn't match is hidden, and the words found are marked.
  */
-.settings-side { position: sticky; top: 20px; flex: 0 0 210px; display: grid; align-content: start; gap: 12px; }
+.settings-side { position: sticky; top: 20px; flex: 0 0 263px; display: grid; align-content: start; gap: 12px; }
 .settings-side .settings-nav { position: static; }
 .settings-search { min-width: 0; max-width: none; padding: 8px 10px; }
 .settings-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -2602,8 +2622,8 @@ main > div:not([hidden]) > .kept-screen > .kept-box > .library-split > .library-
 .settings-no-match { color: var(--muted); font-size: 14px; }
 /* A line between results, not over a section's first (what was before it may be hidden). */
 .settings-search-group > :is(.toggle, .ql-field, .settings-section, .controls) { padding-top: 0; border-top: 0; }
-.settings-search-group > :not(h2, [data-search-hidden]) ~ :is(.toggle, .ql-field) { padding-top: 12px; border-top: 1px solid var(--line); }
-.settings-search-group > :not(h2, [data-search-hidden]) ~ :is(.settings-section, .controls) { padding-top: 14px; border-top: 1px solid var(--line); }
+.settings-search-group > :not(h2, [data-search-hidden]) ~ :is(.toggle, .ql-field) { padding-top: 12px; }
+.settings-search-group > :not(h2, [data-search-hidden]) ~ :is(.settings-section, .controls) { padding-top: 14px; }
 [data-search-hidden] { display: none !important; }
 ::highlight(settings-search) { background-color: color-mix(in srgb, var(--accent) 32%, transparent); color: var(--strong); }
 .music-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2966,3 +2986,117 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 /* The empty library's two ways in, side by side on one line (library.tsx): each as wide as its words. */
 .empty-actions { justify-content: center; }
 .empty-actions > button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+
+/*
+ * Settings: a setting's row lit a dark blue under the pointer, all of it: rounded, with room round its name and control
+ * (set out by as much as it's padded, so nothing moves), and its dropdown's border as it was rather than lit with it.
+ * Last, over the rows' own padding above.
+ */
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field), .settings-section > :is(.toggle, .ql-field),
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field):is(:first-child, h2 + *), .settings-section > :is(.toggle, .ql-field):first-child {
+  margin-right: -12px; padding: 6px 12px; border-radius: 8px; transition: background-color 0.06s;
+}
+.settings-pane > :is(.toggle, .ql-field), .settings-search-group > :is(.toggle, .ql-field), .settings-section:not(.general-heading) > :is(.toggle, .ql-field) { margin-left: 20px; }
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field):hover, .settings-section > :is(.toggle, .ql-field):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.settings-pane .ql-field > :is(select, input):hover { border-color: var(--line); }
+/* The pointer on the dropdown itself (settings-page.tsx): the dropdown brighter and bluer, its row still lit. */
+.settings-pane .ql-field[data-on-control] > select { background-color: color-mix(in srgb, var(--accent) 14%, var(--field-hover)); }
+.settings-pane .ql-field > select { transition: background-color 0.06s; }
+/*
+ * Every setting's row the same height, and back to back with the next: no gap between them for the pointer to fall in
+ * (the pane's 14px and a section's 12px taken back between two rows).
+ */
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field), .settings-section > :is(.toggle, .ql-field),
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field):is(:first-child, h2 + *), .settings-section > :is(.toggle, .ql-field):first-child {
+  box-sizing: border-box; min-height: 48px; padding-block: 0;
+}
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field) + :is(.toggle, .ql-field) { margin-top: -14px; }
+.settings-section > :is(.toggle, .ql-field) + :is(.toggle, .ql-field) { margin-top: -12px; }
+/*
+ * A setting with a description under it (a muted line after its row): one lit rectangle round both, the description
+ * set in as the row's name is, and no gap above or below it for the pointer to fall in.
+ */
+.settings-pane > :is(.toggle, .ql-field) + p.muted, .settings-search-group > :is(.toggle, .ql-field) + p.muted, .settings-section > :is(.toggle, .ql-field) + p.muted {
+  margin: -14px -12px 0 20px; padding: 0 12px 12px; border-radius: 0 0 8px 8px; transition: background-color 0.06s;
+}
+.settings-section > :is(.toggle, .ql-field) + p.muted { margin-top: -12px; }
+:is(.settings-pane, .settings-search-group) > :is(.toggle, .ql-field) + p.muted + :is(.toggle, .ql-field) { margin-top: -14px; }
+.settings-section > :is(.toggle, .ql-field) + p.muted + :is(.toggle, .ql-field) { margin-top: -12px; }
+:is(.settings-pane, .settings-search-group, .settings-section) > :is(.toggle, .ql-field):has(+ p.muted) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+:is(.settings-pane, .settings-search-group, .settings-section) > :is(.toggle, .ql-field):has(+ p.muted:hover),
+:is(.settings-pane, .settings-search-group, .settings-section) > :is(.toggle, .ql-field):hover + p.muted,
+:is(.settings-pane, .settings-search-group, .settings-section) > :is(.toggle, .ql-field) + p.muted:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/*
+ * Settings' tickboxes as simple switches: a pill, its knob on the left and grey when off, on the right on the accent
+ * when on, sliding between.
+ */
+.settings-pane .toggle > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 999px; cursor: pointer;
+  background: radial-gradient(circle, #fff 6px, transparent 6.5px) no-repeat left center / 20px 20px, var(--line-strong);
+  transition: background-position 0.15s ease, background-color 0.15s ease;
+}
+.settings-pane .toggle > input[type="checkbox"]:checked { background-position: right center; background-color: color-mix(in srgb, var(--accent) 85%, #000); }
+.settings-pane .toggle > input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-pane .toggle > input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
+/* A switch that can't be changed now: its setting's name, and the description under it, dimmed with it. */
+.settings-pane .toggle:has(> input[type="checkbox"]:disabled) { color: color-mix(in srgb, var(--text-3) 50%, transparent); }
+.settings-pane .toggle:has(> input[type="checkbox"]:disabled) + p.muted { opacity: 0.5; }
+/* A switch that's off: its setting's name darker than one that's on. */
+.settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)) { color: color-mix(in srgb, var(--text-3) 70%, transparent); }
+/* A switch that's on: its setting's name a little brighter. */
+.settings-pane .toggle:has(> input[type="checkbox"]:checked:not(:disabled)) { color: color-mix(in srgb, var(--text-3) 40%, var(--text-2)); }
+/* A part inside another (a section's General round settings that were parts of their own): not set in again. */
+.settings-pane .settings-section .settings-section > :not(h3) { margin-left: 0; }
+.settings-pane .settings-section .settings-section > :is(.toggle, .ql-field) { margin-left: -12px; }
+/*
+ * Folding (settings-page.tsx's useFolding): a part's heading is its button, a chevron at its end pointing down while
+ * it's open and right while it's folded; its settings fade out and back.
+ */
+.settings-section > h3[role="button"] { cursor: pointer; user-select: none; }
+.settings-section > h3[role="button"]::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin: -4px 6px 0 auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  opacity: 0.6; transform: rotate(45deg); transition: transform 0.18s ease, margin 0.18s ease;
+}
+.settings-section[data-folded="true"] > h3[role="button"]::after { margin-top: 0; transform: rotate(-45deg); }
+.settings-section > h3[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.settings-section[data-folded] > :not(h3) { transition: opacity 0.18s ease, display 0.18s allow-discrete; }
+.settings-section[data-folded="true"] > :not(h3) { opacity: 0; display: none; }
+@starting-style { .settings-section[data-folded="false"] > :not(h3) { opacity: 0; } }
+/* A part's heading lit the dark blue the settings' rows are under the pointer, rounded, out past its sides as they are. */
+.settings-section > h3[role="button"] { position: relative; isolation: isolate; }
+.settings-section > h3[role="button"]::before {
+  content: ""; position: absolute; inset: -8px -12px 0; z-index: -1; border-radius: 8px; background: transparent; transition: background-color 0.06s;
+}
+.settings-section > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+/* A folded part: no line under its heading, nothing being under it. */
+.settings-pane .settings-section[data-folded="true"] > h3 { border-bottom-color: transparent; }
+.settings-pane .settings-section > h3 { transition: border-color 0.18s ease; }
+/* Library cards' preview (library-view.tsx): one card, as wide as the library's are at this card size. */
+.library-card-sample .library-grid { width: calc(var(--card-min) * var(--card-scale, 1)); max-width: 100%; margin: 0; padding: 0; }
+/*
+ * An open part (with a heading) in Settings: a very faint grey rounded box round all of it, heading and settings, out
+ * past its sides by as much as it's padded, so nothing in it moves; none while it's folded.
+ */
+.settings-pane:not(.settings-results) > .settings-section:has(> h3) {
+  margin-inline: -12px; padding: 14px 12px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--strong) 2.5%, transparent); transition: background-color 0.18s ease;
+}
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"]:has(> h3) { background: transparent; }
+/* A description under a setting in a part inside another: lined up with its row, so the two light as one rectangle. */
+.settings-pane .settings-section .settings-section > :is(.toggle, .ql-field) + p.muted { margin-left: -12px; }
+/* Under the pointer (its row or its description), a setting's name 30% nearer white, whatever its state; not one that can't be changed. */
+.settings-page .settings-pane :is(.toggle, .ql-field):not(:has(> input:disabled)):is(:hover, :has(+ p.muted:hover)) { color: color-mix(in srgb, var(--text-3) 70%, #fff); }
+.settings-page .settings-pane .toggle:has(> input[type="checkbox"]:checked:not(:disabled)):is(:hover, :has(+ p.muted:hover)) { color: color-mix(in srgb, color-mix(in srgb, var(--text-3) 40%, var(--text-2)) 70%, #fff); }
+.settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):is(:hover, :has(+ p.muted:hover)) { color: color-mix(in srgb, color-mix(in srgb, var(--text-3) 70%, transparent) 70%, #fff); }
+/*
+ * The picked section's Collapse all / Expand all (settings-page.tsx): a small square at the right edge of its button in
+ * the list, placed by anchoring to that button.
+ */
+.settings-nav button[aria-current="page"] { anchor-name: --settings-picked; padding-right: 44px; }
+.settings-nav button.settings-fold-all {
+  position: absolute; position-anchor: --settings-picked; top: anchor(top); bottom: anchor(bottom); right: anchor(right);
+  margin: auto 6px; width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 6px; color: var(--muted);
+}
+.settings-nav button.settings-fold-all:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--strong); }
+.settings-nav button.settings-fold-all svg { color: inherit; }

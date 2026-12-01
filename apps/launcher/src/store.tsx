@@ -2769,7 +2769,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       if (home && "path" in home) {
         const [state] = await native.appsFolderStates([home.path]).catch(() => [{ exists: true }]);
         const where = home.path;
-        if (state && !state.exists) throw new Problem(msg`Quiver can't find ${where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps folder.`);
+        if (state && !state.exists) throw new Problem(msg`Quiver can't find ${where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps.`);
       }
       // An update writes over the app's folder, where many apps keep their saves: backed up first, as they are.
       if (was && savesOn(config.os))

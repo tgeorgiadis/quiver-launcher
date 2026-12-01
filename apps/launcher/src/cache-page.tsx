@@ -90,9 +90,10 @@ export function CacheSettingsSection({ onOpen }: { onOpen: (entry: Entry) => voi
   const [usedLabel, limitLabel] = [sizeLabel(used), sizeLabel(cache.limit ?? 0)];
   const mode = CACHE_MODES.find((m) => m.mode === cache.mode)!;
   return (
-    <section className="settings-section download-cache" aria-label={t`Download cache`}>
+    <section className="settings-section download-cache" aria-label={t({ message: "Archive apps", comment: "Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)" })}>
       <h3>
-        <Trans comment="Heading in Settings: a folder of downloaded release files, kept to install again and as a backup">Download cache</Trans>
+        <Archive size={17} aria-hidden="true" />
+        <Trans comment="Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)">Archive apps</Trans>
       </h3>
       <p className="muted">
         <Trans>

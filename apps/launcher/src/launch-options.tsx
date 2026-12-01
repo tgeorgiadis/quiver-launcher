@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { FaWindows } from "react-icons/fa6";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { PanelFormHead } from "./detail";
@@ -101,6 +102,7 @@ export function WindowsRunnerSetting() {
   return (
     <section className="settings-section" aria-label={t`Windows apps`}>
       <h3>
+        <FaWindows size={16} aria-hidden="true" />
         <Trans>Windows apps</Trans>
       </h3>
       <label>
