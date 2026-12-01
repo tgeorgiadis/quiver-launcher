@@ -131,6 +131,17 @@ fn named_inputs(text: &str) -> Vec<String> {
     out
 }
 
+/// The inputs the file says a player may leave out (`"optional": true`), as a port's DLC is.
+fn optional_inputs(m: &Manifest) -> Vec<String> {
+    m.inputs
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|i| i.get("optional").and_then(Value::as_bool) == Some(true))
+        .filter_map(|i| i.get("id").and_then(Value::as_str).map(str::to_string))
+        .collect()
+}
+
 /// Every input the step is given.
 fn inputs_used(step: &Step) -> Vec<String> {
     let mut all: Vec<String> = step.args.iter().chain(step.env.values()).flat_map(|t| named_inputs(t)).collect();
@@ -229,13 +240,16 @@ pub fn ran(data_dir: &Path, m: &Manifest, app_dir: &Path) -> bool {
 }
 
 /// The step, when Play should run it before the game starts: it hasn't run for this release, or ran from other copies
-/// than the player's now, or a file it leaves is gone. Not when it builds from the player's copy and they gave none
-/// (Play without it): it couldn't do its work. One set up another way (its files are all there, and Quiver never ran
-/// it) is left as it is.
+/// than the player's now, or a file it leaves is gone. Not when it builds from copies of the player's and one it needs
+/// (any it uses the file doesn't call optional: a disc, not a DLC) isn't given: it couldn't do its work, and would
+/// only stop with its usage (Lost Odyssey Recompiled's `--disc1` left out). Play then starts the port as it is, whose
+/// own window takes the player through it. One set up another way (its files are all there, and Quiver never ran it)
+/// is left as it is.
 pub fn needed(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Option<Step> {
     let step = step(m)?;
     let used = inputs_used(&step);
-    if used.iter().any(|id| id == "game") && !inputs.contains_key("game") && !step.keeps_copy {
+    let optional = optional_inputs(m);
+    if used.iter().any(|id| !inputs.contains_key(id) && !optional.contains(id)) && !step.keeps_copy {
         return None;
     }
     let before = all_ran(data_dir).remove(&key(app_dir));
@@ -518,6 +532,36 @@ mod tests {
         std::fs::write(app.join("game.exe"), "v2 is bigger").unwrap();
         // Built again from what it kept, without the copy.
         assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_some());
+    }
+
+    #[test]
+    fn never_runs_without_a_disc_it_needs_but_runs_without_an_optional_dlc() {
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path();
+        std::fs::write(app.join("LostOdysseyRecomp.exe"), "v1").unwrap();
+        // Lost Odyssey Recompiled's setup file, as its release ships it.
+        let m = manifest(
+            r#"{"format":1,
+            "inputs":[{"id":"disc1","role":"disc"},{"id":"disc2","role":"disc"},{"id":"disc3","role":"disc"},{"id":"disc4","role":"disc"},
+                      {"id":"dlc1","role":"dlc","optional":true},{"id":"dlc2","role":"dlc","optional":true},{"id":"dlc3","role":"dlc","optional":true}],
+            "prepare":{"program":["LostOdysseyRecomp.exe"],
+              "args":["--prepare-content","--disc1={input:disc1}","--disc2={input:disc2}","--disc3={input:disc3}","--disc4={input:disc4}",
+                      "--dlc1={input:dlc1}","--dlc2={input:dlc2}","--dlc3={input:dlc3}","--destination={install}/game"],
+              "done":["{install}/game/disc1/default.xex"]}}"#,
+        );
+        // No discs given (the catalog has none for it): not run, so its usage never shows. Play starts it as it is.
+        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
+        let discs = inputs(&[("disc1", "/d/1.iso"), ("disc2", "/d/2.iso"), ("disc3", "/d/3.iso"), ("disc4", "/d/4.iso")]);
+        // Every disc, no DLC: it runs, the DLC's arguments left out.
+        let step = needed(data.path(), &m, app, &discs).expect("runs with the discs");
+        let (args, _) = words(&step, app, &discs, false);
+        assert_eq!(&args[..5], ["--prepare-content", "--disc1=/d/1.iso", "--disc2=/d/2.iso", "--disc3=/d/3.iso", "--disc4=/d/4.iso"]);
+        assert!(!args.iter().any(|a| a.starts_with("--dlc")));
+        assert!(args.last().unwrap().starts_with("--destination="));
+        // A disc short: not run.
+        let three = inputs(&[("disc1", "/d/1.iso"), ("disc2", "/d/2.iso"), ("disc3", "/d/3.iso")]);
+        assert!(needed(data.path(), &m, app, &three).is_none());
     }
 
     #[cfg(unix)]

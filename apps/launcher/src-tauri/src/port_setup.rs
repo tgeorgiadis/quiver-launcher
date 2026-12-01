@@ -34,6 +34,9 @@ pub struct Manifest {
     /// The port's own setup step, run before the first start (from the player's copy, mostly): port_prepare.rs.
     #[serde(default)]
     pub prepare: serde_json::Value,
+    /// What the player gives the port (`{input:<id>}`): its discs, packages and the like, each `optional` or not.
+    #[serde(default)]
+    pub inputs: serde_json::Value,
 }
 
 /// Whether the port is ready to start as a launcher starts it: it has no setup step of its own, or the files its
