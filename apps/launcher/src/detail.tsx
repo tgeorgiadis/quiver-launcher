@@ -1205,7 +1205,7 @@ function Features({ entry }: { entry: Entry }) {
 /** Why Add to Steam is greyed out where Steam is running Quiver (lib.rs); on Linux it can add games even then. */
 export const steamRunsUsNote = () => t`Steam is running Quiver, so it can't add games now. Close Steam and start Quiver on its own, then add it from there.`;
 
-/** A desktop shortcut and a Steam shortcut, both starting the game directly. */
+/** A desktop shortcut through Quiver, and a Steam shortcut that launches through Quiver or bypasses it. */
 export function Shortcuts({ entry }: { entry: Entry }) {
   const { installs, config, settings } = useLauncher();
   const install = installs[entry.id];
@@ -1222,9 +1222,15 @@ export function Shortcuts({ entry }: { entry: Entry }) {
       <button className="panel-action" onClick={() => run(native.createShortcut(request))}>
         <Monitor size={16} aria-hidden="true" /> <Trans>Desktop shortcut</Trans>
       </button>
-      <button className="panel-action" disabled={config.steamRunsUs && config.os !== "linux"} onClick={() => run(native.addToSteam(request))}>
-        <FaSteam size={15} aria-hidden="true" /> <Trans>Add to Steam</Trans>
-      </button>
+      <div className="steam-choices">
+        <p className="muted"><Trans>Add to Steam</Trans></p>
+        <button className="panel-action" disabled={config.steamRunsUs && config.os !== "linux"} onClick={() => run(native.addToSteam(request))}>
+          <FaSteam size={15} aria-hidden="true" /> <Trans>Launch through Quiver</Trans>
+        </button>
+        <button className="panel-action" disabled={config.steamRunsUs && config.os !== "linux"} onClick={() => run(native.addToSteam(request, true))}>
+          <FaSteam size={15} aria-hidden="true" /> <Trans>Bypass Quiver (no cloud saves)</Trans>
+        </button>
+      </div>
       {config.steamRunsUs && config.os !== "linux" && <p className="muted">{steamRunsUsNote()}</p>}
       {message && (
         <p className={message.error ? "job-error" : "muted"} role="status">

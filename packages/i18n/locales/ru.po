@@ -1877,6 +1877,11 @@ msgstr "автор: {author}"
 msgid "By name"
 msgstr "По названию"
 
+#: ../../apps/launcher/src/card-menu.tsx
+#: ../../apps/launcher/src/detail.tsx
+msgid "Bypass Quiver (no cloud saves)"
+msgstr "Обойти Quiver (без облачных сохранений)"
+
 #. Settings section: the download cache
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Cache"
@@ -4267,6 +4272,11 @@ msgstr "Флаги запуска"
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Launch options"
 msgstr "Параметры запуска"
+
+#: ../../apps/launcher/src/card-menu.tsx
+#: ../../apps/launcher/src/detail.tsx
+msgid "Launch through Quiver"
+msgstr "Запустить через Quiver"
 
 #: ../../apps/launcher/src/update.tsx
 msgid "Launcher update"

@@ -1877,6 +1877,11 @@ msgstr "제작: {author}"
 msgid "By name"
 msgstr "이름순"
 
+#: ../../apps/launcher/src/card-menu.tsx
+#: ../../apps/launcher/src/detail.tsx
+msgid "Bypass Quiver (no cloud saves)"
+msgstr "Quiver 우회 (클라우드 세이브 없음)"
+
 #. Settings section: the download cache
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Cache"
@@ -4267,6 +4272,11 @@ msgstr "실행 인수"
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Launch options"
 msgstr "실행 옵션"
+
+#: ../../apps/launcher/src/card-menu.tsx
+#: ../../apps/launcher/src/detail.tsx
+msgid "Launch through Quiver"
+msgstr "Quiver를 통해 실행"
 
 #: ../../apps/launcher/src/update.tsx
 msgid "Launcher update"
