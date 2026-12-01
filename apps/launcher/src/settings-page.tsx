@@ -42,6 +42,7 @@ import { INTERFACE_SIZES } from "./zoom";
 import { GameCopySettings } from "./own-copy-settings";
 import { foldersOn, shortcutsOn, useConsolePicks } from "./detail";
 import { filterSettings, highlightMatches } from "./settings-search";
+import { TopBarSettings } from "./top-bar-buttons";
 
 type Section = "general" | "library" | "apps" | "copies" | "cloud" | "cache" | "controllers" | "updates" | "advanced";
 // Names put in the language when shown, not here, where the module loads before any is picked.
@@ -88,8 +89,8 @@ export function SettingsPage({
   /** An app's page, from the download cache's selected titles. */
   onOpen: (entry: Entry) => void;
   start?: Section;
-  /** A part of the section to show: "v3", bringing over a Quiver Launcher 3 library (the library's banner). */
-  anchor?: "v3";
+  /** A part of the section to show: "v3", bringing over a Quiver Launcher 3 library (the library's banner); "top-bar", General's Top Bar (the top bar's menu). */
+  anchor?: "v3" | "top-bar";
 }) {
   const sideBySide = useSideBySide();
   const { config } = useLauncher();
@@ -253,7 +254,7 @@ export function SettingsPage({
           section && (
             <div className="settings-pane" role="region" aria-label={name}>
               {sideBySide && <h2>{name}</h2>}
-              <SectionBody section={section} v3={anchor === "v3"} onRunSetup={onRunSetup} onOpen={onOpen} />
+              <SectionBody section={section} v3={anchor === "v3"} topBar={anchor === "top-bar"} onRunSetup={onRunSetup} onOpen={onOpen} />
             </div>
           )
         )}
@@ -263,10 +264,10 @@ export function SettingsPage({
 }
 
 /** What a section has. */
-function SectionBody({ section, v3, onRunSetup, onOpen }: { section: Section; v3?: boolean; onRunSetup: () => void; onOpen: (entry: Entry) => void }) {
+function SectionBody({ section, v3, topBar, onRunSetup, onOpen }: { section: Section; v3?: boolean; topBar?: boolean; onRunSetup: () => void; onOpen: (entry: Entry) => void }) {
   switch (section) {
     case "general":
-      return <GeneralSettings onRunSetup={onRunSetup} />;
+      return <GeneralSettings onRunSetup={onRunSetup} topBar={topBar} />;
     case "library":
       return <LibrarySettings v3={v3} />;
     case "apps":
@@ -369,7 +370,7 @@ export function useDiscordPresence() {
 const onComputer = (os: string) => os === "windows" || os === "linux" || os === "macos";
 
 /** The window, the interface size and theme, the language, usage data, and the first start's setup again. */
-function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
+function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBar?: boolean }) {
   const { settings, setSettings, config } = useLauncher();
   return (
     <>
@@ -453,6 +454,7 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
         </label>
       )}
       <TelemetrySetting />
+      <TopBarSettings shown={topBar} />
       {shortcutsOn(config.os) && <AddQuiverToSteam />}
       <div className="settings-section">
         <Button onClick={onRunSetup}>

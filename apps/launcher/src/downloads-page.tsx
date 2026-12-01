@@ -39,7 +39,8 @@ function useDownloads() {
 }
 
 /** The top bar's Downloads button: a ring while something downloads, and a count of what's waiting. */
-export function DownloadsButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+/** `name`: shown beside the icon (Settings → Top Bar's Show button names). */
+export function DownloadsButton({ open, onOpen, name }: { open: boolean; onOpen: () => void; name?: string }) {
   const { downloads, waiting } = useDownloads();
   const busy = downloads.active.length > 0;
   const active = downloads.active.length;
@@ -57,7 +58,7 @@ export function DownloadsButton({ open, onOpen }: { open: boolean; onOpen: () =>
   const around = 94.25;
   return (
     <button
-      className={`icon downloads-button${open ? " active" : ""}`}
+      className={`icon page-button downloads-button${open ? " active" : ""}${name ? " named" : ""}`}
       aria-label={said.length ? t`Downloads: ${list}` : t`Downloads`}
       title={t`Downloads`}
       aria-current={open ? "page" : undefined}
@@ -78,6 +79,7 @@ export function DownloadsButton({ open, onOpen }: { open: boolean; onOpen: () =>
         </svg>
       )}
       <Download size={18} />
+      {name && <span className="topbar-name">{name}</span>}
       {waiting > 0 && (
         <span className="downloads-count" aria-hidden="true">
           {waiting > 99 ? "99+" : waiting}

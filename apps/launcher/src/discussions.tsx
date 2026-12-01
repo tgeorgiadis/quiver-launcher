@@ -1449,13 +1449,14 @@ function Followed() {
 }
 
 /** The top bar's button to the Community page, with how many followed discussions have new comments. */
-export function CommunityButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+/** `name`: shown beside the icon (Settings → Top Bar's Show button names). */
+export function CommunityButton({ open, onOpen, name }: { open: boolean; onOpen: () => void; name?: string }) {
   const { user } = useAccount();
   const live = useLive();
   const { community } = useDiscussionsAhead();
   return (
     <button
-      className={`icon community-button${open ? " active" : ""}`}
+      className={`icon page-button community-button${open ? " active" : ""}${name ? " named" : ""}`}
       aria-label={t`Community`}
       title={t`Community`}
       aria-current={open ? "page" : undefined}
@@ -1464,6 +1465,7 @@ export function CommunityButton({ open, onOpen }: { open: boolean; onOpen: () =>
       onFocus={community}
     >
       <MessagesSquare size={19} />
+      {name && <span className="topbar-name">{name}</span>}
       {live && user && (
         <ErrorBoundary fallback={() => null}>
           <NewComments />

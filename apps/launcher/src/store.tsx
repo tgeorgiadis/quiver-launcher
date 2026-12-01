@@ -1551,6 +1551,16 @@ export type Settings = {
   closeToTray?: boolean;
   /** Discord doesn't show what the player is playing, or that they're in Quiver (discord.rs). */
   discordPresenceOff?: boolean;
+  /** The top bar's buttons in the player's order (top-bar-buttons.tsx); unset, the usual one. */
+  topBarOrder?: string[];
+  /** The top bar's buttons the player hid; Settings always shows. */
+  topBarHidden?: string[];
+  /** The top bar's home button (Quiver Launcher's logo, to the library): just its icon, or none; unset, the logo and name. */
+  topBarHome?: "icon" | "none";
+  /** The top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons. */
+  topBarNames?: boolean;
+  /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons. */
+  topBarPageNames?: boolean;
   scale?: number;
   /** How many times as far a mouse wheel's turn scrolls, as in Quiver Launcher 3 (spatial.ts); unset, the system's. */
   scrollSpeed?: number;
