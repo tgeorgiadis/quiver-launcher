@@ -485,8 +485,9 @@ main.app-main { padding: 0 0 40px; }
 .project-details-toggle svg { transition: transform 0.16s; }
 .project-details[data-open] .project-details-toggle svg { transform: rotate(180deg); }
 .project-details:not([data-open]) { padding-block: 16px; }
-.project-details dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 28px; }
-.project-details dl > div { min-width: 0; }
+/* Each fact as wide as it is, side by side, so all five (AI use too) sit on one row where the page has the room. */
+.project-details dl { display: flex; flex-wrap: wrap; gap: 0 26px; }
+.project-details dl > div { min-width: 0; max-width: 100%; }
 .app-main-actions .score-link .score, .app-main-actions .score-link-text { font-size: 14px; }
 .app-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .app-actions button, .app-actions .row > button { min-height: 46px; padding: 0 22px; border-radius: 8px; font-size: 16px; gap: 9px; }
@@ -1221,12 +1222,13 @@ button.download { width: 100%; text-align: left; }
 .content-panel { padding: 22px 24px; }
 .content-panel dl { font-size: 12px; margin: 6px 0 0; }
 .content-panel dt { color: var(--muted); margin-top: 17px; margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-/* A port's features (detail.tsx), under its other facts as on the website: named as they are, each in a row of its own. */
+/* A port's features (detail.tsx), under its other facts as on the website: one row of small chips, as tall as a fact. */
 .project-details .features > h3 { margin: 17px 0 0; color: var(--muted); font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; }
-.feature-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.feature-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.feature-list li { padding: 3px 9px; border-radius: 4px; background: var(--field); font-size: 12px; line-height: 18px; }
+.feature-empty { margin: 6px 0 0; font-size: 13px; }
+/* The slim rail: each in a row of its own. */
 .app-rail .feature-list { flex-direction: column; }
-.feature-list li { padding: 8px 10px; border-radius: 4px; background: var(--field); font-size: 13px; }
-.feature-empty { margin: 8px 0 0; font-size: 13px; }
 .content-panel dd { margin: 0; overflow-wrap: anywhere; }
 .content-panel .release-age.stale { color: var(--caution); }
 /* Under Project details: something wrong or missing on the page (correction.tsx). */
@@ -1251,7 +1253,9 @@ button.download { width: 100%; text-align: left; }
 .correction-form textarea { resize: vertical; }
 .correction-form .character-count { margin: -6px 0 0; }
 .correction-hint, .correction-note { margin: -4px 0 0; }
-.ai-evidence-toggle { display: flex; width: fit-content; align-items: center; gap: 3px; margin-top: 6px; padding: 0; background: none; color: var(--muted); font-size: 13px; }
+/* The finding and Evidence on one line, as tall as the facts beside it. */
+.ai-use { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.ai-evidence-toggle { display: flex; width: fit-content; align-items: center; gap: 3px; padding: 0; background: none; color: var(--muted); font-size: 12px; }
 .ai-evidence-toggle:hover { color: var(--strong); }
 .ai-evidence-toggle svg { transition: transform 0.16s; }
 .ai-evidence-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
