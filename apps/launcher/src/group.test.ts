@@ -10,15 +10,15 @@ const cards = (apps: Entry[], facts: Record<string, Partial<PortFacts>> = {}) =>
 describe("a game's ports as one card", () => {
   it("puts a game's ports on one card where its first one was, and an app of no game on its own", () => {
     const apps = [app("BK Recomp", ["Banjo"]), app("Mine"), app("Ship of Harkinian", ["Zelda"]), app("Banjo PC", ["Banjo"])];
-    expect(cards(apps)).toEqual(["Banjo: BK Recomp, Banjo PC", "Mine", "Zelda: Ship of Harkinian"]);
+    expect(cards(apps)).toEqual(["Banjo: BK Recomp, Banjo PC", "Mine", "Ship of Harkinian"]);
   });
 
-  it("makes a card of a game with only one port too", () => {
-    expect(stacks([app("Ship of Harkinian", ["Zelda"])], () => ({ installed: false })).every(isStack)).toBe(true);
+  it("leaves a game with only one port as that app's own card", () => {
+    expect(stacks([app("Ship of Harkinian", ["Zelda"])], () => ({ installed: false })).some(isStack)).toBe(false);
   });
 
   it("puts an app of several games under its first, once", () => {
-    expect(cards([app("Collection", ["Sonic 1", "Sonic 2"]), app("Sonic 2 PC", ["Sonic 2"])])).toEqual(["Sonic 1: Collection", "Sonic 2: Sonic 2 PC"]);
+    expect(cards([app("Collection", ["Sonic 1", "Sonic 2"]), app("Sonic 2 PC", ["Sonic 2"])])).toEqual(["Collection", "Sonic 2 PC"]);
   });
 
   it("puts the port played last first, then those installed, then the best recommended", () => {

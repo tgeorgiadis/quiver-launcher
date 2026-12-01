@@ -60,8 +60,8 @@ export const isStack = (card: Entry | Stack): card is Stack => "ports" in card;
 export type PortFacts = { lastPlayed?: number; installedAt?: number; installed: boolean };
 
 /**
- * The apps as the grid's cards: a game's ports as one card, where the first of them is, and apps of no game as they
- * are. Each app goes under its first game, so none shows twice. In a game, the port played last comes first, or one
+ * The apps as the grid's cards: a game's ports as one card, where the first of them is, and apps of no game, or the
+ * only port of their game, as they are. Each app goes under its first game, so none shows twice. In a game, the port played last comes first, or one
  * installed since, not played yet, as the one the player just chose; then those installed, then the best recommended;
  * else in the order given.
  */
@@ -84,5 +84,6 @@ export function stacks(entries: Entry[], facts: (entry: Entry) => PortFacts): (E
       const [fa, fb] = [facts(a), facts(b)];
       return latest(fb) - latest(fa) || Number(fb.installed) - Number(fa.installed) || b.recommended - a.recommended;
     });
-  return cards;
+  // A game with one port here keeps that app's own card, as with the option off.
+  return cards.map((c) => (isStack(c) && c.ports.length === 1 ? c.ports[0] : c));
 }
