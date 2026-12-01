@@ -1,6 +1,6 @@
 # Quiver Launcher
 
-[![Download](https://img.shields.io/github/v/release/tgeorgiadis/quiver-launcher?include_prereleases&label=Download)](https://github.com/tgeorgiadis/quiver-launcher/releases)
+[![Download](https://img.shields.io/github/v/release/tgeorgiadis/quiver-launcher?label=Download)](https://github.com/tgeorgiadis/quiver-launcher/releases)
 [![Windows](https://img.shields.io/badge/Windows-0078D4)](https://github.com/tgeorgiadis/quiver-launcher/releases)
 [![macOS](https://img.shields.io/badge/macOS-555555)](https://github.com/tgeorgiadis/quiver-launcher/releases)
 [![Linux](https://img.shields.io/badge/Linux-333333)](https://github.com/tgeorgiadis/quiver-launcher/releases)
@@ -14,29 +14,44 @@
 such as modern ports (source ports and recompilations) and fan projects. Browse the [Quiver catalog](https://quiverlauncher.com), press
 **Get**, and Quiver downloads it, checks it and installs it. Then it keeps it up to date.
 
-<img width="2559" height="1366" alt="quiver-launcher-screenshot" src="https://github.com/user-attachments/assets/4cae3f54-0e41-43a3-9925-1adbbf81071e" />
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher-library.webp" alt="Quiver Launcher's library of installed games, sorted into playlists" /><br /><b>Your library.</b> Everything you've installed, in a grid or a list, sorted into playlists.</td>
+    <td width="50%"><img src="docs/screenshots/launcher-browse.webp" alt="Browsing the Quiver catalog of ports in Quiver Launcher" /><br /><b>Thousands of ports.</b> Browse the catalog and see what other players say about how each one runs.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher-app.webp" alt="Dusklight's page in Quiver Launcher, with its README and releases" /><br /><b>One click to install.</b> Each app comes straight from its developers' own releases.</td>
+    <td width="50%"><img src="docs/screenshots/launcher-tv.webp" alt="Quiver Launcher in TV mode, made for a controller" /><br /><b>TV mode.</b> A full-screen launcher for playing with a controller from the couch.</td>
+  </tr>
+</table>
 
 ## What it does
 
-- **A catalog to browse.** Search the [quiverlauncher.com](https://quiverlauncher.com) catalog by console, platform
-  and type, and see what other players said about how each app runs.
-- **Checked downloads, and a 48-hour wait.** Quiver records the checksum of each catalog app's release files when
-  they come out. Every download is compared with it, and a file that changed since is refused. Updates are offered
-  once a release has been out for 48 hours, which leaves time to withdraw a harmful one; you can update an app early
-  yourself, or choose to get every update right away. This checks that you get the file the developer published; it
-  can't promise that the file itself is safe.
-- **Your library, your way.** Sort and filter by console, make playlists, and share them or follow other people's.
-  Add any GitHub, GitLab, Gitea/Forgejo, Bitbucket or release-feed repository, a program already on your computer, or a
-  folder you fill yourself.
+- **Thousands of ports in one catalog.** Browse the [quiverlauncher.com](https://quiverlauncher.com) catalog of
+  recomps, source ports, recreations and fan projects. Search and filter by console, platform and type, and see what
+  other players said about how each one runs.
+- **One click to install.** Press **Get**, and Quiver downloads the app from its developers' own releases, checks it,
+  installs it and adds it to your library. It keeps it up to date after that.
+- **Easy setup.** For apps that support it, you only provide your own copy of the game (a ROM or disc image), and
+  Quiver finds it in the folders you set up and puts it where the app needs it. Quiver never hosts game files.
+- **Updates your way.** Every catalog download is checked against the checksum recorded when the release came out,
+  and a file that changed since is refused. Updates arrive once a release has been out for 48 hours, which leaves time
+  to withdraw a harmful one, or right away if you prefer, and you can switch to any version whenever you like. This
+  checks that you get the file the developer published; it can't promise that the file itself is safe.
+- **Cloud saves.** Your saves are backed up each time you play. Sign in and they follow you to your other computers,
+  or keep them in a folder that Dropbox, OneDrive or Syncthing syncs. See [cloud saves](docs/cloud-saves.md) and
+  [sync folder](docs/sync-folder.md).
+- **Your library, your way.** A list view or a grid with box art, covers or icons. Sort and filter by console, and
+  make playlists, share them, and follow other people's.
 - **Made for the couch.** TV mode turns Quiver into a full-screen launcher for a controller. It comes on by itself in
   the Steam Deck's Game Mode.
 - **Mods.** Browse, install and update mods from Thunderstore and GameBanana for the apps that support them.
 - **Play it your way.** Add any app to Steam or the desktop, and run Windows builds on Linux with Wine or Proton.
-- **Sign in to sync** (optional). Sign in with GitHub or Discord to keep your library and playlists the same on every
-  device.
-- **Release hosts, your way.** GitHub and GitLab work as before, and so do Gitea/Forgejo (including Codeberg), Bitbucket,
-  self-hosted GitLab, GitHub Enterprise and any host with a JSON release feed. See
-  [docs/providers.md](docs/providers.md) for tokens, checksums and self-hosting notes.
+- **Any app, from almost anywhere.** Add any repository from GitHub, GitLab, Gitea/Forgejo (including Codeberg),
+  Bitbucket, self-hosted GitLab, GitHub Enterprise or a JSON release feed, a program already on your computer, or a
+  folder you fill yourself. See [docs/providers.md](docs/providers.md) for tokens, checksums and self-hosting notes.
+- **Sign in to sync** (optional). Sign in with GitHub or Discord to keep your library, playlists and saves the same on
+  every device.
 - **In your language.** English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Русский, Italiano,
   한국어, 简体中文 and 繁體中文.
 
