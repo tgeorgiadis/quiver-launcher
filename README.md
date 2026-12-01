@@ -16,7 +16,11 @@ such as modern ports (source ports and recompilations) and fan projects. Browse 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/launcher-library.webp" alt="Quiver Launcher's library of installed games, sorted into playlists" /><br /><b>Your library.</b> Everything you've installed, in a grid or a list, sorted into playlists.</td>
+    <td width="50%"><img src="docs/screenshots/launcher-library.webp" alt="Quiver Launcher's library of installed games, with playlists in a side panel" /><br /><b>Your library.</b> Everything you've installed, with your playlists in a side panel.</td>
+    <td width="50%"><img src="docs/screenshots/launcher-library-top.webp" alt="Quiver Launcher's library grid, with playlists along the top" /><br /><b>Playlists along the top.</b> The same grid, with your playlists in a row above it.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher-list.webp" alt="Quiver Launcher's library as a list, with Ship of Harkinian open" /><br /><b>List view.</b> Your library as a list, with the app you pick open beside it.</td>
     <td width="50%"><img src="docs/screenshots/launcher-browse.webp" alt="Browsing the Quiver catalog of ports in Quiver Launcher" /><br /><b>Thousands of ports.</b> Browse the catalog and see what other players say about how each one runs.</td>
   </tr>
   <tr>
@@ -41,8 +45,8 @@ such as modern ports (source ports and recompilations) and fan projects. Browse 
 - **Cloud saves.** Your saves are backed up each time you play. Sign in and they follow you to your other computers,
   or keep them in a folder that Dropbox, OneDrive or Syncthing syncs. See [cloud saves](docs/cloud-saves.md) and
   [sync folder](docs/sync-folder.md).
-- **Your library, your way.** A list view or a grid with box art, covers or icons. Sort and filter by console, and
-  make playlists, share them, and follow other people's.
+- **Your library, your way.** A list view, or a grid with box art, covers or icons and your playlists along the top or
+  in a side panel. Sort and filter by console, and make playlists, share them, and follow other people's.
 - **Made for the couch.** TV mode turns Quiver into a full-screen launcher for a controller. It comes on by itself in
   the Steam Deck's Game Mode.
 - **Mods.** Browse, install and update mods from Thunderstore and GameBanana for the apps that support them.
