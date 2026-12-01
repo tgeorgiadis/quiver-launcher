@@ -314,6 +314,8 @@ export type SavesCloud = {
   /** The player switched cloud saves off for this app. */
   off: boolean;
   os: "windows" | "linux" | "macos";
+  /** The player said this app's saves load on any system. */
+  anywhere?: boolean;
 };
 /** An app's saves beside its backups in the sync folder (sync-folder.ts). */
 export type SavesFolder = {
@@ -326,6 +328,8 @@ export type SavesFolder = {
   there: boolean;
   /** The folder's backups of the app, newest first. The first arrived whole. */
   copies: SaveBackup[];
+  /** The player said this app's saves load on any system. */
+  anywhere?: boolean;
 };
 /** What the sync folder holds for one app. `label`: what its folder there is called. */
 export type SyncFolderApp = { id: string; label: string; copies: number; size: number; newest: SaveBackup };
@@ -338,6 +342,8 @@ export type SavesInfo = {
   backups: SaveBackup[];
   /** The player switched cloud saves off for this app. */
   cloudOff?: boolean;
+  /** The player said this app's saves load on any system, where the catalog doesn't say so. */
+  anywhere?: boolean;
   /** Signs that the places hold more than saves, for the tab to ask about (saves.rs `looks`). */
   look?: SavesLook | null;
 };
@@ -456,6 +462,8 @@ export const native = {
   /** Remembers that saves with this checksum match the account's newest copy. */
   savesSynced: (of: SavesOf, hash: string | null) => invoke<void>("saves_synced", { of, hash }),
   savesCloudOff: (of: SavesOf, off: boolean) => invoke<void>("saves_cloud_off", { of, off }),
+  /** Says whether one app's saves load on any system, for when the catalog doesn't say. */
+  savesAnywhere: (of: SavesOf, anywhere: boolean) => invoke<void>("saves_anywhere", { of, anywhere }),
   /** Sends one backup to the link the site signed for it. */
   savesUpload: (id: string, name: string, url: string, headers: Record<string, string>) => invoke<void>("saves_upload", { id, name, url, headers }),
   /** Downloads a copy from the account and takes it in among the app's backups, where `savesRestore` can put it back. */

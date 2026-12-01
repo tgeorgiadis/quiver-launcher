@@ -43,8 +43,11 @@ the app has an update it offers it first ("Update to v1.1.0"), which starts noth
 are; after the update, Play puts the copy in place as usual. Only at play: a restore from the Saves tab is the
 player's own choice and isn't asked about. Versions compare as numbers; one that isn't a number never asks.
 
-A copy made on another system (Windows, Linux, macOS) is only put in place by itself when the catalog says the
-app's saves load on any system. The player can still restore any copy from the Saves tab.
+A copy made on another system (Windows, Linux, macOS) is only put in place by itself when the app's saves load on any
+system: the catalog says so, or the player switched on "These saves work on my other systems too" in the app's Saves
+tab. That switch is kept with the app's backups on the computer (`anywhere` in its `state.json`), so each computer
+says it for itself, and it counts even where the catalog says the saves don't load elsewhere. The player can still
+restore any copy from the Saves tab.
 
 The check never holds an app back for long: when the account can't be reached within a few seconds, the app starts
 with the saves on the computer.

@@ -943,6 +943,10 @@ pub struct State {
     /// The player switched cloud saves off for this app.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cloud_off: bool,
+    /// The player said this app's saves load on any system, where the catalog doesn't say so: a copy made on another
+    /// system is then put in place before play like one from this system (cloud-saves.ts, `inLine`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub anywhere: bool,
     /// The same as `synced`, for the player's sync folder (sync_folder.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder_synced: Option<FolderSynced>,
@@ -1500,7 +1504,7 @@ mod tests {
     fn remembers_what_was_synced_and_whether_cloud_saves_are_off() {
         let (_dir, _, store) = world();
         assert_eq!(state(&store), State::default());
-        let kept = State { synced: Some("a".repeat(64)), cloud_off: true, ..Default::default() };
+        let kept = State { synced: Some("a".repeat(64)), cloud_off: true, anywhere: true, ..Default::default() };
         set_state(&store, &kept).unwrap();
         assert_eq!(state(&store), kept);
         // A state file from before cloud saves reads as never synced, and on.

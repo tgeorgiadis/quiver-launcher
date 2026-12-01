@@ -196,6 +196,13 @@ export function SavesTab({ entry }: { entry: Entry }) {
       await native.savesChoose(of);
       return null;
     });
+  /** The catalog already says this app's saves load on any system: nothing for the player to say. */
+  const catalogAnywhere = known.launcher?.saves?.crossPlatform === true;
+  const setAnywhere = (anywhere: boolean) =>
+    run(async () => {
+      await native.savesAnywhere(of, anywhere);
+      return null;
+    });
 
   const source =
     info.from === "you"
@@ -458,6 +465,17 @@ export function SavesTab({ entry }: { entry: Entry }) {
           <button className="panel-action" disabled={busy} onClick={unchoose}>
             <Undo2 size={16} aria-hidden="true" /> <Trans>Use Quiver&apos;s choice</Trans>
           </button>
+        )}
+        {!catalogAnywhere && (
+          <>
+            <label className="toggle">
+              <input type="checkbox" checked={Boolean(info.anywhere)} disabled={busy} onChange={(e) => setAnywhere(e.target.checked)} />
+              <Trans>These saves work on my other systems too</Trans>
+            </label>
+            <p className="muted save-source">
+              <Trans>Before you play, Quiver then also puts in place saves made on Windows, Linux or macOS, not only ones from this system. Switch it on only when the app reads the same save files on each.</Trans>
+            </p>
+          </>
         )}
       </div>
       <div className="panel-group">

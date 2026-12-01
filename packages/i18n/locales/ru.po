@@ -1804,6 +1804,10 @@ msgstr "Перед обновлением"
 msgid "Before uninstalling"
 msgstr "Перед удалением"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Before you play, Quiver then also puts in place saves made on Windows, Linux or macOS, not only ones from this system. Switch it on only when the app reads the same save files on each."
+msgstr ""
+
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "Best first, by player feedback"
@@ -7870,6 +7874,10 @@ msgstr "Эти сохранения слишком велики для обла�
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "These saves are too big for cloud saves."
 msgstr "Эти сохранения слишком велики для облака."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "These saves work on my other systems too"
+msgstr ""
 
 #: ../../apps/launcher/src/library-ticking.tsx
 msgid "They leave your library. Nothing is deleted."
