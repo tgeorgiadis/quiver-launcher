@@ -86,6 +86,14 @@
 /* The page you're on: its icon in the accent, underlined. */
 .topbar nav button.active svg { color: var(--accent); }
 .topbar nav button.active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 1px; height: 2px; border-radius: 4px; background: var(--accent); }
+/*
+ * The five page buttons (these tabs, and Community, Downloads and Settings) ease on and off: the grey, the icon's
+ * colour, and the line under it growing from its middle, or shrinking away as another is picked.
+ */
+.topbar nav button, .topbar button.icon.page-button { transition: background-color 0.18s ease, color 0.18s ease; }
+.topbar nav button svg, .topbar button.icon.page-button svg { transition: color 0.18s ease; }
+.topbar nav button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 1px; height: 2px; border-radius: 4px; background: var(--accent); transform: scaleX(0); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease; }
+.topbar nav button.active::after { transform: scaleX(1); opacity: 1; }
 .count { margin-left: 4px; color: var(--muted); font-size: 12px; }
 /* As wide as what's in it, not squeezed (a button's words on two lines), past a phone's: top-bar-fit.ts measures this. */
 @media (min-width: 521px) { .topbar { min-width: max-content; } }
@@ -1744,7 +1752,73 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .settings-pane :is(.settings-section, .controls, .prereleases-setting, .cache-titles-box, .old-library-choices) { border-top: 0; }
 .settings-pane .settings-section h3 { padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 19px; }
 .settings-pane .settings-section h3:has(> svg) { gap: 10px; }
-.settings-pane .settings-section h3 > svg { width: 20px; height: 20px; color: currentColor; }/* Moving the apps folder (settings-page.tsx): the panel asking, the move's bar, and old copies left behind. */
+.settings-pane .settings-section h3 > svg { width: 20px; height: 20px; color: currentColor; }
+/* Settings → Top Bar: a button for each of the top bar's, in its order; shown ones blue, hidden ones greyed. */
+.top-bar-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.top-bar-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border: 0; border-radius: 999px; background: none; color: var(--text-3); opacity: 0.55; font-weight: 500; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.top-bar-chip.on { background: color-mix(in srgb, var(--accent) 35%, transparent); color: #fff; opacity: 1; }
+/* Under the pointer: a hidden one a little brighter, faintly blue, its text lit; a shown one's blue brighter and more cyan. */
+.top-bar-chip { transition: opacity 0.06s, background-color 0.06s, color 0.06s; }
+.top-bar-chip:not(.on):hover { opacity: 0.8; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--strong); }
+.top-bar-chip.on:hover { background: color-mix(in srgb, #22d3ee 50%, transparent); }
+/* Dividers: a thin line between the top bar's buttons; in Settings, a chip with that line, and + to add one (red while a divider is dragged, to drop it there and take it away). */
+.topbar-divider { flex: none; align-self: center; width: 1px; height: 22px; background: var(--line-strong); }
+.top-bar-chip.divider-chip { padding-inline: 12px; }
+.divider-line { display: block; width: 2px; height: 18px; border-radius: 1px; background: currentColor; }
+/* Past Settings' own button look (.settings-pane button), whose padding left the + no room. */
+.top-bar-chips .top-bar-add { display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 0; border: 1px dashed var(--line-strong); background: var(--field); color: var(--text-2); cursor: pointer; transition: background-color 0.06s, color 0.06s, border-color 0.06s; }
+.top-bar-chips .top-bar-add:hover { background: var(--field-hover); color: var(--strong); }
+.top-bar-chips .top-bar-add.removes { border-color: #ef4444; color: #ef4444; background: color-mix(in srgb, #ef4444 12%, transparent); }
+.top-bar-chips .top-bar-add.removes.over { background: color-mix(in srgb, #ef4444 35%, transparent); color: #fff; }
+/* Show button names (Settings → Top Bar): a button's name beside its icon, the button a pill to fit it; none in a top bar squeezed to fit (top-bar-fit.ts). */
+.topbar button.icon.named { display: inline-flex; align-items: center; gap: 7px; width: auto; height: 34px; padding: 0 12px 0 8px; border-radius: 999px; }
+.topbar-name { font-size: 13px; font-weight: 500; white-space: nowrap; }
+.topbar button.downloads-button.named .downloads-ring { inset: 0 auto auto 0; width: 34px; height: 34px; }
+.topbar:is([data-compact="2"], [data-compact="3"]) .topbar-name { display: none; }
+.topbar:is([data-compact="2"], [data-compact="3"]) button.icon.named { padding: 8px; }
+.menu-check-space { flex: none; width: 16px; }
+/* A heading over a group of choices in a menu (the top bar's: Home button). */
+.top-bar-menu > .menu-heading { margin: 2px 10px 2px; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+/* Home button: Icon, the logo alone. */
+.topbar .brand.icon-only > span { display: none; }
+/* Less room before the tabs with the logo alone (14px, not the bar's 28px gap and the tabs' own margin), or none at all. */
+.topbar .brand.icon-only { margin-right: -14px; }
+.topbar:has(.brand.icon-only) nav, .topbar:not(:has(> .brand)) nav { margin-left: 0; }
+/*
+ * The buttons that open a page (Community, Downloads, Settings) look like the Library and Discover tabs: rounded
+ * squares (or pills, named), muted, lit with the field colour under the pointer and while their page is open, its icon
+ * then the accent with a line under it.
+ */
+/* As tall as a tab (7px above and below a 24px line), and as wide with a name (14px either side). */
+.topbar button.icon.page-button { position: relative; width: auto; height: 38px; min-width: 38px; padding: 0 9px; border-radius: 8px; color: var(--text-3); }
+.topbar button.icon.page-button.named { padding: 0 14px; }
+.topbar button.downloads-button.page-button.named .downloads-ring { inset: 2px auto auto 6px; }
+.topbar button.icon.page-button:is(:hover, .active) { color: var(--strong); background: var(--field); }
+.topbar button.icon.page-button.active svg:not(.downloads-ring) { color: var(--accent); }
+.topbar button.icon.page-button::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 1px; height: 2px; border-radius: 4px; background: var(--accent); transform: scaleX(0); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease; }
+.topbar button.icon.page-button.active::after { transform: scaleX(1); opacity: 1; }
+.tv-mode .topbar button.icon.page-button.active::after { display: none; }
+/* The top bar's right-click menu (top-bar-buttons.tsx): rounded, each item its button's icon and name, Top bar settings under a line. */
+.menu.floating.top-bar-menu { min-width: 200px; border-radius: 12px; animation: top-bar-menu-in 0.12s ease-out; }
+.top-bar-menu > button { display: flex; align-items: center; gap: 10px; border-radius: 8px; }
+.top-bar-menu > button > svg { flex: none; color: var(--text-3); }
+/* The open page's item, lit as its top bar button is: the field's grey, its icon the accent. */
+.top-bar-menu > button.active { background: var(--field); color: var(--strong); }
+.top-bar-menu > button.active > svg { color: var(--accent); }
+.top-bar-menu > hr { margin: 5px 6px; border: 0; border-top: 2px solid color-mix(in srgb, var(--strong) 35%, transparent); border-radius: 1px; }
+/* A divider's menu: small, red, its one item Remove. */
+.menu.floating.divider-menu { min-width: 0; border-color: color-mix(in srgb, #ef4444 45%, transparent); background: color-mix(in srgb, #ef4444 14%, var(--panel)); }
+.divider-menu > button, .divider-menu > button > svg { color: #f87171; }
+:where(:root:not([data-navigating])) .divider-menu > button:hover, .divider-menu > button:focus-visible { background: color-mix(in srgb, #ef4444 22%, transparent); }
+@keyframes top-bar-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+/* Pressed, from its old look to its new one (top-bar-buttons.tsx marks the one pressed). */
+.top-bar-chip.toggled.on { animation: top-bar-chip-on 0.2s ease-out; }
+.top-bar-chip.toggled:not(.on) { animation: top-bar-chip-off 0.2s ease-out; }
+@keyframes top-bar-chip-on { from { opacity: 0.55; background: transparent; color: var(--text-3); } }
+@keyframes top-bar-chip-off { from { opacity: 1; background: color-mix(in srgb, var(--accent) 35%, transparent); color: #fff; } }
+/* Picked up to move: by a drag, a finger's hold, or Options. */
+.top-bar-chip.held { outline: 2px dashed var(--accent); outline-offset: 2px; cursor: grabbing; }
+/* Moving the apps folder (settings-page.tsx): the panel asking, the move's bar, and old copies left behind. */
 /* The apps folders, one row each: path and what's in it on the left, its actions on the right. */
 .apps-folders { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-width: 760px; }
 .apps-folder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }

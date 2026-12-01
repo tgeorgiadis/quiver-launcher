@@ -42,6 +42,7 @@ import { INTERFACE_SIZES } from "./zoom";
 import { GameCopySettings } from "./own-copy-settings";
 import { foldersOn, shortcutsOn, useConsolePicks } from "./detail";
 import { filterSettings, highlightMatches } from "./settings-search";
+import { TopBarSettings } from "./top-bar-buttons";
 
 type Section = "general" | "library" | "apps" | "controllers" | "updates" | "advanced";
 // Names put in the language when shown, not here, where the module loads before any is picked.
@@ -84,10 +85,10 @@ export function SettingsPage({
   onRunSetup: () => void;
   /** An app's page, from the download cache's selected titles. */
   onOpen: (entry: Entry) => void;
-  /** "copies": Apps folder, at its Game copies. */
+  /** "copies", "cloud": Apps, at its Game copies or App cloud saves. */
   start?: Section | "copies" | "cloud";
-  /** A part of the section to show: "v3", bringing over a Quiver Launcher 3 library (the library's banner). */
-  anchor?: "v3";
+  /** A part of the section to show: "v3", bringing over a Quiver Launcher 3 library (the library's banner); "top-bar", General's Top Bar (the top bar's menu). */
+  anchor?: "v3" | "top-bar";
 }) {
   const sideBySide = useSideBySide();
   const { config } = useLauncher();
@@ -282,7 +283,7 @@ export function SettingsPage({
           section && (
             <div className="settings-pane" role="region" aria-label={name}>
               {/* No heading repeating the section's name, picked in the list beside it: its first heading is its own (General, or its first part's). */}
-              <SectionBody section={section} v3={anchor === "v3"} part={start === "copies" || start === "cloud" ? start : undefined} onRunSetup={onRunSetup} onOpen={onOpen} />
+              <SectionBody section={section} v3={anchor === "v3"} topBar={anchor === "top-bar"} part={start === "copies" || start === "cloud" ? start : undefined} onRunSetup={onRunSetup} onOpen={onOpen} />
             </div>
           )
         )}
@@ -419,11 +420,11 @@ function useFolding(page: { current: HTMLElement | null }) {
 }
 
 /** What a section has. */
-function SectionBody({ section, v3, part, onRunSetup, onOpen }: { section: Section; v3?: boolean; part?: "copies" | "cloud"; onRunSetup: () => void; onOpen: (entry: Entry) => void }) {
+function SectionBody({ section, v3, topBar, part, onRunSetup, onOpen }: { section: Section; v3?: boolean; topBar?: boolean; part?: "copies" | "cloud"; onRunSetup: () => void; onOpen: (entry: Entry) => void }) {
   switch (section) {
     case "general":
-      // Its own headings: Interface, then Behavior.
-      return <GeneralSettings onRunSetup={onRunSetup} />;
+      // Its own headings: Interface, Behavior, then Top Bar.
+      return <GeneralSettings onRunSetup={onRunSetup} topBar={topBar} />;
     case "library":
       return <LibrarySettings />;
     case "apps":
@@ -535,7 +536,7 @@ export function useDiscordPresence() {
 const onComputer = (os: string) => os === "windows" || os === "linux" || os === "macos";
 
 /** The window, the interface size and theme, the language, usage data, and the first start's setup again. */
-function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
+function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBar?: boolean }) {
   const { settings, setSettings, config } = useLauncher();
   return (
     <>
@@ -622,6 +623,7 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
       )}
       {shortcutsOn(config.os) && <AddQuiverToSteam />}
       </SubSection>
+      <TopBarSettings shown={topBar} />
       {config.os !== "android" && config.os !== "ios" && <MusicSetting />}
       <TelemetrySetting />
     </>

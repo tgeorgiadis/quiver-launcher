@@ -1129,6 +1129,11 @@ msgstr ""
 msgid "Abuse"
 msgstr "Abus"
 
+#. Top bar button, in Settings → Top Bar
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Account"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Account: {name}"
 msgstr "Compte : {name}"
@@ -1170,6 +1175,12 @@ msgstr "Ajouter une console"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Add a console…"
 msgstr "Ajouter une console…"
+
+#. Settings → Top Bar: the + button after the top bar's buttons
+#. Settings → Top Bar: the + button after the top bar's buttons
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Add a divider"
+msgstr ""
 
 #: ../../apps/launcher/src/own-copy-settings.tsx
 msgid "Add a folder for {console}"
@@ -1447,7 +1458,9 @@ msgstr "un moteur signale un de ses fichiers. Une détection isolée est souvent
 msgid "Announcement"
 msgstr "Annonce"
 
+#. Top bar button, in Settings → Top Bar
 #: ../../apps/launcher/src/announcements-ui.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Announcements"
 msgstr "Annonces"
 
@@ -1882,6 +1895,11 @@ msgstr "Build"
 msgid "Built with some AI assistance"
 msgstr "Développé avec un peu d'aide de l'IA"
 
+#. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Top Bar
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "buttons header toolbar hide show order"
+msgstr ""
+
 #: ../../apps/launcher/src/controls.tsx
 msgid "Buttons that close a game"
 msgstr "Boutons qui ferment un jeu"
@@ -1998,6 +2016,11 @@ msgstr "Changer"
 #: ../../apps/launcher/src/own.tsx
 msgid "Change game"
 msgstr "Changer de jeu"
+
+#. Top bar button that switches the library between grid and list, in Settings → Top Bar
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Change layout"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Change name or artwork"
@@ -2358,6 +2381,11 @@ msgstr "Supprimer les orphelins…"
 msgid "Clear search"
 msgstr "Effacer la recherche"
 
+#. Settings → Top Bar's instructions with a mouse; {options} is a key, such as O
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Click a button to show or hide it in the top bar. Drag a button to change its place, or press {options} on it, then the arrow keys and Enter. + adds a divider; drag a divider onto + to remove it."
+msgstr ""
+
 #. Window button: close Quiver's window
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/detail.tsx
@@ -2459,8 +2487,10 @@ msgstr "Commentaires"
 
 #. The Community page's tabs
 #. The page where players talk about anything that isn't one app
+#. Top bar button, in Settings → Top Bar
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/discussions.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Community"
 msgstr "Communauté"
 
@@ -2851,6 +2881,12 @@ msgstr "Masquer"
 msgid "Dismiss all"
 msgstr "Tout masquer"
 
+#. Settings → Top Bar: a thin line between the top bar's buttons
+#. Settings → Top Bar: a thin line between the top bar's buttons
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Divider"
+msgstr ""
+
 #: ../../apps/launcher/src/feedback.tsx
 #: ../ui/src/index.tsx
 msgid "Doesn't run"
@@ -2945,8 +2981,10 @@ msgstr "Téléchargement {percent} %"
 msgid "Downloading…"
 msgstr "Téléchargement…"
 
+#. Top bar button, in Settings → Top Bar
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/downloads-page.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Downloads"
 msgstr "Téléchargements"
 
@@ -3319,6 +3357,11 @@ msgstr "du catalogue"
 msgid "From the catalog"
 msgstr "Du catalogue"
 
+#. Home button setting: Quiver Launcher's logo and name
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Full"
+msgstr ""
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Full screen"
 msgstr "Plein écran"
@@ -3591,6 +3634,12 @@ msgstr "Masquer votre avis sur {name}"
 msgid "Hoarder"
 msgstr "Collectionneur"
 
+#. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
+#. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Home button"
+msgstr ""
+
 #: ../../apps/launcher/src/repository-tokens.tsx
 msgid "Host"
 msgstr ""
@@ -3646,8 +3695,10 @@ msgstr "Je comprends que cette version a été retirée, et j'accepte le risque"
 msgid "I've already set it up, don't ask again"
 msgstr ""
 
+#. Home button setting: just Quiver Launcher's logo
 #. Library card image
 #: ../../apps/launcher/src/custom-art.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Icon"
 msgstr "Icône"
@@ -4708,8 +4759,10 @@ msgstr "Surtout généré par IA"
 msgid "Mouse wheel speed"
 msgstr "Vitesse de la molette"
 
+#. Controller hint: what Options does on a button the player can move, picking it up
 #. Moves an app's folder
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/spatial.ts
 msgid "Move"
 msgstr "Déplacer"
 
@@ -5140,8 +5193,10 @@ msgstr "Personne n'a encore donné son avis. Soyez le premier."
 msgid "Nobody has shared how it runs yet"
 msgstr "Personne n'a encore partagé comment ça tourne"
 
+#. Home button setting: no home button
 #. No game's artwork and consoles
 #: ../../apps/launcher/src/own.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "None"
 msgstr "Aucun"
 
@@ -5655,6 +5710,12 @@ msgstr "Épinglée : cliquez pour désépingler"
 msgid "Piracy or malware"
 msgstr "Piratage ou logiciel malveillant"
 
+#. Controller hint: what Confirm does on a button picked up to move it, putting it down
+#. Controller hint: what Confirm does on a button picked up to move it, putting it down
+#: ../../apps/launcher/src/spatial.ts
+msgid "Place"
+msgstr ""
+
 #: ../../apps/launcher/src/file-picker.tsx
 msgid "Places"
 msgstr "Emplacements"
@@ -5830,6 +5891,11 @@ msgstr "Publication…"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Pre-release"
 msgstr "Version préliminaire"
+
+#. Settings → Top Bar's instructions with a controller; {confirm} and {options} are its buttons, such as A and Y
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Press {confirm} to show or hide a button in the top bar. To move one, press {options}, move it left or right, then press {confirm}. + adds a divider; move a divider onto + to remove it."
+msgstr ""
 
 #: ../../apps/launcher/src/controls.tsx
 msgid "Press a button…"
@@ -6296,6 +6362,7 @@ msgstr "Recharger"
 #. Button: no background music, or no background picture
 #. Button: no background music, or no background picture
 #. Button: takes the selected apps out of the library
+#. Menu item: takes a divider out of the top bar
 #. Removes a followed playlist from the library
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
@@ -6303,6 +6370,7 @@ msgstr "Recharger"
 #: ../../apps/launcher/src/own-copy-settings.tsx
 #: ../../apps/launcher/src/saves-tab.tsx
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Remove"
 msgstr "Retirer"
 
@@ -6370,6 +6438,11 @@ msgstr "Retirer de la bibliothèque…"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Remove tag {tag}"
 msgstr "Retirer le tag {tag}"
+
+#. Settings → Top Bar: the + button while a divider is dragged onto it
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Remove the divider"
+msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Remove this backup"
@@ -6920,9 +6993,11 @@ msgstr ""
 
 #. Tab of an app's page: the game's own settings, from its setup file
 #. Tab of an app's page: the game's own settings, from its setup file
+#. Top bar button, its name beside its icon with Settings → Top Bar's Show button names
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/port-settings.tsx
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -7049,6 +7124,12 @@ msgstr "Afficher en haut de la bibliothèque"
 msgid "Show both names"
 msgstr "Afficher les deux noms"
 
+#. Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons
+#. Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Show button names"
+msgstr ""
+
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Show Continue playing"
 msgstr "Afficher Continuer à jouer"
@@ -7112,6 +7193,12 @@ msgstr "Afficher sur les cartes"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Show on Discord what I'm playing, or that I'm in Quiver Launcher"
 msgstr "Afficher sur Discord ce à quoi je joue, ou que je suis dans Quiver Launcher"
+
+#. Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons
+#. Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Show page names"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Show password"
@@ -7567,6 +7654,11 @@ msgstr "Tag"
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "Tags"
 msgstr "Tags"
+
+#. Settings → Top Bar's instructions on a touch screen
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
+msgstr ""
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Tell others how it ran after following the setup."
@@ -8127,6 +8219,16 @@ msgstr "Outils"
 msgid "Top"
 msgstr "Haut"
 
+#. Settings section: which of the top bar's buttons show, and their order
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Top Bar"
+msgstr ""
+
+#. Menu item: opens Settings at the Top Bar section
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Top bar settings"
+msgstr ""
+
 #. Where the library grid's playlists go: tabs along the top
 #: ../../apps/launcher/src/view.ts
 msgid "Top of library"
@@ -8183,9 +8285,11 @@ msgid "Turn off cloud saves for {largestName}"
 msgstr "Désactiver les parties dans le cloud pour {largestName}"
 
 #. Setting: the launcher's larger, full-screen look for a controller
+#. Top bar button, in Settings → Top Bar
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/settings-page.tsx
 #: ../../apps/launcher/src/setup.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "TV mode"
 msgstr "Mode TV"
 
