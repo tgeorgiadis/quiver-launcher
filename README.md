@@ -37,6 +37,7 @@ such as modern ports (source ports and recompilations) and fan projects. Browse 
 - **Updates your way.** Choose one of two options. **Wait 48 hours** means Quiver won't update you to a release
   that's less than 48 hours old, so the Quiver team has time to pull a harmful release before it reaches you. **Get
   updates right away** skips the wait. Either way, you can choose a specific version to download at any time.
+  Quiver also makes sure every download matches the file fingerprint recorded when the release first came out.
 - **Cloud saves.** Your saves are backed up each time you play. Sign in and they follow you to your other computers,
   or keep them in a folder that Dropbox, OneDrive or Syncthing syncs. See [cloud saves](docs/cloud-saves.md) and
   [sync folder](docs/sync-folder.md).
