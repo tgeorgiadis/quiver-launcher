@@ -34,10 +34,9 @@ such as modern ports (source ports and recompilations) and fan projects. Browse 
   installs it and adds it to your library. It keeps it up to date after that.
 - **Easy setup.** For apps that support it, you only provide your own copy of the game (a ROM or disc image), and
   Quiver finds it in the folders you set up and puts it where the app needs it. Quiver never hosts game files.
-- **Updates your way.** Every catalog download is checked against the checksum recorded when the release came out,
-  and a file that changed since is refused. Updates arrive once a release has been out for 48 hours, which leaves time
-  to withdraw a harmful one, or right away if you prefer, and you can switch to any version whenever you like. This
-  checks that you get the file the developer published; it can't promise that the file itself is safe.
+- **Updates your way.** Choose one of two options. **Wait 48 hours** means Quiver won't update you to a release
+  that's less than 48 hours old, so the Quiver team has time to pull a harmful release before it reaches you. **Get
+  updates right away** skips the wait. Either way, you can choose a specific version to download at any time.
 - **Cloud saves.** Your saves are backed up each time you play. Sign in and they follow you to your other computers,
   or keep them in a folder that Dropbox, OneDrive or Syncthing syncs. See [cloud saves](docs/cloud-saves.md) and
   [sync folder](docs/sync-folder.md).
