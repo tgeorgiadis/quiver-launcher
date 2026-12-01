@@ -1,5 +1,5 @@
 {
-  "id": "2026-10-15-351",
+  "id": "2026-12-01-v4",
   "enabled": true,
-  "message": "Update 3.5.1: Fixed Android crash and issue with catalog images. More controller support with SDL3. Smarter automatic download picking, and Quiver can now install .tar.xz files."
+  "message": "Quiver Launcher 4 is out! It's rebuilt from the ground up, so this version can't update itself to it. Download it from quiverlauncher.com/download (or click the Quiver icon at the bottom left). When you first open Quiver Launcher 4, its setup brings your library over from this version."
 }
