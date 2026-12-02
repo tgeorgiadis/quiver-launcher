@@ -765,7 +765,7 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
 /**
  * The settings that are choices, how Quiver looks and behaves, which Reset everything puts back to their defaults. Not
  * the player's own things (hidden apps, their folders, the download cache, the sync folder, tokens and sign-ins), nor
- * what they've answered (the setup, notices, usage data).
+ * what they've answered (the setup, notices, usage data, cloud saves turned off: a reset never starts sending saves).
  */
 const PREFERENCES: (keyof Settings)[] = [
   "windowsRunner", "projectDetailsClosed", "tvMode", "fullscreen", "systemTitleBar", "closeToTray", "discordPresenceOff",
@@ -774,7 +774,7 @@ const PREFERENCES: (keyof Settings)[] = [
   "libraryBackgroundOpacity", "theme", "language", "portableByDefault", "runSetupPrograms", "downloadsAtOnce",
   "askWhereToInstall", "groupByConsole", "systemFolderNames", "updatesBannerOff", "keys", "pad", "padOff", "padHintsOff",
   "closeComboOff", "closeCombo", "byConsole", "groupBy", "browseShowsLibrary", "browseCards", "librarySort", "libraryTab",
-  "libraryFilters", "platforms", "library", "sidebarWidth", "cloudSavesOff", "appUpdates", "autoUpdates", "prereleases",
+  "libraryFilters", "platforms", "library", "sidebarWidth", "appUpdates", "autoUpdates", "prereleases",
   "previewUpdates", "preferredInstallFormat", "preferFlatpak",
 ];
 

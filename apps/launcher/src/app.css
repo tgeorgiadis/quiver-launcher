@@ -18,9 +18,9 @@
 /* The page's scrollbar: no track or arrows, the slider in a dark blue, lighter under the pointer and a brighter blue while it's held. */
 .shell > main::-webkit-scrollbar { width: 12px; background: transparent; }
 .shell > main::-webkit-scrollbar-track { background: transparent; }
-.shell > main::-webkit-scrollbar-thumb { background: #11212e; border-radius: 6px; }
-.shell > main::-webkit-scrollbar-thumb:hover { background: #15293a; }
-.shell > main::-webkit-scrollbar-thumb:active { background: #1c5f7c; }
+.shell > main::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid transparent; border-radius: 999px; background-clip: padding-box; }
+.shell > main::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+.shell > main::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
 .shell > main::-webkit-scrollbar-button { display: none; }
 /* Beside the library's sidebar the page runs on under the controller's hints: a control moved to stays above them. */
 .shell:has(> main > div:not([hidden]) > .kept-screen > .kept-box > .library-split) > main { scroll-padding-bottom: calc(8px + var(--pad-hints, 0px)); }
@@ -3409,6 +3409,7 @@ button.group-by-button.on, button.group-by-button.on > svg { color: var(--link);
 .console-section.boxed > h2 { margin-bottom: 10px; }
 .console-section.boxed:has(> h2 > [aria-expanded="false"]) { padding-bottom: 12px; }
 .console-section.boxed:has(> h2 > [aria-expanded="false"]) > h2 { margin-bottom: 0; }
+/*
  * Settings' side list, larger and nearer the window's left edge (16px from it, not the page's gutter): wider, taller
  * rows, larger names and icons.
  */
