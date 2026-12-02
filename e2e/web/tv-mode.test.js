@@ -103,16 +103,19 @@ test("TV mode's library has Group by and View options, for what TV mode leaves t
     await p.locator(".library-grid").waitFor();
     await reach.install(a);
     const tools = p.locator(".library-tools");
-    await tools.locator(".group-by select").waitFor();
+    await tools.locator(".group-by-button").waitFor();
     const rows = await tools.evaluate((t) => new Set([...t.children].map((c) => Math.round(c.getBoundingClientRect().y))).size);
     assert.equal(rows, 1, "the tools on one row, at a Deck's size");
 
     assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="View options"]', "South"), /^not reached/);
     const panel = p.locator(".view-panel");
     await panel.waitFor();
-    for (const name of ["One card for each game", "Show names on cards", "Show Continue playing", "Show installed and update icons"]) await panel.getByText(name).waitFor();
+    for (const name of ["Combine same game", "Show Continue playing", "Card customisation options"]) await panel.getByText(name).waitFor();
     for (const name of ["Layout", "Card image", "Card size"]) assert.equal(await panel.getByText(name, { exact: true }).count(), 0, `${name} is TV mode's`);
 
+    // How a card looks is a side menu of its own.
+    await panel.getByText("Card customisation options").click();
+    for (const name of ["Show names on cards", "Show installed and update icons"]) await panel.getByText(name).waitFor();
     await panel.getByText("Show names on cards").click();
     await p.locator(".layout-grid.no-names.size-large").waitFor();
     assert.deepEqual(await a.execute(() => window.__files.settings.library.layout ?? "grid"), "grid");

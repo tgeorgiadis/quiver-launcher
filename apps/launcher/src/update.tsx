@@ -161,17 +161,25 @@ export function UpdateBanner() {
   );
 }
 
-/** Settings: the version, preview updates, and checking now. */
+/**
+ * Settings: Quiver Launcher's version with a way to check for a newer one beside it, then preview updates; the first
+ * of App updates (app-updates.tsx).
+ */
 export function UpdateSettings() {
   const { config, settings, setSettings } = useLauncher();
   const { available, checking, upToDate, error, dismissed } = useUpdateState();
   const version = config.version;
   const newer = available?.version;
   return (
-    <section className="settings-section" aria-label="Quiver Launcher">
-      <p className="muted">
-        <Trans>Version {version}</Trans>
-      </p>
+    <>
+      <div className="version-row">
+        <span>
+          <Trans>Version {version}</Trans>
+        </span>
+        <button disabled={checking} onClick={() => void check(Boolean(settings.previewUpdates), true)}>
+          {checking ? t`Checking…` : t`Check for updates`}
+        </button>
+      </div>
       <label className="toggle">
         <input
           type="checkbox"
@@ -180,9 +188,6 @@ export function UpdateSettings() {
         />
         <Trans>Include preview updates</Trans>
       </label>
-      <button disabled={checking} onClick={() => void check(Boolean(settings.previewUpdates), true)}>
-        {checking ? t`Checking…` : t`Check for updates`}
-      </button>
       {upToDate && (
         <p role="status">
           <Trans>You have the newest version.</Trans>
@@ -198,6 +203,6 @@ export function UpdateSettings() {
           {error}
         </p>
       )}
-    </section>
+    </>
   );
 }

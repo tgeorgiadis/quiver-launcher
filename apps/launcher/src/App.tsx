@@ -1,5 +1,6 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
+import { isDivider, isPageButton, TopBarMenu, topBarLabel, topBarOrder, topBarShows, type TopBarButton } from "./top-bar-buttons";
+import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
 import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
@@ -79,7 +80,8 @@ type View =
   | { kind: "app"; entry: Entry; at?: PageAt }
   | { kind: "game"; game: GameLink }
   | { kind: "downloads" }
-  | { kind: "settings"; section?: "library" | "copies" | "cloud" | "updates"; anchor?: "v3" }
+  | { kind: "settings"; section?: "general" | "library" | "copies" | "cloud" | "app-updates" | "updates"; anchor?: "v3" | "top-bar" }
+  // ("copies" and "cloud": Apps, at its Game copies or App cloud saves.)
   // A discussion opens in Community, at it, from wherever there's a link to one (a followed one's, the site's).
   | { kind: "community"; thread?: string };
 const viewKey = (v: View) => (v.kind === "app" ? `app:${v.entry.id}` : v.kind === "game" ? `game:${v.game.slug}` : v.kind);
@@ -377,63 +379,138 @@ export function App() {
   const { buttons, maximized } = useWindowButtons();
   const topBar = useRef<HTMLElement>(null);
   useTopBarFit(topBar);
+  // Community, Downloads or Settings open: their button is the one lit, not the tab under them as well.
+  const pageOpen = top?.kind === "community" || top?.kind === "downloads" || top?.kind === "settings";
+  // A right-click on the top bar past its tabs: its buttons' pages and actions, shown or not (top-bar-buttons.tsx).
+  const [topBarMenu, setTopBarMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeTopBarMenu = useCallback(() => setTopBarMenu(null), []);
+  const signedIn = Boolean(useAccount().user);
+  // The top bar's Theme button: the system's, then light, then dark, and round again.
+  const nextTheme = () => setSettings({ ...settings, theme: settings.theme === undefined ? "light" : settings.theme === "light" ? "dark" : undefined });
+  const themeName =
+    settings.theme === "light"
+      ? t({ message: "Theme: light", comment: "Top bar's Theme button, now light; pressed, it goes dark" })
+      : settings.theme === "dark"
+        ? t({ message: "Theme: dark", comment: "Top bar's Theme button, now dark; pressed, it follows the system" })
+        : t({ message: "Theme: same as the system", comment: "Top bar's Theme button, now following the system; pressed, it goes light" });
+  const topBarAct = (b: TopBarButton) => {
+    if (b === "account") return signedIn ? void native.openUrl(`${SITE}/account`) : setSigningIn(true);
+    if (b === "layout") return (switchTab("library"), setLibraryView({ layout: sidebar ? "grid" : "sidebar" }));
+    if (b === "tv") return setTv(true);
+    if (b === "theme") return nextTheme();
+    if (b === "community") return openCommunity();
+    if (b === "announcements") return setAnnouncementsOpen(true);
+    if (b === "downloads") return openDownloads();
+  };
   return (
     <DiscussionNavProvider value={discussionNav}>
     <div className={tv ? "shell tv-mode" : "shell"}>
       {resizeEdges(config.os, buttons, maximized) && <ResizeEdges />}
-      <header ref={topBar} className={buttons === "none" ? "topbar" : "topbar with-window-controls"} onMouseDown={buttons === "window" ? (e) => moveWindow(e, movesByPage(config.x11, maximized)) : undefined}>
+      <header
+        ref={topBar}
+        className={buttons === "none" ? "topbar" : "topbar with-window-controls"}
+        onMouseDown={buttons === "window" ? (e) => moveWindow(e, movesByPage(config.x11, maximized)) : undefined}
+        onContextMenu={(e) => {
+          // Past the tabs, not in TV mode (its own look) nor on the window's buttons.
+          const tabs = e.currentTarget.querySelector("nav");
+          if (tv || !tabs || e.clientX <= tabs.getBoundingClientRect().right || (e.target as Element).closest(".window-controls")) return;
+          e.preventDefault();
+          setTopBarMenu({ x: e.clientX, y: e.clientY });
+        }}
+      >
         {/* As on the website; it goes to the library. For a mouse: the Library tab beside it does the same for the d-pad and Tab. */}
-        <button className="brand" tabIndex={-1} aria-label={t`Quiver Launcher: go to your library`} onClick={() => switchTab("library")}>
+        {/* Unless the player hid it, or kept just its icon (Settings → Top Bar's Home button). */}
+        {settings.topBarHome !== "none" && <button className={settings.topBarHome === "icon" ? "brand icon-only" : "brand"} tabIndex={-1} aria-label={t`Quiver Launcher: go to your library`} onClick={() => switchTab("library")}>
           <img src="/quiver-icon-96.png" alt="" width="40" height="40" />
           <span>
             Quiver<span className="brand-label">LAUNCHER</span>
           </span>
-        </button>
+        </button>}
         {/* data-tabs: a controller's shoulder buttons go between them, as between TV mode's tabs (spatial.ts). */}
         <nav data-tabs>
           {tv && <TabPrompt step="prevTab" />}
-          <button className={tab === "library" ? "active" : ""} aria-current={tab === "library" && !top ? "page" : undefined} onClick={() => switchTab("library")}>
+          <button className={tab === "library" && !pageOpen ? "active" : ""} aria-current={tab === "library" && !top ? "page" : undefined} onClick={() => switchTab("library")}>
             <Library size={16} aria-hidden="true" /> <Trans>Library</Trans> <span className="count">{library.length}</span>
           </button>
-          <button className={tab === "browse" ? "active" : ""} aria-current={tab === "browse" && !top ? "page" : undefined} onClick={() => switchTab("browse")}>
+          <button className={tab === "browse" && !pageOpen ? "active" : ""} aria-current={tab === "browse" && !top ? "page" : undefined} onClick={() => switchTab("browse")}>
             <Compass size={16} aria-hidden="true" /> <Trans comment="The tab with the catalog of apps">Discover</Trans>
             {catalogTotal !== undefined && <span className="count">{catalogTotal}</span>}
           </button>
           {tv && <TabPrompt step="nextTab" />}
         </nav>
         {tv && <Clock />}
-        <AccountButton onSignIn={() => setSigningIn(true)} />
-        {/* The library as a grid or a list, from wherever the library is, as TV mode is beside it; none where the sidebar doesn't fit (a phone). */}
-        {tab === "library" && sidebarFits && !tv && (
-          <button
-            className="icon layout-button"
-            aria-label={sidebar ? t`Show the library as a grid` : t`Show the library as a list`}
-            title={sidebar ? t`Show the library as a grid` : t`Show the library as a list`}
-            onClick={() => setLibraryView({ layout: sidebar ? "grid" : "sidebar" })}
-          >
-            {sidebar ? <LayoutGrid size={19} /> : <PanelLeft size={19} />}
-          </button>
-        )}
-        {tv ? (
-          <button type="button" className="tv-leave" onClick={() => setTv(false)}>
-            <LogOut size={17} aria-hidden="true" />{" "}
-            <span className="tv-leave-label">
-              <Trans comment="Button: back from TV mode to the usual launcher">Leave TV mode</Trans>
-            </span>
-          </button>
-        ) : (
-          <button className="icon tv-button" aria-label={t`TV mode`} title={t`TV mode: for a controller, the couch and a Steam Deck`} onClick={() => setTv(true)}>
-            <Tv size={19} />
-          </button>
-        )}
-        <CommunityButton open={top?.kind === "community"} onOpen={openCommunity} />
-        <AnnouncementsButton onOpen={() => setAnnouncementsOpen(true)} />
-        <DownloadsButton open={top?.kind === "downloads"} onOpen={openDownloads} />
-        <button className={`icon settings-button${top?.kind === "settings" ? " active" : ""}`} aria-label={t`Settings`} title={t`Settings`} aria-current={top?.kind === "settings" ? "page" : undefined} onClick={openSettings}>
-          <SettingsIcon size={19} />
-        </button>
+        {/* In the player's order, those they hid left out (Settings → General → Top Bar); Leave TV mode always shows. */}
+        {topBarOrder(settings.topBarOrder).map((b) => {
+          if (!topBarShows(settings.topBarHidden, b) && !(b === "tv" && tv)) return null;
+          // A line the player put between buttons.
+          if (isDivider(b)) return <span key={b} className="topbar-divider" aria-hidden="true" />;
+          // Its name beside its icon, where the player asked for names (not in TV mode, whose look is its own).
+          const name = (isPageButton(b) ? settings.topBarPageNames : settings.topBarNames) && !tv ? topBarLabel(b) : undefined;
+          const named = name ? " named" : "";
+          const nameText = name && <span className="topbar-name">{name}</span>;
+          switch (b) {
+            case "account":
+              return <AccountButton key={b} onSignIn={() => setSigningIn(true)} named={Boolean(name)} />;
+            case "layout":
+              // The library as a grid or a list, from wherever the library is, as TV mode is beside it; none where the sidebar doesn't fit (a phone).
+              return (
+                tab === "library" &&
+                sidebarFits &&
+                !tv && (
+                  <button
+                    key={b}
+                    className={`icon layout-button${named}`}
+                    aria-label={sidebar ? t`Show the library as a grid` : t`Show the library as a list`}
+                    title={sidebar ? t`Show the library as a grid` : t`Show the library as a list`}
+                    onClick={() => setLibraryView({ layout: sidebar ? "grid" : "sidebar" })}
+                  >
+                    {sidebar ? <LayoutGrid size={19} /> : <PanelLeft size={19} />}
+                    {nameText}
+                  </button>
+                )
+              );
+            case "theme":
+              // Day, night or the system's, in turn: its icon the one in use (Settings → Interface's Theme is the same).
+              return (
+                <button key={b} type="button" className={`icon theme-button${named}`} aria-label={themeName} title={themeName} onClick={nextTheme}>
+                  {settings.theme === "light" ? <Sun size={19} /> : settings.theme === "dark" ? <Moon size={19} /> : <MonitorCog size={19} />}
+                  {nameText}
+                </button>
+              );
+            case "tv":
+              return tv ? (
+                <button key={b} type="button" className="tv-leave" onClick={() => setTv(false)}>
+                  <LogOut size={17} aria-hidden="true" />{" "}
+                  <span className="tv-leave-label">
+                    <Trans comment="Button: back from TV mode to the usual launcher">Leave TV mode</Trans>
+                  </span>
+                </button>
+              ) : (
+                <button key={b} className={`icon tv-button${named}`} aria-label={t`TV mode`} title={t`TV mode: for a controller, the couch and a Steam Deck`} onClick={() => setTv(true)}>
+                  <Tv size={19} />
+                  {nameText}
+                </button>
+              );
+            case "community":
+              return <CommunityButton key={b} open={top?.kind === "community"} onOpen={openCommunity} name={name} />;
+            case "announcements":
+              return <AnnouncementsButton key={b} onOpen={() => setAnnouncementsOpen(true)} name={name} />;
+            case "downloads":
+              return <DownloadsButton key={b} open={top?.kind === "downloads"} onOpen={openDownloads} name={name} />;
+            case "settings":
+              return (
+                <button key={b} className={`icon page-button settings-button${top?.kind === "settings" ? " active" : ""}${named}`} aria-label={t`Settings`} title={t`Settings`} aria-current={top?.kind === "settings" ? "page" : undefined} onClick={openSettings}>
+                  <SettingsIcon size={19} />
+                  {nameText}
+                </button>
+              );
+          }
+        })}
         <WindowControls buttons={buttons} maximized={maximized} />
       </header>
+      {topBarMenu && (
+        <TopBarMenu x={topBarMenu.x} y={topBarMenu.y} active={top?.kind === "community" || top?.kind === "downloads" ? top.kind : undefined} onAct={topBarAct} onSettings={() => open({ kind: "settings", section: "general", anchor: "top-bar" })} onClose={closeTopBarMenu} />
+      )}
       <main ref={main} className={top ? "app-main" : ""}>
         {/*
           Every page in the stack stays mounted, hidden under the top one, so
@@ -495,11 +572,11 @@ export function App() {
             {/* The updates waiting: the library's to offer, not Browse's; in TV mode, the Downloads button's count says so. */}
             {strip && tab === "library" && !tv && <DownloadsStrip onOpen={openDownloads} active={false} />}
             {/* Bringing over Quiver Launcher 3: Settings has what comes and the choices it takes. */}
-            <OldLibrary onOpen={() => open({ kind: "settings", section: "library", anchor: "v3" })} />
+            <OldLibrary onOpen={() => open({ kind: "settings", section: "updates", anchor: "v3" })} />
             {/* Once, for a player set up before Game copies: where their ROMs and disc images are. */}
             <GameCopiesNotice onOpen={() => open({ kind: "settings", section: "copies" })} />
             {/* Once, for a player set up before there was a choice: how apps update. */}
-            <AppUpdatesNotice onOpen={() => open({ kind: "settings", section: "updates" })} />
+            <AppUpdatesNotice onOpen={() => open({ kind: "settings", section: "app-updates" })} />
             {/* Across the window under the top bar in the Sidebar layout, edge to edge. */}
             <AnnouncementBanner edge={!strip} onOpen={() => setAnnouncementsOpen(true)} onOpenApp={openApp} />
           </div>
@@ -852,6 +929,7 @@ function BrowsePage({
       <div className="browse-bar">
         <div className="browse-tools page-tools">
           <span className="quiet-select">
+            <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
             <select
               aria-label={t({ message: "Sort", comment: "The order the catalog's apps are listed in" })}
               value={searching ? "" : (filters.sort ?? "added")}
@@ -872,7 +950,7 @@ function BrowsePage({
             aria-controls="browse-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <SlidersHorizontal size={15} /> <Trans>Filters</Trans>
+            <Filter size={15} /> <Trans>Filters</Trans>
             {filterCount > 0 && <span className="tool-count">{filterCount}</span>}
           </button>
           {/* How Browse's cards look, as the library's View menu sets its own; Settings has the same. */}
@@ -2259,14 +2337,15 @@ function Customize({ id }: { id: string }) {
   );
 }
 
-function AccountButton({ onSignIn }: { onSignIn: () => void }) {
+/** `named`: the player's name (or Sign in) beside the icon, as Show button names has the other buttons'; else the icon alone. */
+function AccountButton({ onSignIn, named }: { onSignIn: () => void; named?: boolean }) {
   const { ready, user } = useAccount();
   const { unsynced, signOut } = useLauncher();
   const [asked, setAsked] = useState(false);
   if (!ready) return null;
   const name = user?.name ?? "";
   return (
-    <div className="account">
+    <div className={named ? "account" : "account icon-only"}>
       {user ? (
         // One button with the player's name; Sign out is in its menu.
         <Popover
@@ -2298,8 +2377,9 @@ function AccountButton({ onSignIn }: { onSignIn: () => void }) {
               </>
             ) : (
               <>
-                {/* Where the button is only its icon (a phone), the name is here. */}
+                {/* Where the button is only its icon (names off, or a phone), the name is here, ticked as signed in. */}
                 <p className="account-menu-name">
+                  <CircleCheck size={15} className="account-menu-check" aria-hidden="true" />
                   <Trans>
                     Signed in as <strong>{name}</strong>
                   </Trans>
@@ -2317,8 +2397,11 @@ function AccountButton({ onSignIn }: { onSignIn: () => void }) {
           }
         </Popover>
       ) : (
-        <button onClick={onSignIn}>
-          <Trans>Sign in</Trans>
+        <button onClick={onSignIn} className="account-sign-in" aria-label={t`Sign in`} title={t`Sign in`}>
+          <CircleUser size={17} aria-hidden="true" />
+          <span>
+            <Trans>Sign in</Trans>
+          </span>
         </button>
       )}
     </div>
@@ -3423,7 +3506,7 @@ function SetupPromptDialog({ question }: { question: SetupAsking }) {
               : t`${name} installs with its own setup program. Quiver opens it, and you finish it there.`}
         </p>
         <p className="muted">
-          <Trans>To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps folder.</Trans>
+          <Trans>To have Quiver run setup programs without asking, turn on Run setup programs for me in Settings › Apps.</Trans>
         </p>
         <div className="row">
           <button className="primary" autoFocus onClick={() => resolve(true)}>

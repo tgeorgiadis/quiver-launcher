@@ -16,6 +16,7 @@ import { captureUncaught } from "./telemetry";
 import { PadHints } from "./pad-hints";
 import { onBackButtonPress } from "@tauri-apps/api/app";
 import { goBack, startSpatialNavigation } from "./spatial";
+import { startTooltips } from "./tooltips";
 import { startSelectLists } from "./select-picker";
 import { native } from "./native";
 import { ErrorBoundary, errorText } from "./boundary";
@@ -29,6 +30,8 @@ showTheme(systemTheme());
 // Every dropdown opens Quiver's own list (select-picker.ts), its keys before spatial navigation's.
 startSelectLists();
 startSpatialNavigation();
+// Options' longer descriptions, on hover or focus (data-tip).
+startTooltips();
 startFpsProbe();
 // On CEF the window can't tell when it's in front (gamepad.rs), so controllers go by the page's focus.
 window.addEventListener("focus", () => void invoke("page_focus", { focused: true }).catch(() => {}));

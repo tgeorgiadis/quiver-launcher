@@ -1551,11 +1551,26 @@ export type Settings = {
   closeToTray?: boolean;
   /** Discord doesn't show what the player is playing, or that they're in Quiver (discord.rs). */
   discordPresenceOff?: boolean;
+  /** The top bar's buttons in the player's order (top-bar-buttons.tsx); unset, the usual one. */
+  topBarOrder?: string[];
+  /** The top bar's buttons the player hid; Settings always shows. */
+  topBarHidden?: string[];
+  /** The top bar's home button (Quiver Launcher's logo, to the library): just its icon, or none; unset, the logo and name. */
+  topBarHome?: "icon" | "none";
+  /** The top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons. */
+  topBarNames?: boolean;
+  /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons. */
+  topBarPageNames?: boolean;
   scale?: number;
   /** How many times as far a mouse wheel's turn scrolls, as in Quiver Launcher 3 (spatial.ts); unset, the system's. */
   scrollSpeed?: number;
   /** The wheel and the d-pad's steps scroll at once, not easing there. */
   smoothScrollOff?: boolean;
+  /** Settings' parts start folded away when a section opens (settings-page.tsx's useFolding); unset, open. */
+  settingsStartFolded?: boolean;
+  /** Settings' parts open or folded as the player left them, kept between starts: each part's, by section and heading. */
+  settingsRememberFolds?: boolean;
+  settingsFolds?: Record<string, boolean>;
   /** A sound file played behind the launcher, looped (music.ts), as in Quiver Launcher 3. */
   music?: string;
   /** Its volume, 0 to 1; unset, music.ts's default. */
@@ -2769,7 +2784,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       if (home && "path" in home) {
         const [state] = await native.appsFolderStates([home.path]).catch(() => [{ exists: true }]);
         const where = home.path;
-        if (state && !state.exists) throw new Problem(msg`Quiver can't find ${where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps folder.`);
+        if (state && !state.exists) throw new Problem(msg`Quiver can't find ${where}, where this console's apps go. If it's on a drive, connect it, or change the folder in Settings › Apps.`);
       }
       // An update writes over the app's folder, where many apps keep their saves: backed up first, as they are.
       if (was && savesOn(config.os))

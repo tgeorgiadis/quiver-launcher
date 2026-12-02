@@ -1,0 +1,59 @@
+/**
+ * Tooltips for anything with `data-tip`: a rounded box with its text, below it (above where there's no room), after the
+ * pointer rests on it a moment or the keys or a controller move to it. One box for the page, on top of everything, so
+ * a menu that scrolls doesn't cut it off. Gone as the pointer or focus leaves, or on a press or a scroll.
+ */
+import { zoom } from "./zoom";
+
+const DELAY = 450;
+
+export function startTooltips() {
+  let box: HTMLDivElement | null = null;
+  let timer = 0;
+  let shown: Element | null = null;
+
+  const hide = () => {
+    window.clearTimeout(timer);
+    shown = null;
+    box?.remove();
+    box = null;
+  };
+
+  const show = (el: HTMLElement) => {
+    const text = el.dataset.tip;
+    if (!text || !el.isConnected) return;
+    box ??= Object.assign(document.createElement("div"), { className: "fluent-tooltip" });
+    box.setAttribute("role", "tooltip");
+    box.textContent = text;
+    document.body.append(box);
+    // The element's box is on the screen; the tooltip's place is in the page's pixels (zoom.ts).
+    const z = zoom();
+    const r = el.getBoundingClientRect();
+    const [w, h] = [box.offsetWidth, box.offsetHeight];
+    const [vw, vh] = [window.innerWidth / z, window.innerHeight / z];
+    const below = r.bottom / z + 8;
+    const top = below + h > vh - 8 ? r.top / z - h - 8 : below;
+    const left = Math.max(8, Math.min(r.left / z + r.width / z / 2 - w / 2, vw - w - 8));
+    box.style.left = `${left}px`;
+    box.style.top = `${Math.max(8, top)}px`;
+    shown = el;
+  };
+
+  const soon = (el: HTMLElement | null) => {
+    if (el === shown) return;
+    hide();
+    if (el) timer = window.setTimeout(() => show(el), DELAY);
+  };
+
+  const tipped = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
+  document.addEventListener("pointerover", (e) => soon(tipped(e.target)), true);
+  document.addEventListener("pointerout", (e) => {
+    const to = tipped(e.relatedTarget);
+    if (to !== tipped(e.target)) soon(to);
+  }, true);
+  document.addEventListener("focusin", (e) => soon(tipped(e.target)), true);
+  document.addEventListener("focusout", () => hide(), true);
+  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener("scroll", hide, true);
+  window.addEventListener("blur", hide);
+}

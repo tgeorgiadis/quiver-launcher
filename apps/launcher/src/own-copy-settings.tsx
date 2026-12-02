@@ -56,11 +56,7 @@ export function GameCopySettings({ inSetup = false }: { inSetup?: boolean }) {
 
   return (
     <section className="settings-section game-copies" aria-label={t`Game copies`}>
-      {!inSetup && (
-        <p className="muted">
-          <Trans>When an app needs your own copy of a game, like a ROM or a disc image, Quiver looks for it in these folders, and nowhere else.</Trans>
-        </p>
-      )}
+      {/* In Settings, its heading says what it's for (settings-page.tsx's GameCopiesPart). */}
       {/* Above the consoles, so it isn't pushed further down with every one added. */}
       {unset.length > 0 && (
         <label className="game-copy-add">
