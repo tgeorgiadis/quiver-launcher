@@ -2978,3 +2978,11 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 /* The empty library's two ways in, side by side on one line (library.tsx): each as wide as its words. */
 .empty-actions { justify-content: center; }
 .empty-actions > button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+/*
+ * Every search bar: its border stays as it is under the pointer and while typing in it; its fill changes instead, a
+ * shade lighter under the pointer, and tinted with the accent while it has the focus.
+ */
+.search, .search:hover, .search:focus-within { border-color: var(--line) !important; box-shadow: none !important; }
+.search { transition: background-color 0.15s ease; }
+.search:hover { background: var(--field-hover); }
+.search:focus-within, .search:focus-within:hover { background: color-mix(in srgb, var(--accent) 12%, var(--field)); }
