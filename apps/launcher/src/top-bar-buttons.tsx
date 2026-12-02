@@ -291,6 +291,8 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
       <div
         ref={row}
         className="top-bar-chips"
+        // One setting for Settings' search: a button's name finds this row, not the whole of Top Bar.
+        data-setting=""
         // Held, left and right move the button rather than the focus (spatial.ts).
         data-arrows={held?.by === "keys" ? "x" : undefined}
         data-search={t({ message: "buttons header toolbar hide show order", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Top Bar" })}

@@ -13,7 +13,8 @@ test("the catalog, its filters, and Sign in, which B closes", async () => {
   await everything("Browse");
   await open("button", { text: "Filters" });
   await everything("Browse with its filters");
-  assert.equal(await open("button", { text: "Sign in" }), "dialog: Sign in");
+  // The account's button is its icon alone until the player asks for names (Settings → Top Bar).
+  assert.equal(await open(".account-sign-in"), "dialog: Sign in");
   await everything("Sign in");
   assert.equal(await back(), "main");
   // Along the top bar: Right through each of its controls in turn, Left back, never into the page under it.

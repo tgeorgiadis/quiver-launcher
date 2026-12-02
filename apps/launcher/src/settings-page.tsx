@@ -219,8 +219,8 @@ export function SettingsPage({
           <ArrowLeft size={15} /> <Trans>Settings</Trans>
         </button>
       )}
-      {/* No heading over the page: its search is above the sections' list. Narrow, a section opened has its name. */}
-      {!sideBySide && section && <h1>{name}</h1>}
+      {/* No heading shown over the page: its search is above the sections' list. Narrow, a section opened has its name. The page's one h1 is there either way, for screen readers (DESIGN.md's One Heading Rule). */}
+      {!sideBySide && section ? <h1>{name}</h1> : <h1 className="sr-only">{t`Settings`}</h1>}
       <div className="settings-columns">
         {(sideBySide || !section) && (
           <div className="settings-side">
@@ -268,6 +268,8 @@ export function SettingsPage({
                   <button
                     type="button"
                     className="settings-fold-all"
+                    // For a mouse, over its section's row: the d-pad and Tab fold each part by its heading instead.
+                    tabIndex={-1}
                     aria-label={folding.allShut ? t`Expand all` : t`Collapse all`}
                     title={folding.allShut ? t`Expand all` : t`Collapse all`}
                     onClick={() => folding.foldAll(!folding.allShut)}

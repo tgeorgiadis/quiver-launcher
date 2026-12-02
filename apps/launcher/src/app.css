@@ -3610,3 +3610,16 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* A dropdown under the pointer: only a faint tint over its usual fill, easing in and out. */
 .settings-pane .ql-field > select { transition: background-color 0.2s ease, color 0.2s ease; }
 .settings-pane .ql-field[data-on-control] > select { background-color: color-mix(in srgb, var(--accent) 5%, var(--field)); }
+/* Settings' parts never wider than the pane: their rows wrap rather than push it out (a phone's narrow pane). */
+.settings-pane .settings-section { grid-template-columns: minmax(0, 1fr); }
+/* A part's box reaches into the page's gutter, never past the window's edge where the gutter is narrower (a phone). */
+.settings-pane:not(.settings-results) > .settings-section:has(> h3) { margin-inline: calc(-1 * min(18px, var(--gutter))); }
+/* Too narrow for the top bar's buttons on one line: they wrap. */
+@media (max-width: 600px) {
+  .settings-pane .top-bar-chips { flex-wrap: wrap; margin-right: 0; }
+}
+/* A phone: a menu's choice without its icon, so Discover's tools stay on the screen. */
+@media (max-width: 600px) {
+  .quiet-select > svg.quiet-select-icon { display: none; }
+  .quiet-select:has(> .quiet-select-icon) select { padding-left: 10px; }
+}
