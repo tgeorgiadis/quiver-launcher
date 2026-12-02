@@ -3610,7 +3610,6 @@ msgid "Hoarder"
 msgstr "Acumulador"
 
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
-#. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Home button"
 msgstr ""
@@ -7080,7 +7079,6 @@ msgid "Show both names"
 msgstr "Mostrar ambos nombres"
 
 #. Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons
-#. Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Show button names"
 msgstr ""
@@ -7149,7 +7147,6 @@ msgstr "Mostrar en las tarjetas"
 msgid "Show on Discord what I'm playing, or that I'm in Quiver Launcher"
 msgstr "Mostrar en Discord a qué estoy jugando, o que estoy en Quiver Launcher"
 
-#. Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons
 #. Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Show page names"
