@@ -1499,6 +1499,11 @@ mod shortcut_message_tests {
     }
 
     #[test]
+    fn a_windows_game_added_while_steam_runs_says_to_pick_proton() {
+        assert_eq!(super::choose_proton(), "To play it, open its Properties in Steam, go to Compatibility and choose a Proton version.");
+    }
+
+    #[test]
     fn a_shortcut_changed_at_once_says_how_it_starts_now() {
         assert_eq!(
             changed_in_steam("Test Port", "the game directly"),
@@ -1554,7 +1559,15 @@ fn add_proton(data: &Data, name: &str, folder: &str, target: &shortcut::Target, 
             let _ = steam::place_art(&user, id, &shortcut.art);
         }
     }
-    Ok(format!("{} It's set to run with Proton.{art_note}", added_to_steam(name)))
+    // Steam keeps its compat tools in config.vdf, which it rewrites as it closes, so one written now wouldn't last:
+    // the player picks Proton in Steam.
+    Ok(format!("{} {}{art_note}", added_to_steam(name), choose_proton()))
+}
+
+/// Says to pick Proton in Steam for a Windows game added while Steam runs, which Quiver can't set then.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn choose_proton() -> &'static str {
+    "To play it, open its Properties in Steam, go to Compatibility and choose a Proton version."
 }
 
 /// Adds a native Linux shortcut: a `.desktop` naming the game's own program, so
