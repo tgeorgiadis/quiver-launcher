@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isDivider, isPageButton, TopBarMenu, topBarLabel, topBarOrder, topBarShows, type TopBarButton } from "./top-bar-buttons";
-import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
+import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
 import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
@@ -387,10 +387,19 @@ export function App() {
   const [topBarMenu, setTopBarMenu] = useState<{ x: number; y: number } | null>(null);
   const closeTopBarMenu = useCallback(() => setTopBarMenu(null), []);
   const signedIn = Boolean(useAccount().user);
+  // The top bar's Theme button: the system's, then light, then dark, and round again.
+  const nextTheme = () => setSettings({ ...settings, theme: settings.theme === undefined ? "light" : settings.theme === "light" ? "dark" : undefined });
+  const themeName =
+    settings.theme === "light"
+      ? t({ message: "Theme: light", comment: "Top bar's Theme button, now light; pressed, it goes dark" })
+      : settings.theme === "dark"
+        ? t({ message: "Theme: dark", comment: "Top bar's Theme button, now dark; pressed, it follows the system" })
+        : t({ message: "Theme: same as the system", comment: "Top bar's Theme button, now following the system; pressed, it goes light" });
   const topBarAct = (b: TopBarButton) => {
     if (b === "account") return signedIn ? void native.openUrl(`${SITE}/account`) : setSigningIn(true);
     if (b === "layout") return (switchTab("library"), setLibraryView({ layout: sidebar ? "grid" : "sidebar" }));
     if (b === "tv") return setTv(true);
+    if (b === "theme") return nextTheme();
     if (b === "community") return openCommunity();
     if (b === "announcements") return setAnnouncementsOpen(true);
     if (b === "downloads") return openDownloads();
@@ -443,7 +452,7 @@ export function App() {
           const nameText = name && <span className="topbar-name">{name}</span>;
           switch (b) {
             case "account":
-              return <AccountButton key={b} onSignIn={() => setSigningIn(true)} />;
+              return <AccountButton key={b} onSignIn={() => setSigningIn(true)} named={Boolean(name)} />;
             case "layout":
               // The library as a grid or a list, from wherever the library is, as TV mode is beside it; none where the sidebar doesn't fit (a phone).
               return (
@@ -461,6 +470,14 @@ export function App() {
                     {nameText}
                   </button>
                 )
+              );
+            case "theme":
+              // Day, night or the system's, in turn: its icon the one in use (Settings → Interface's Theme is the same).
+              return (
+                <button key={b} type="button" className={`icon theme-button${named}`} aria-label={themeName} title={themeName} onClick={nextTheme}>
+                  {settings.theme === "light" ? <Sun size={19} /> : settings.theme === "dark" ? <Moon size={19} /> : <MonitorCog size={19} />}
+                  {nameText}
+                </button>
               );
             case "tv":
               return tv ? (
@@ -2322,14 +2339,15 @@ function Customize({ id }: { id: string }) {
   );
 }
 
-function AccountButton({ onSignIn }: { onSignIn: () => void }) {
+/** `named`: the player's name (or Sign in) beside the icon, as Show button names has the other buttons'; else the icon alone. */
+function AccountButton({ onSignIn, named }: { onSignIn: () => void; named?: boolean }) {
   const { ready, user } = useAccount();
   const { unsynced, signOut } = useLauncher();
   const [asked, setAsked] = useState(false);
   if (!ready) return null;
   const name = user?.name ?? "";
   return (
-    <div className="account">
+    <div className={named ? "account" : "account icon-only"}>
       {user ? (
         // One button with the player's name; Sign out is in its menu.
         <Popover
@@ -2361,8 +2379,9 @@ function AccountButton({ onSignIn }: { onSignIn: () => void }) {
               </>
             ) : (
               <>
-                {/* Where the button is only its icon (a phone), the name is here. */}
+                {/* Where the button is only its icon (names off, or a phone), the name is here, ticked as signed in. */}
                 <p className="account-menu-name">
+                  <CircleCheck size={15} className="account-menu-check" aria-hidden="true" />
                   <Trans>
                     Signed in as <strong>{name}</strong>
                   </Trans>
@@ -2380,8 +2399,11 @@ function AccountButton({ onSignIn }: { onSignIn: () => void }) {
           }
         </Popover>
       ) : (
-        <button onClick={onSignIn}>
-          <Trans>Sign in</Trans>
+        <button onClick={onSignIn} className="account-sign-in" aria-label={t`Sign in`} title={t`Sign in`}>
+          <CircleUser size={17} aria-hidden="true" />
+          <span>
+            <Trans>Sign in</Trans>
+          </span>
         </button>
       )}
     </div>

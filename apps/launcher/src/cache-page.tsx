@@ -18,7 +18,7 @@ import { Artwork, cardSources, coverOf } from "@quiverlauncher/ui";
 import { useLauncher } from "./store";
 import { pageArea } from "./spatial";
 import { boxZoom } from "./zoom";
-import { SettingsHeading } from "./settings-heading";
+import { SettingsGroup, SettingsHeading } from "./settings-heading";
 
 const ICONS: Record<CacheMode, ReactNode> = {
   none: <Ban size={22} aria-hidden="true" />,
@@ -98,6 +98,7 @@ export function CacheSettingsSection({ onOpen }: { onOpen: (entry: Entry) => voi
         summary={t({ message: "Keep copies of your downloads", comment: "Settings: short description under the Archive apps heading" })}
         details={t({ message: "Keep the files Quiver downloads, to install them again without downloading, even offline, and as a backup of what was released. Each file is checked against the catalog before it's installed.", comment: "Settings: description under the Archive apps heading, while it's open" })}
       />
+      <SettingsGroup icon={<Archive size={16} aria-hidden="true" />} title={<Trans comment="Settings → Archive apps: the group of what it keeps">Mode</Trans>} />
       <div className="update-choices" role="radiogroup" aria-label={t`What the download cache keeps`}>
         {CACHE_MODES.map((m) => (
           <button
@@ -123,6 +124,7 @@ export function CacheSettingsSection({ onOpen }: { onOpen: (entry: Entry) => voi
       )}
       {cache.on && (
         <>
+          <SettingsGroup icon={<ListChecks size={16} aria-hidden="true" />} title={<Trans comment="Settings → Archive apps: the group of keeping every system's files and source code">What to keep</Trans>} />
           <label className="toggle">
             <input type="checkbox" checked={cache.allPlatforms} onChange={(e) => set((c) => ({ ...c, allPlatforms: e.target.checked || undefined }))} />
             <Trans comment="Download cache setting: keep a release's builds for Windows, Linux, macOS and Android, not only this computer's">Keep every system's files</Trans>
@@ -138,6 +140,7 @@ export function CacheSettingsSection({ onOpen }: { onOpen: (entry: Entry) => voi
               </Trans>
             </p>
           )}
+          <SettingsGroup icon={<HardDrive size={16} aria-hidden="true" />} title={<Trans comment="Settings → Archive apps: the group of its storage limit, where it is and what's in it">Storage</Trans>} />
           <Field
             label={<Trans comment="Download cache setting: the most storage it uses">Storage limit</Trans>}
             hint={<Trans>When it's full, the files used longest ago make room. The files of the versions you have installed always stay.</Trans>}

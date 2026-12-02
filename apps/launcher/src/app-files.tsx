@@ -186,8 +186,8 @@ export function PortableDefaultSetting() {
       <label className="toggle">
         <input type="checkbox" checked={Boolean(settings.portableByDefault)} onChange={(e) => setSettings({ ...settings, portableByDefault: e.target.checked || undefined })} />
         <span>
-          <Trans>
-            Add <code>portable.txt</code> to new installs
+          <Trans comment="Setting: new installs get a portable.txt file">
+            Add <code>portable.txt</code>
           </Trans>
         </span>
       </label>
@@ -199,7 +199,7 @@ export function PortableDefaultSetting() {
           <label className="toggle">
             <input type="checkbox" checked={Boolean(settings.runSetupPrograms)} onChange={(e) => setSettings({ ...settings, runSetupPrograms: e.target.checked || undefined })} />
             <span>
-              <Trans>Run setup programs for me</Trans>
+              <Trans comment="Setting: a download that's a Windows setup program runs while it installs">Run setup programs</Trans>
             </span>
           </label>
           <p className="muted">

@@ -5,21 +5,23 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, CircleUser, Download, LayoutGrid, Megaphone, MessagesSquare, PanelTop, Plus, Settings as SettingsIcon, Trash2, Tv } from "lucide-react";
+import { EyeOff, Square, RectangleHorizontal, SunMoon, Home, ArrowLeftRight, CaseSensitive, AppWindow, Check, CircleUser, Download, LayoutGrid, Megaphone, MessagesSquare, PanelTop, Plus, Settings as SettingsIcon, Trash2, Tv } from "lucide-react";
 import { menuArrows } from "./card-menu";
 import { Field } from "@quiverlauncher/ui/controls";
 import { zoom } from "./zoom";
 import { t } from "@lingui/core/macro";
-import { SettingsDivider, SettingsHeading } from "./settings-heading";
+import { OptionText, SettingsGroup, SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { useLauncher } from "./store";
 import { native } from "./native";
 import { DEFAULT_KEYS, DEFAULT_PAD, label as bindingLabel, withDefaults } from "./spatial";
 import { usePadLabels, usePads } from "./pad-hints";
 
-export type TopBarButton = "account" | "layout" | "tv" | "community" | "announcements" | "downloads" | "settings";
+export type TopBarButton = "account" | "layout" | "tv" | "theme" | "community" | "announcements" | "downloads" | "settings";
 // The buttons that act, then those that open a page.
-export const TOP_BAR_BUTTONS: TopBarButton[] = ["account", "layout", "tv", "announcements", "community", "downloads", "settings"];
+export const TOP_BAR_BUTTONS: TopBarButton[] = ["account", "layout", "tv", "theme", "announcements", "community", "downloads", "settings"];
+/** How many dividers the top bar takes, so Settings' row of its buttons stays one line. */
+const MAX_DIVIDERS = 4;
 /** A thin line the player puts between buttons, each with its own id. */
 export type TopBarDivider = `divider:${string}`;
 export type TopBarItem = TopBarButton | TopBarDivider;
@@ -27,7 +29,7 @@ export const isDivider = (item: string): item is TopBarDivider => item.startsWit
 /** The buttons that open a page, as the Library and Discover tabs do. */
 export const isPageButton = (b: TopBarButton) => b === "community" || b === "downloads" || b === "settings";
 /** Until the player arranges them: a divider between the buttons that act and those that open a page. */
-const DEFAULT_ORDER: TopBarItem[] = ["account", "layout", "tv", "announcements", "divider:pages", "community", "downloads", "settings"];
+const DEFAULT_ORDER: TopBarItem[] = ["account", "layout", "tv", "theme", "announcements", "divider:pages", "community", "downloads", "settings"];
 
 /** The buttons and dividers in the player's order: any button they haven't placed (one added since) where it comes by default. */
 export function topBarOrder(saved: string[] | undefined): TopBarItem[] {
@@ -45,6 +47,7 @@ const ICONS: Record<TopBarButton, ReactNode> = {
   account: <CircleUser size={16} aria-hidden="true" />,
   layout: <LayoutGrid size={16} aria-hidden="true" />,
   tv: <Tv size={16} aria-hidden="true" />,
+  theme: <SunMoon size={16} aria-hidden="true" />,
   community: <MessagesSquare size={16} aria-hidden="true" />,
   announcements: <Megaphone size={16} aria-hidden="true" />,
   downloads: <Download size={16} aria-hidden="true" />,
@@ -61,6 +64,8 @@ function label(b: TopBarButton) {
       return t({ message: "Change layout", comment: "Top bar button that switches the library between grid and list, in Settings → Top Bar" });
     case "tv":
       return t({ message: "TV mode", comment: "Top bar button, in Settings → Top Bar" });
+    case "theme":
+      return t({ message: "Theme", comment: "Top bar button that switches between the system's theme, light and dark, in Settings → Top Bar" });
     case "community":
       return t({ message: "Community", comment: "Top bar button, in Settings → Top Bar" });
     case "announcements":
@@ -78,6 +83,13 @@ const HOME_CHOICES: ["full" | "icon" | "none", () => string][] = [
   ["icon", () => t({ message: "Icon", comment: "Home button setting: just Quiver Launcher's logo" })],
   ["none", () => t({ message: "None", comment: "Home button setting: no home button" })],
 ];
+
+/** Each Home button choice's picture: the logo with its name (a wide box), the logo alone (a square), none. */
+const HOME_ICONS: Record<"full" | "icon" | "none", ReactNode> = {
+  full: <RectangleHorizontal size={15} aria-hidden="true" />,
+  icon: <Square size={15} aria-hidden="true" />,
+  none: <EyeOff size={15} aria-hidden="true" />,
+};
 
 /** How far a press moves before it's a drag (a mouse), or a scroll that isn't one (a finger, before its hold is up). */
 const DRAG_START = 5;
@@ -123,7 +135,10 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
     setSettings({ ...settings, topBarHidden: next.length ? next : undefined });
   };
   // A new divider, last of the buttons (before Settings), shown.
+  // Few enough that the row stays one line: four dividers at most.
+  const full = order.filter(isDivider).length >= MAX_DIVIDERS;
   const addDivider = () => {
+    if (full) return;
     const id: TopBarDivider = `divider:${Date.now().toString(36)}`;
     const next = order.filter((o) => o !== "settings");
     setToggled(id);
@@ -252,16 +267,24 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
         summary={t({ message: "Customise the main window bar", comment: "Settings: short description under the Top Bar heading" })}
         details={t({ message: "Choose which buttons the top bar shows and in what order, add dividers, show names beside the icons, pick the home button, and use the system's title bar.", comment: "Settings: description under the Top Bar heading, while it's open" })}
       />
-      <Field label={<Trans comment="Setting: how the top bar shows the Quiver Launcher logo, which goes to the library">Home button</Trans>}>
-        <select value={settings.topBarHome ?? "full"} onChange={(e) => setSettings({ ...settings, topBarHome: e.target.value === "full" ? undefined : (e.target.value as "icon" | "none") })}>
-          {HOME_CHOICES.map(([value, name]) => (
-            <option key={value} value={value}>
-              {name()}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <SettingsDivider />
+      <SettingsGroup icon={<Home size={16} aria-hidden="true" />} title={<Trans comment="Settings → Top Bar: the group of the home button, Quiver's logo">Home</Trans>} />
+      {/* Three side by side, each its picture and name, as the library's Card image is: the logo and name, the logo alone, none. */}
+      <div className="view-options home-choice">
+        <div className="view-choice">
+          <span className="view-label">
+            <Trans comment="Setting: how the top bar shows the Quiver Launcher logo, which goes to the library">Home button</Trans>
+          </span>
+          <div className="segmented" role="group" aria-label={t({ message: "Home button", comment: "Setting: how the top bar shows the Quiver Launcher logo, which goes to the library" })}>
+            {HOME_CHOICES.map(([value, name]) => (
+              <button key={value} type="button" aria-pressed={(settings.topBarHome ?? "full") === value} onClick={() => setSettings({ ...settings, topBarHome: value === "full" ? undefined : value })}>
+                {HOME_ICONS[value]}
+                {name()}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <SettingsGroup icon={<ArrowLeftRight size={16} aria-hidden="true" />} title={<Trans comment="Settings → Top Bar: the group of which buttons show, and their order">Buttons</Trans>} />
       <p className="muted">
         <TopBarHelp />
       </p>
@@ -326,7 +349,11 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
                 {isDivider(b) ? (
                   <span className="divider-line" aria-hidden="true" />
                 ) : (
-                  ICONS[b]
+                  <>
+                    {ICONS[b]}
+                    {/* With its names on in the top bar (Show button or page names), its name's first letter here, cut short. */}
+                    {(isPageButton(b) ? settings.topBarPageNames : settings.topBarNames) && <span className="chip-initial">{label(b).charAt(0)}…</span>}
+                  </>
                 )}
               </button>
             );
@@ -336,13 +363,14 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
           type="button"
           className={`top-bar-add${held && isDivider(held.b) ? " removes" : ""}${removing ? " over" : ""}`}
           aria-label={held && isDivider(held.b) ? t({ message: "Remove the divider", comment: "Settings → Top Bar: the + button while a divider is dragged onto it" }) : t({ message: "Add a divider", comment: "Settings → Top Bar: the + button after the top bar's buttons" })}
-          data-tooltip={held && isDivider(held.b) ? t({ message: "Remove the divider", comment: "Settings → Top Bar: the + button while a divider is dragged onto it" }) : t({ message: "Add a divider", comment: "Settings → Top Bar: the + button after the top bar's buttons" })}
+          data-tooltip={held && isDivider(held.b) ? t({ message: "Remove the divider", comment: "Settings → Top Bar: the + button while a divider is dragged onto it" }) : full ? t({ message: "Four dividers at most", comment: "Settings → Top Bar: the + button's tooltip once there are as many dividers as there can be" }) : t({ message: "Add a divider", comment: "Settings → Top Bar: the + button after the top bar's buttons" })}
+          aria-disabled={full && !(held && isDivider(held.b)) ? true : undefined}
           onClick={addDivider}
         >
           <Plus size={16} aria-hidden="true" />
         </button>
       </div>
-      <SettingsDivider />
+      <SettingsGroup icon={<CaseSensitive size={16} aria-hidden="true" />} title={<Trans comment="Settings → Top Bar: the group of the buttons' names beside their icons">Names</Trans>} />
       <label className="toggle">
         <input type="checkbox" checked={Boolean(settings.topBarNames)} onChange={(e) => setSettings({ ...settings, topBarNames: e.target.checked || undefined })} />
         <Trans comment="Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons">Show button names</Trans>
@@ -352,7 +380,7 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
         <Trans comment="Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons">Show page names</Trans>
       </label>
       {/* The system's title bar over the window, in place of the window's buttons at the top bar's end. */}
-      {(config.os === "windows" || config.os === "linux") && <SettingsDivider />}
+      {(config.os === "windows" || config.os === "linux") && <SettingsGroup icon={<AppWindow size={16} aria-hidden="true" />} title={<Trans comment="Settings → Top Bar: the group of the window's own title bar">Window</Trans>} />}
       {(config.os === "windows" || config.os === "linux") && (
         <label className="toggle">
           <input
@@ -363,7 +391,7 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
               void native.setSystemTitleBar(e.target.checked);
             }}
           />
-          <Trans>Use the system's title bar (instead of Quiver's own window buttons)</Trans>
+          <OptionText name={<Trans comment="Setting: the system's title bar over the window, instead of Quiver's own window buttons">System title bar</Trans>} description={<Trans comment="Under the System title bar setting">Use your system's title bar instead of Quiver's window buttons.</Trans>} />
         </label>
       )}
       {dividerMenu &&<DividerMenu x={dividerMenu.x} y={dividerMenu.y} onRemove={() => removeDivider(dividerMenu.id)} onClose={closeDividerMenu} />}
@@ -382,7 +410,7 @@ export function TopBarMenu({ x, y, active, onAct, onSettings, onClose }: { x: nu
       {(pick) => (
         <>
           {/* The buttons that act, then under a line those that open a page. */}
-          {(["account", "layout", "tv", "announcements", null, "community", "downloads"] as const).map((b) =>
+          {(["account", "layout", "tv", "theme", "announcements", null, "community", "downloads"] as const).map((b) =>
             b === null ? (
               <hr key="pages" role="separator" />
             ) : (

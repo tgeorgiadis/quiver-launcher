@@ -3389,3 +3389,203 @@ button.group-by-button.on, button.group-by-button.on > svg { color: var(--link);
 .console-section.boxed > h2 { margin-bottom: 10px; }
 .console-section.boxed:has(> h2 > [aria-expanded="false"]) { padding-bottom: 12px; }
 .console-section.boxed:has(> h2 > [aria-expanded="false"]) > h2 { margin-bottom: 0; }
+ * Settings' side list, larger and nearer the window's left edge (16px from it, not the page's gutter): wider, taller
+ * rows, larger names and icons.
+ */
+.settings-page[data-side-by-side] .settings-columns { margin-left: calc(16px - var(--gutter)); }
+.settings-page[data-side-by-side] .settings-side { flex-basis: 300px; }
+.settings-page[data-side-by-side] .settings-nav { gap: 4px; }
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all) { gap: 14px; padding: 13px 16px; border-radius: 10px; font-size: 15px; }
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all) > svg:first-child { width: 20px; height: 20px; }
+.settings-page[data-side-by-side] .settings-nav button[aria-current="page"] { padding-right: 48px; }
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all)::after { left: 5px; height: 22px; }
+
+/*
+ * Opening or folding a part never moves its heading, icon, chevron or box: folded parts keep the pane's usual gap
+ * between them (their hover boxes reach halfway into it instead, so they still touch), and a heading's icon and
+ * chevron sit level with its name whether it's folded or open.
+ */
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] + .settings-section[data-folded="true"] { margin-top: 0; }
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3[role="button"]::before { inset: -21px -12px -19px; }
+.settings-pane .settings-section > h3[role="button"] { align-items: flex-start; }
+.settings-pane .settings-section > h3[role="button"] > svg { margin-top: 3px; }
+.settings-pane .settings-section > h3[role="button"]::after { align-self: flex-start; margin-top: 8px; }
+.settings-pane .settings-section[data-folded="true"] > h3[role="button"]::after { margin-top: 10px; }
+
+/* A group's title in a part (settings-heading.tsx): its icon and name, then a line to the part's edge, as wide as the rows. */
+.settings-pane .settings-section > .settings-group-title { display: flex; align-items: center; gap: 8px; margin: 6px -12px 0 20px; padding: 0 12px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.settings-pane .settings-section > .settings-group-title > svg { flex: none; color: var(--muted); }
+.settings-pane .settings-section > .settings-group-title::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.settings-pane .settings-section > h3 + .settings-group-title { margin-top: 0; }
+.settings-pane .settings-section > .settings-group-title::after { border-top: 2px solid var(--line-strong); border-radius: 1px; }
+/* Its icon right under the part's heading icon (20px wide; this one 16px, so 2px in to sit centred under it). */
+.settings-pane .settings-section > .settings-group-title { margin-left: -10px; }
+/* Its icon, name and line all softer, so the settings under it lead. */
+.settings-pane .settings-section > .settings-group-title { opacity: 0.55; }
+
+/*
+ * Light theme: Settings' option names darker (nearer the page's text), so they read clearly on the light page; off and
+ * unavailable ones still a step softer.
+ */
+:root[data-theme="light"] .settings-page .settings-pane :is(.toggle, .ql-field) { color: var(--text-2); }
+:root[data-theme="light"] .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:checked:not(:disabled)) { color: var(--fg); }
+:root[data-theme="light"] .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)) { color: color-mix(in srgb, var(--text-2) 80%, transparent); }
+/* Light theme: a setting under the pointer (its row or its description) gets its darkest name, as dark mode's lightens. */
+:root[data-theme="light"] .settings-page .settings-pane :is(.toggle, .ql-field):not(:has(> input:disabled)):is(:hover, :has(+ p.muted:hover)) { color: var(--strong); }
+/* A folded part's group titles fold away with its settings (their own display was keeping them showing). */
+.settings-pane .settings-section[data-folded="true"] > .settings-group-title { display: none; }
+/* Folding, its group titles fade with everything else in it: out to nothing as it folds, in from nothing as it opens. */
+.settings-pane .settings-section[data-folded="true"] > .settings-group-title { opacity: 0; }
+@starting-style { .settings-pane .settings-section[data-folded="false"] > .settings-group-title { opacity: 0; } }
+
+/*
+ * The hand pointer over anything that does something when clicked: a setting's whole row (switch or dropdown), its
+ * description beside it, a part's heading, the controls themselves; not an option that can't be changed now.
+ */
+.settings-pane :is(.toggle, .ql-field):not(:has(> input:disabled)),
+.settings-pane :is(.toggle, .ql-field) :is(input, select):not(:disabled),
+.settings-pane .settings-section > h3[role="button"],
+.settings-pane button:not(:disabled),
+.view-options :is(.toggle, button):not(:disabled),
+.view-options .toggle :is(input, select):not(:disabled) { cursor: pointer; }
+.settings-pane :is(.toggle, .ql-field):has(> input:disabled), .settings-pane :is(input, select, button):disabled { cursor: not-allowed; }
+
+/* Behavior's Add Quiver Launcher to Steam (settings-page.tsx): as a setting's row, its name and a short line left, Add right. */
+.settings-pane .steam-row-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.settings-pane .steam-row-text { display: grid; gap: 2px; min-width: 0; }
+.settings-pane .steam-row-name { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.settings-pane .steam-row-text > .muted { font-size: 12.5px; }
+.settings-pane .steam-row-line > button { flex: none; }
+/* Add to Steam's name in the same colour as the other settings' names (light theme, where theirs is set). */
+:root[data-theme="light"] .settings-page .settings-pane .steam-row-name { color: var(--text-2); }
+/* Add's Steam logo, after its word, in Steam's own blue. */
+.settings-pane .steam-row-line > button .steam-logo { color: #1a9fff; }
+
+/*
+ * A setting's text (settings-heading.tsx's OptionText): its short name in the row's colour, and under it a smaller,
+ * softer line saying more, as Add to Steam's has.
+ */
+.settings-pane .option-text { display: grid; gap: 1px; min-width: 0; padding-block: 6px; }
+.settings-pane .option-name { font-size: 14px; }
+.settings-pane .option-description { color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+.settings-pane .ql-field-label:has(> .option-text) { font-weight: inherit; }
+/* Light theme: a switch that's off keeps its name as dark as a dropdown's, not softened. */
+:root[data-theme="light"] .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover) { color: var(--text-2); }
+/* A dropdown's name (Mouse wheel speed, Theme…) set as a switch's is: same weight, size and colour. */
+.settings-pane .ql-field > .ql-field-label { font-size: 14px; font-weight: 400; color: inherit; }
+/* Every setting's name a little bolder (switches, dropdowns, Add to Steam); their descriptions stay regular. */
+.settings-pane :is(.toggle, .ql-field > .ql-field-label, .steam-row-name, .option-name) { font-weight: 550; }
+.settings-pane .option-description, .settings-pane .steam-row-text > .muted { font-weight: 400; }
+/* A row's buttons on its right (Background music's), side by side. */
+.settings-pane .steam-row-line > .music-buttons { flex: none; display: flex; gap: 8px; margin: 0; }
+
+/*
+ * Settings → Top Bar's row of its buttons: on a rounded box of its own, the buttons centred in it, always one line
+ * (four dividers at most, top-bar-buttons.tsx); + dimmed once there are as many as there can be.
+ */
+.settings-pane .top-bar-chips { justify-content: center; flex-wrap: nowrap; margin-right: -12px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--strong) 5%, transparent); border: 1px solid var(--line); }
+.top-bar-chips .top-bar-add[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+
+/*
+ * Light theme: Top Bar's row with more contrast. A button that's on: the accent's full blue, its icon white. One that's
+ * off: its icon the page's dark grey on a faint grey, barely faded. + and dividers the same.
+ */
+:root[data-theme="light"] .top-bar-chips .top-bar-chip { opacity: 0.8; color: var(--text-2); background: color-mix(in srgb, var(--strong) 6%, transparent); }
+:root[data-theme="light"] .top-bar-chips .top-bar-chip:not(.on):hover { opacity: 1; color: var(--strong); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+:root[data-theme="light"] .top-bar-chips .top-bar-chip.on { opacity: 1; color: #fff; background: var(--accent); }
+:root[data-theme="light"] .top-bar-chips .top-bar-chip.on:hover { background: color-mix(in srgb, var(--accent) 85%, #000); }
+:root[data-theme="light"] .top-bar-chips .top-bar-add { color: var(--text-2); }
+
+/*
+ * A part's box with more room, the same on all four sides (18px): its icon that far in from the left, its switches and
+ * dropdowns that far in from the right (their rows reach 12px into it), its heading's box and hover box to match.
+ */
+.settings-pane:not(.settings-results) > .settings-section:has(> h3) { margin-inline: -18px; padding: 18px; }
+.settings-pane:not(.settings-results) > .settings-section:not([data-folded="true"]) > h3 { padding-bottom: 18px; }
+.settings-pane:not(.settings-results) > .settings-section:not([data-folded="true"]) > h3[role="button"]::before { inset: -18px -18px 0; }
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3[role="button"]::before { inset: -25px -18px -25px; }
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3 { padding-bottom: 0; }
+
+/* A reorder button whose name shows in the top bar: its icon, then its name's first letter and "…", the button wide enough for both. */
+.settings-pane .top-bar-chips .top-bar-chip:has(> .chip-initial) { width: auto; gap: 4px; padding: 0 10px; }
+.top-bar-chips .chip-initial { font-size: 12.5px; font-weight: 600; }
+
+/*
+ * Account as the other top bar buttons: with Show button names its name (or Sign in) beside its icon, else the icon
+ * alone, a round button as theirs are.
+ */
+.account button.account-sign-in { display: inline-flex; align-items: center; gap: 7px; }
+.account button.account-sign-in > svg { flex: none; color: var(--accent); }
+.account.icon-only :is(button.account-button, button.account-sign-in) > span { display: none; }
+.account.icon-only :is(button.account-button, button.account-sign-in) { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+.account.icon-only button.account-button > svg:last-child { display: none; }
+
+/*
+ * Account's button at rest: no fill of its own (it looked hovered), lit only under the pointer or with its menu open,
+ * as the other top bar buttons. Signed in, its icon filled with the accent; signed out, an outline in the muted grey.
+ */
+.topbar .account button:is(.account-button, .account-sign-in) { background: transparent; }
+.topbar .account button:is(.account-button, .account-sign-in):is(:hover, [aria-expanded="true"]) { background: var(--field); color: var(--strong); }
+.topbar .account button.account-button > svg:first-child { color: var(--accent); fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.topbar .account button.account-sign-in > svg { color: var(--text-3); fill: none; }
+.topbar .account button.account-sign-in:hover > svg { color: var(--strong); }
+
+/* Account's button without its name (Show button names off): its menu opens on the name, ticked as signed in. */
+body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-items: center; gap: 8px; }
+.account-menu-name .account-menu-check { flex: none; color: #22c55e; }
+
+/* The window's buttons (minimise, maximise, close) set further apart from the top bar's other buttons. */
+.topbar .window-controls { margin-left: 0; }
+.topbar:is([data-compact="2"], [data-compact="3"]) .window-controls { margin-left: -6px; }
+
+/*
+ * The window's buttons, as the top bar's others: rounded boxes (8px), not full-height squares. Under the pointer,
+ * minimise and maximise turn a dark blue and close a dark red, their icons white.
+ */
+.topbar .window-controls { align-items: center; gap: 4px; padding-right: 8px; }
+.topbar .window-controls button { width: 40px; min-height: 0; height: 34px; border-radius: 8px; transition: background-color 0.12s, color 0.12s; }
+.topbar .window-controls button:hover { background: color-mix(in srgb, var(--accent) 45%, #0b1220); color: #fff; }
+.topbar .window-controls button.close-window:hover { background: #8f1d14; color: #fff; }
+
+/* Light theme: sub-category headings (name and icon) a dark blue-grey rather than black. */
+:root[data-theme="light"] .settings-pane .settings-section > h3 { color: #334155; }
+/* Light theme: a folded part's hover box 20% darker (4.8% of the text colour, not 4%). */
+:root[data-theme="light"] .settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 4.8%, transparent); }
+/* A part's heading eases into and out of its hover: its box's colour, and its name's and icon's. */
+.settings-pane .settings-section > h3[role="button"] { transition: color 0.18s ease, border-color 0.18s ease; }
+.settings-pane .settings-section > h3[role="button"]::before { transition: background-color 0.18s ease; }
+.settings-pane .settings-section > h3[role="button"] > svg { transition: color 0.18s ease; }
+
+/* Dark theme: Settings' option names whiter at rest (on brightest, off a step softer, unavailable still faded). */
+:root:not([data-theme="light"]) .settings-page .settings-pane :is(.toggle, .ql-field):not(:has(> input:disabled)) { color: var(--text-2); }
+:root:not([data-theme="light"]) .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:checked:not(:disabled)) { color: color-mix(in srgb, var(--text-2) 50%, #fff); }
+:root:not([data-theme="light"]) .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)) { color: color-mix(in srgb, var(--text-2) 85%, transparent); }
+:root:not([data-theme="light"]) .settings-page .settings-pane .steam-row-name { color: var(--text-2); }
+:root:not([data-theme="light"]) .settings-page .settings-pane :is(.toggle, .ql-field):not(:has(> input:disabled)):is(:hover, :has(+ p.muted:hover)) { color: #fff; }
+/* Dark theme: every line under a name (options' descriptions, parts' descriptions) slightly darker. */
+:root:not([data-theme="light"]) .settings-pane :is(.option-description, .steam-row-text > .muted, .settings-section > p.muted, .settings-section > :is(.toggle, .ql-field) + p.muted, .ql-field-hint, h3 .heading-summary, h3 .heading-details) { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+
+/* A setting's row eases into and out of its hover: its box's colour and its name's, its description's with it. */
+.settings-pane :is(.toggle, .ql-field), .settings-pane :is(.toggle, .ql-field) + p.muted, .settings-pane .steam-row-line { transition: background-color 0.18s ease, color 0.18s ease; }
+.settings-pane :is(.toggle, .ql-field) :is(.option-name, .option-description, .ql-field-label) { transition: color 0.18s ease; }
+/* Top Bar's Home button: its three choices side by side, as wide as the rows, set in as they are. */
+.settings-pane .settings-section > .home-choice { max-width: none; margin: 0 -12px 0 20px; padding: 6px 12px; }
+.settings-pane .home-choice .segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
+/*
+ * …as a setting's row instead: its name on the left as any option's, the three choices small on the right where a
+ * dropdown would be.
+ */
+.settings-pane .settings-section > .home-choice { padding: 0 12px; }
+.settings-pane .home-choice .view-choice { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.settings-pane .home-choice .view-label { font-size: 14px; font-weight: 550; letter-spacing: 0; text-transform: none; color: inherit; }
+.settings-pane .home-choice .segmented { display: inline-flex; grid-template-columns: none; flex: none; }
+.settings-pane .home-choice .segmented button { padding: 5px 10px; font-size: 12.5px; gap: 6px; }
+
+/* Dark theme: a folded part's name and icon a soft grey at rest; full white only under the pointer or while it's open. */
+:root:not([data-theme="light"]) .settings-pane .settings-section[data-folded="true"] > h3[role="button"]:not(:hover) { color: var(--text-2); }
+/* Light theme, as dark: a folded part's name and icon a little lighter at rest; their usual blue-grey when hovered or open. */
+:root[data-theme="light"] .settings-pane .settings-section[data-folded="true"] > h3[role="button"]:not(:hover) { color: #536175; }
+
+/* A dropdown under the pointer: only a faint tint over its usual fill, easing in and out. */
+.settings-pane .ql-field > select { transition: background-color 0.2s ease, color 0.2s ease; }
+.settings-pane .ql-field[data-on-control] > select { background-color: color-mix(in srgb, var(--accent) 5%, var(--field)); }

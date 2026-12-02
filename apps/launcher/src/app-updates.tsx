@@ -6,14 +6,14 @@
  * early by asking, and right away, a release VirusTotal warned of or flagged asks first when the player installs it, though
  * an automatic update takes it without asking (store.tsx `installNow`).
  */
-import { PackageCheck, Rocket, ShieldCheck, Zap } from "lucide-react";
+import { Download, Clock, PackageCheck, Rocket, ShieldCheck, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useLauncher, type Settings } from "./store";
 import { track } from "./telemetry";
 import { DOWNLOADS_AT_ONCE, DOWNLOADS_AT_ONCE_CHOICES } from "./download-slots";
-import { SettingsDivider, SettingsHeading } from "./settings-heading";
+import { SettingsGroup, SettingsHeading } from "./settings-heading";
 
 type Mode = "wait" | "newest";
 
@@ -53,6 +53,7 @@ export function AppUpdatesSetting({ inSetup = false }: { inSetup?: boolean }) {
           details={t({ message: "Wait 48 hours so Quiver can withdraw a harmful release first, or update right away. Also automatic installs, pre-releases, the updates banner and how many download at once.", comment: "Settings: description under the App updates heading, while it's open" })}
         />
       )}
+      {!inSetup && <SettingsGroup icon={<Clock size={16} aria-hidden="true" />} title={<Trans comment="Settings → App updates: the group of when apps update">When to update</Trans>} />}
       <div className="update-choices" role="radiogroup" aria-label={t`How apps update`}>
         {option(
           "wait",
@@ -67,10 +68,10 @@ export function AppUpdatesSetting({ inSetup = false }: { inSetup?: boolean }) {
           t`Updates install as soon as they come out, without asking first. If one turns out to be harmful, you may already have it before Quiver can withdraw it. Quiver still stops releases it has blocked.`,
         )}
       </div>
-      {!inSetup && <SettingsDivider />}
+      {!inSetup && <SettingsGroup icon={<PackageCheck size={16} aria-hidden="true" />} title={<Trans comment="Settings → App updates: the group of installing updates by themselves and pre-releases">What to install</Trans>} />}
       {!inSetup && <AutoUpdatesSetting />}
       {!inSetup && <PrereleasesSetting />}
-      {!inSetup && <SettingsDivider />}
+      {!inSetup && <SettingsGroup icon={<Download size={16} aria-hidden="true" />} title={<Trans comment="Settings → App updates: the group of the updates banner and downloads at once">Downloads</Trans>} />}
       {!inSetup && <UpdatesBannerSetting />}
       {!inSetup && <DownloadsAtOnceSetting />}
     </section>
@@ -129,7 +130,7 @@ function UpdatesBannerSetting() {
             track("updates_banner_set", { on });
           }}
         />
-        <Trans comment="Setting: a banner over the library says how many app updates are waiting">Show a banner when updates are ready</Trans>
+        <Trans comment="Setting: a banner over the library says how many app updates are waiting">Updates banner</Trans>
       </label>
       <p className="muted">
         <Trans>When it&apos;s off, the library doesn&apos;t show it. The Downloads button still counts the updates waiting, and its page has Update all.</Trans>
