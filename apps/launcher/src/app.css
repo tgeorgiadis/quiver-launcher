@@ -15,6 +15,13 @@
 }
 /* A control moved to (spatial.ts) keeps room for its focus ring at the page's top and bottom. */
 .shell > main { flex: 1; min-height: 0; overflow-y: auto; scroll-padding-block: 8px; }
+/* The page's scrollbar: no track or arrows, the slider in a dark blue, lighter under the pointer and a brighter blue while it's held. */
+.shell > main::-webkit-scrollbar { width: 12px; background: transparent; }
+.shell > main::-webkit-scrollbar-track { background: transparent; }
+.shell > main::-webkit-scrollbar-thumb { background: #11212e; border-radius: 6px; }
+.shell > main::-webkit-scrollbar-thumb:hover { background: #15293a; }
+.shell > main::-webkit-scrollbar-thumb:active { background: #1c5f7c; }
+.shell > main::-webkit-scrollbar-button { display: none; }
 /* Beside the library's sidebar the page runs on under the controller's hints: a control moved to stays above them. */
 .shell:has(> main > div:not([hidden]) > .kept-screen > .kept-box > .library-split) > main { scroll-padding-bottom: calc(8px + var(--pad-hints, 0px)); }
 .topbar {
