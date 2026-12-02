@@ -3741,7 +3741,6 @@ msgid "Hoarder"
 msgstr "수집가"
 
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
-#. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Home button"
 msgstr ""
@@ -7386,7 +7385,6 @@ msgid "Show both names"
 msgstr "두 이름 모두 표시"
 
 #. Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons
-#. Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Show button names"
 msgstr ""
@@ -7455,7 +7453,6 @@ msgstr "카드에 표시"
 msgid "Show on Discord what I'm playing, or that I'm in Quiver Launcher"
 msgstr "Discord에 내가 플레이 중인 게임이나 Quiver Launcher 사용 중임을 표시"
 
-#. Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons
 #. Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Show page names"

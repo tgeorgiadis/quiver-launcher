@@ -372,15 +372,11 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
 }
 
 /**
- * A right-click on the top bar past its tabs: each of its buttons' pages or actions, whether the button shows or not,
- * then a way to the Top Bar settings. At the pointer, kept in the window; Escape, a click away or a scroll closes it.
+ * A right-click on the top bar past its tabs: its buttons that act, a line, those that open a page, a line, and a way
+ * to the Top Bar settings; whether each button shows or not. At the pointer, kept in the window; Escape, a click away
+ * or a scroll closes it. `active`: the button whose page is open, lit here as in the top bar.
  */
-/** `active`: the button whose page is open, lit here as in the top bar. */
 export function TopBarMenu({ x, y, active, onAct, onSettings, onClose }: { x: number; y: number; active?: TopBarButton; onAct: (b: TopBarButton) => void; onSettings: () => void; onClose: () => void }) {
-  const { settings, setSettings } = useLauncher();
-  const names = Boolean(settings.topBarNames);
-  const pageNames = Boolean(settings.topBarPageNames);
-  const home = settings.topBarHome ?? "full";
   return (
     <FloatingMenu x={x} y={y} className="top-bar-menu" label={t`Top Bar`} onClose={onClose}>
       {(pick) => (
@@ -397,28 +393,6 @@ export function TopBarMenu({ x, y, active, onAct, onSettings, onClose }: { x: nu
             ),
           )}
           <hr role="separator" />
-          <p className="menu-heading">
-            <Trans comment="Setting: how the top bar shows the Quiver Launcher logo, which goes to the library">Home button</Trans>
-          </p>
-          {HOME_CHOICES.map(([value, name]) => (
-            <button key={value} type="button" role="menuitemradio" aria-checked={home === value} data-item onClick={pick(() => setSettings({ ...settings, topBarHome: value === "full" ? undefined : value }))}>
-              {home === value ? <Check size={16} aria-hidden="true" /> : <span className="menu-check-space" aria-hidden="true" />}
-              <span>{name()}</span>
-            </button>
-          ))}
-          <hr role="separator" />
-          <button type="button" role="menuitemcheckbox" aria-checked={names} data-item onClick={pick(() => setSettings({ ...settings, topBarNames: !names || undefined }))}>
-            {names ? <Check size={16} aria-hidden="true" /> : <span className="menu-check-space" aria-hidden="true" />}
-            <span>
-              <Trans comment="Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons">Show button names</Trans>
-            </span>
-          </button>
-          <button type="button" role="menuitemcheckbox" aria-checked={pageNames} data-item onClick={pick(() => setSettings({ ...settings, topBarPageNames: !pageNames || undefined }))}>
-            {pageNames ? <Check size={16} aria-hidden="true" /> : <span className="menu-check-space" aria-hidden="true" />}
-            <span>
-              <Trans comment="Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons">Show page names</Trans>
-            </span>
-          </button>
           <button type="button" role="menuitem" data-item onClick={pick(onSettings)}>
             <SettingsIcon size={16} aria-hidden="true" />
             <span>
