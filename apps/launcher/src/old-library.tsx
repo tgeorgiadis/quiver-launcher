@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArchiveRestore, Check, FolderInput, History, LoaderCircle, SettingsIcon, X } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { bringsAlong, useLauncher } from "./store";
 import { native, type V3Library } from "./native";
@@ -246,19 +247,17 @@ export function FindOldLibrary({ shown }: { shown?: boolean }) {
   }, [shown]);
   return (
     <section ref={section} className="settings-section" aria-label={t`Quiver Launcher 3`}>
-      <h3>
-        <History size={17} aria-hidden="true" />
-        <Trans>Coming from Quiver Launcher 3?</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<History size={17} aria-hidden="true" />}
+        title={<Trans>Coming from Quiver Launcher 3?</Trans>}
+        summary={t({ message: "Import your old library", comment: "Settings: short description under the Coming from Quiver Launcher 3? heading" })}
+        details={t({ message: "Your Quiver Launcher 3 apps come over with their tags, hidden apps, pictures and tag filters. Nothing downloads again, and nothing is moved or deleted.", comment: "Settings: description under the Coming from Quiver Launcher 3? heading, while it's open" })}
+      />
       {(!library || done) && (
-        <>
-          <p className="muted">
-            <Trans>Show Quiver where your Quiver Launcher 3 folder is, and your apps come over with the tags you gave them, your hidden apps, the pictures you chose and your tag filters. Anything already installed plays from where it is, so nothing downloads again, and nothing is moved or deleted.</Trans>
-          </p>
-          <button onClick={choose}>
-            <FolderInput size={15} aria-hidden="true" /> <Trans>Choose my Quiver Launcher 3 folder…</Trans>
-          </button>
-        </>
+        // What it brings over is in its heading's description (SettingsHeading); here, just the way to start.
+        <button onClick={choose}>
+          <FolderInput size={15} aria-hidden="true" /> <Trans>Choose my Quiver Launcher 3 folder…</Trans>
+        </button>
       )}
       {problem && (
         <p className="job-error" role="status">

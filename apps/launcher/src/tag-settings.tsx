@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { Pencil, Tags, Trash2 } from "lucide-react";
 import { Button } from "@quiverlauncher/ui/controls";
@@ -84,10 +85,12 @@ export function TagSettings() {
   const any = own.length > 0 || theirs.length > 0;
   return (
     <section ref={section} className="settings-section" aria-label={t`Tags`}>
-      <h3>
-        <Tags size={17} aria-hidden="true" />
-        <Trans comment="Settings section: the player's own tags and the catalog's">Tags</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<Tags size={17} aria-hidden="true" />}
+        title={<Trans comment="Settings section: the player's own tags and the catalog's">Tags</Trans>}
+        summary={t({ message: "Manage your tags", comment: "Settings: short description under the Tags heading" })}
+        details={t({ message: "Rename or delete your own tags on every app at once, and hide the catalog's tags you don't want to see on this computer.", comment: "Settings: description under the Tags heading, while it's open" })}
+      />
       <p className="muted">
         {any ? (
           <Trans>Your own tags, which you can rename or delete on every app at once, and the tags your apps have from the catalog, which you can hide on this computer.</Trans>

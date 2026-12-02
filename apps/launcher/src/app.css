@@ -640,8 +640,9 @@ main.app-main { padding: 0 0 40px; }
 .download-cache { display: grid; gap: 12px; }
 /* Over a README the download cache kept, while quiverlauncher.com can't be reached (detail.tsx). */
 .readme-kept { margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: var(--field); color: var(--muted); font-size: 13px; }
-.settings-pane .download-cache button.update-choice { justify-content: flex-start; padding: 14px 16px; border: 1px solid var(--line); background: var(--panel); }
-.settings-pane .download-cache button.update-choice[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+/* Archive apps' and App updates' choices: cards, the one picked lit (in Settings, past its own buttons' look). */
+.settings-pane :is(.download-cache, .app-updates) button.update-choice { justify-content: flex-start; padding: 14px 16px; border: 1px solid var(--line); background: var(--panel); }
+.settings-pane :is(.download-cache, .app-updates) button.update-choice[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .cache-warning { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); border-radius: 8px; background: var(--field); color: var(--strong); font-size: 13px; }
 .cache-warning > svg { flex: none; margin-top: 1px; color: var(--danger); }
 .cache-usage { display: grid; gap: 6px; }
@@ -3154,7 +3155,7 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
  */
 .settings-pane:not(.settings-results) > .settings-section:has(> h3) {
   margin-inline: -12px; padding: 14px 12px 12px; border-radius: 12px;
-  background: color-mix(in srgb, var(--strong) 2.5%, transparent); transition: background-color 0.18s ease;
+  background: color-mix(in srgb, var(--strong) 4%, transparent); transition: background-color 0.18s ease;
 }
 .settings-pane:not(.settings-results) > .settings-section[data-folded="true"]:has(> h3) { background: transparent; }
 /* A description under a setting in a part inside another: lined up with its row, so the two light as one rectangle. */
@@ -3174,3 +3175,117 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 }
 .settings-nav button.settings-fold-all:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--strong); }
 .settings-nav button.settings-fold-all svg { color: inherit; }
+
+/*
+ * A part's heading (settings-heading.tsx): its name, and under it, smaller and greyer, what's in it: a short line while
+ * it's folded, a fuller one while it's open; both above the line under the heading, the name and line centred with the
+ * icon in the lit box.
+ */
+.settings-section > h3 .heading-text { display: grid; gap: 2px; min-width: 0; }
+.settings-section > h3 .heading-title { line-height: 1.3; }
+.settings-section > h3 :is(.heading-summary, .heading-details) { color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.45; }
+.settings-section:not([data-folded="true"]) > h3 .heading-summary { display: none; }
+.settings-section[data-folded="true"] > h3 .heading-details { display: none; }
+.settings-section > h3[role="button"]::after { align-self: center; margin-top: 0; }
+/* A folded part's heading on one line: its icon, its name, then its short description beside it, cut short if it must. */
+.settings-section[data-folded="true"] > h3 .heading-text { display: flex; align-items: baseline; gap: 12px; }
+.settings-section[data-folded="true"] > h3 .heading-title { flex: none; }
+.settings-section[data-folded="true"] > h3 .heading-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The short description at the right of a folded part's line, by its chevron. */
+.settings-section[data-folded="true"] > h3 .heading-text { flex: 1; }
+.settings-section[data-folded="true"] > h3 .heading-summary { margin-left: auto; text-align: right; }
+.settings-section[data-folded="true"] > h3[role="button"]::after { margin-left: 14px; }
+/*
+ * An open part's heading: its icon (and chevron) level with its name, not halfway down its longer description; and a
+ * thicker line under it.
+ */
+.settings-pane .settings-section:not([data-folded="true"]) > h3 { align-items: flex-start; border-bottom-width: 2px; }
+.settings-pane .settings-section:not([data-folded="true"]) > h3 > svg { margin-top: 3px; }
+.settings-pane .settings-section:not([data-folded="true"]) > h3[role="button"]::after { align-self: flex-start; margin-top: 8px; }
+/* A line between groups of settings in one part (settings-heading.tsx), as wide as their lit rows, with room either side. */
+.settings-pane .settings-section > hr.settings-divider { margin: 6px -12px 6px 20px; border: 0; border-top: 1px solid var(--line); }
+.settings-pane .settings-section .settings-section > hr.settings-divider { margin-left: -12px; }
+/*
+ * An open part's heading: no line under it, but a lighter grey rounded box behind its icon, name and description, a
+ * touch lighter still under the pointer (in place of the blue a folded heading lights with).
+ */
+.settings-pane .settings-section:not([data-folded="true"]) > h3 { border-bottom-color: transparent; }
+.settings-pane .settings-section:not([data-folded="true"]) > h3[role="button"]::before { background: color-mix(in srgb, var(--strong) 5%, transparent); transition: background-color 0.15s ease; }
+.settings-pane .settings-section:not([data-folded="true"]) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 7.5%, transparent); }
+/*
+ * An open top-level part's header box fills the top of its part's box: out to its edges and its top, with the same
+ * rounded top corners (12px), square below; the heading's room below matched to the part's above it, so it's centred.
+ */
+.settings-pane:not(.settings-results) > .settings-section:not([data-folded="true"]) > h3 { padding-bottom: 14px; }
+.settings-pane:not(.settings-results) > .settings-section:not([data-folded="true"]) > h3[role="button"]::before { inset: -14px -12px 0; border-radius: 12px 12px 0 0; }
+/*
+ * Settings' section list, as the top bar's tabs: the picked one on the field's grey, its icon blue and a blue line
+ * under it that grows from its middle; the others a little darker, name and icon, lit under the pointer.
+ */
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all) { position: relative; color: var(--text-3); transition: background-color 0.18s ease, color 0.18s ease; }
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all) svg { color: color-mix(in srgb, var(--muted) 80%, transparent); transition: color 0.18s ease; }
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all):hover { background: var(--field); color: var(--strong); }
+.settings-page[data-side-by-side] .settings-nav button[aria-current="page"] { background: var(--field); color: var(--strong); box-shadow: none; }
+.settings-page[data-side-by-side] .settings-nav button[aria-current="page"] svg { color: var(--accent); }
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all)::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 1px; height: 2px; border-radius: 4px; background: var(--accent);
+  transform: scaleX(0); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.settings-page[data-side-by-side] .settings-nav button[aria-current="page"]::after { transform: scaleX(1); opacity: 1; }
+/* The picked one's line stops short of its Collapse all button. */
+.settings-page[data-side-by-side] .settings-nav button[aria-current="page"]::after { right: 44px; }
+/*
+ * Settings → Top Bar's row: icons alone, all on one line, their names in a rounded tooltip above each on hover or
+ * focus, fading in.
+ */
+.top-bar-chips { flex-wrap: nowrap; }
+.settings-pane .top-bar-chips .top-bar-chip { position: relative; width: 38px; height: 38px; min-height: 38px; padding: 0; justify-content: center; border-radius: 10px; flex: none; }
+.top-bar-chips [data-tooltip] { position: relative; }
+.top-bar-chips [data-tooltip]::after {
+  content: attr(data-tooltip); position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--panel); box-shadow: 0 6px 18px var(--shadow); color: var(--strong);
+  font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.top-bar-chips [data-tooltip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+.top-bar-chips .top-bar-chip.held::after { opacity: 0; }
+/* The picked section's line at its left edge instead, upright and centred, growing from its middle. */
+.settings-page[data-side-by-side] .settings-nav button:not(.settings-fold-all)::after {
+  left: 4px; right: auto; top: 50%; bottom: auto; width: 3px; height: 18px; border-radius: 3px; transform: translateY(-50%) scaleY(0);
+}
+.settings-page[data-side-by-side] .settings-nav button[aria-current="page"]::after { right: auto; transform: translateY(-50%) scaleY(1); }
+/* A section just picked (settings-page.tsx): nothing in it eases or fades by itself, under the page's one fade. */
+.settings-page[data-switching] .settings-pane *, .settings-page[data-switching] .settings-pane *::before, .settings-page[data-switching] .settings-pane *::after { transition: none !important; animation: none !important; }
+/* Each section's pane, new as it's picked (settings-page.tsx), fades in: the one animation of a change of section. */
+.settings-page[data-side-by-side] .settings-pane:not(.settings-results) { animation: settings-pane-in 0.16s ease-out; }
+@keyframes settings-pane-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .settings-page .settings-pane { animation: none; } }
+/* Settings' search at the top of the page, centred and as large as Discover's, a line under it saying what it finds. */
+.settings-search-row { flex-wrap: wrap; margin: 0 0 18px; }
+.settings-search-row .settings-search { padding: 0 10px 0 15px; }
+.settings-search-row .settings-search-note { flex: 0 0 100%; margin: 8px 0 0; text-align: center; font-size: 13px; }
+/* App updates' first row: Quiver Launcher's version on the left, Check for updates on the right, as tall as a setting's row. */
+.settings-pane .version-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin: 0 -12px 0 20px; padding: 0 12px; font-size: 14px; color: var(--text-2); }
+/*
+ * A folded top-level part: under the pointer, a dark grey box filling the whole of it (its edges, its top and bottom),
+ * rounded as an open part's box is; and folded parts one under the other touch, with no gap between their boxes.
+ */
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3[role="button"]::before { inset: -14px -12px -12px; border-radius: 12px; }
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 4%, transparent); }
+.settings-pane:not(.settings-results) > .settings-section[data-folded="true"] + .settings-section[data-folded="true"] { margin-top: -14px; }
+/*
+ * A part's title that doesn't fold (data-no-fold: Restore and Reset's three): smaller, its fuller description always
+ * under it, no box, no chevron, no line.
+ */
+.settings-pane .settings-section[data-no-fold] > h3 { font-size: 16px; padding-bottom: 0; border-bottom: 0; }
+.settings-pane .settings-section[data-no-fold] > h3 > svg { width: 18px; height: 18px; margin-top: 2px; }
+.settings-pane .settings-section[data-no-fold] > h3 .heading-summary { display: none; }
+.settings-pane .settings-section[data-no-fold] > h3 .heading-details { display: block; }
+/* Never a button: no chevron, no lit box, no pointer, whatever it was marked before. */
+.settings-pane .settings-section[data-no-fold] > h3::before, .settings-pane .settings-section[data-no-fold] > h3::after { content: none !important; display: none !important; }
+.settings-pane .settings-section[data-no-fold] > h3 { cursor: default; }
+
+/* Reset everything's question in place of its button: the question, then Reset (red) and Cancel. */
+.settings-pane .reset-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--strong); font-size: 14px; }
+.settings-pane .reset-confirm button.danger { background: color-mix(in srgb, #ef4444 75%, #000); color: #fff; }
+.settings-pane .reset-confirm button.danger:hover { background: #ef4444; }

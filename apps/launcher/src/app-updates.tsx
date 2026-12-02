@@ -13,6 +13,7 @@ import { Trans } from "@lingui/react/macro";
 import { useLauncher, type Settings } from "./store";
 import { track } from "./telemetry";
 import { DOWNLOADS_AT_ONCE, DOWNLOADS_AT_ONCE_CHOICES } from "./download-slots";
+import { SettingsDivider, SettingsHeading } from "./settings-heading";
 
 type Mode = "wait" | "newest";
 
@@ -45,10 +46,12 @@ export function AppUpdatesSetting({ inSetup = false }: { inSetup?: boolean }) {
   return (
     <section className="settings-section app-updates" aria-label={t`App updates`}>
       {!inSetup && (
-        <h3>
-          <PackageCheck size={17} aria-hidden="true" />
-          <Trans>App updates</Trans>
-        </h3>
+        <SettingsHeading
+          icon={<PackageCheck size={17} aria-hidden="true" />}
+          title={<Trans>App updates</Trans>}
+          summary={t({ message: "Change how apps update", comment: "Settings: short description under the App updates heading" })}
+          details={t({ message: "Wait 48 hours so Quiver can withdraw a harmful release first, or update right away. Also automatic installs, pre-releases, the updates banner and how many download at once.", comment: "Settings: description under the App updates heading, while it's open" })}
+        />
       )}
       <div className="update-choices" role="radiogroup" aria-label={t`How apps update`}>
         {option(
@@ -64,8 +67,10 @@ export function AppUpdatesSetting({ inSetup = false }: { inSetup?: boolean }) {
           t`Updates install as soon as they come out, without asking first. If one turns out to be harmful, you may already have it before Quiver can withdraw it. Quiver still stops releases it has blocked.`,
         )}
       </div>
+      {!inSetup && <SettingsDivider />}
       {!inSetup && <AutoUpdatesSetting />}
       {!inSetup && <PrereleasesSetting />}
+      {!inSetup && <SettingsDivider />}
       {!inSetup && <UpdatesBannerSetting />}
       {!inSetup && <DownloadsAtOnceSetting />}
     </section>

@@ -22,28 +22,7 @@ export function ControlSettings() {
   const pads = usePads();
   // A controller's buttons as the one used last labels them (✕ ○ on a PlayStation pad).
   const labels = usePadLabels();
-  const [listening, setListening] = useState<{ action: Action; kind: "keys" | "pad" } | null>(null);
   const bindings = { keys: withDefaults(settings.keys, DEFAULT_KEYS), pad: withDefaults(settings.pad, DEFAULT_PAD) };
-  async function rebind(action: Action, kind: "keys" | "pad") {
-    setListening({ action, kind });
-    const binding = await captureNext(kind);
-    setListening(null);
-    if (binding) setSettings({ ...settings, [kind]: assign(bindings[kind], action, binding) });
-  }
-  const cell = (action: Action, kind: "keys" | "pad") => {
-    const now = listening?.action === action && listening.kind === kind;
-    const name = ACTION_NAMES[action];
-    return (
-      <button
-        aria-label={kind === "keys" ? t`${name}: keyboard` : t`${name}: controller`}
-        className={now ? "chosen" : ""}
-        disabled={Boolean(listening) && !now}
-        onClick={() => rebind(action, kind)}
-      >
-        {now ? (kind === "keys" ? t`Press a key…` : t`Press a button…`) : bindings[kind][action].map((b) => label(kind, b, labels)).join(" / ") || "—"}
-      </button>
-    );
-  };
   const closeCombo = CLOSE_COMBOS.find((c) => c.join("+") === settings.closeCombo?.join("+")) ?? CLOSE_COMBOS[0];
   const south = label("pad", "South", labels);
   const east = label("pad", "East", labels);
@@ -103,6 +82,38 @@ export function ControlSettings() {
           ))}
         </select>
       </label>
+    </section>
+  );
+}
+
+/** Settings → Controllers → Bindings: the key and the controller button for each action, picked by pressing them. */
+export function BindingSettings() {
+  const { settings, setSettings } = useLauncher();
+  const labels = usePadLabels();
+  const [listening, setListening] = useState<{ action: Action; kind: "keys" | "pad" } | null>(null);
+  const bindings = { keys: withDefaults(settings.keys, DEFAULT_KEYS), pad: withDefaults(settings.pad, DEFAULT_PAD) };
+  async function rebind(action: Action, kind: "keys" | "pad") {
+    setListening({ action, kind });
+    const binding = await captureNext(kind);
+    setListening(null);
+    if (binding) setSettings({ ...settings, [kind]: assign(bindings[kind], action, binding) });
+  }
+  const cell = (action: Action, kind: "keys" | "pad") => {
+    const now = listening?.action === action && listening.kind === kind;
+    const name = ACTION_NAMES[action];
+    return (
+      <button
+        aria-label={kind === "keys" ? t`${name}: keyboard` : t`${name}: controller`}
+        className={now ? "chosen" : ""}
+        disabled={Boolean(listening) && !now}
+        onClick={() => rebind(action, kind)}
+      >
+        {now ? (kind === "keys" ? t`Press a key…` : t`Press a button…`) : bindings[kind][action].map((b) => label(kind, b, labels)).join(" / ") || "—"}
+      </button>
+    );
+  };
+  return (
+    <section className="controls" aria-label={t`Bindings`}>
       <p className="muted">
         {listening ? t`Press what you want to use, or Esc to cancel.` : t`Pick a binding, then press the key or button to use for it.`}
       </p>

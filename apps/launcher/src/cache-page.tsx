@@ -18,6 +18,7 @@ import { Artwork, cardSources, coverOf } from "@quiverlauncher/ui";
 import { useLauncher } from "./store";
 import { pageArea } from "./spatial";
 import { boxZoom } from "./zoom";
+import { SettingsHeading } from "./settings-heading";
 
 const ICONS: Record<CacheMode, ReactNode> = {
   none: <Ban size={22} aria-hidden="true" />,
@@ -91,16 +92,12 @@ export function CacheSettingsSection({ onOpen }: { onOpen: (entry: Entry) => voi
   const mode = CACHE_MODES.find((m) => m.mode === cache.mode)!;
   return (
     <section className="settings-section download-cache" aria-label={t({ message: "Archive apps", comment: "Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)" })}>
-      <h3>
-        <Archive size={17} aria-hidden="true" />
-        <Trans comment="Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)">Archive apps</Trans>
-      </h3>
-      <p className="muted">
-        <Trans>
-          Keep the files Quiver downloads, to install them again without downloading, even offline, and as a backup of what was released. Each file is checked against the catalog before it's
-          installed.
-        </Trans>
-      </p>
+      <SettingsHeading
+        icon={<Archive size={17} aria-hidden="true" />}
+        title={<Trans comment="Heading in Settings → Apps: a folder of downloaded release files, kept to install again and as a backup (the download cache)">Archive apps</Trans>}
+        summary={t({ message: "Keep copies of your downloads", comment: "Settings: short description under the Archive apps heading" })}
+        details={t({ message: "Keep the files Quiver downloads, to install them again without downloading, even offline, and as a backup of what was released. Each file is checked against the catalog before it's installed.", comment: "Settings: description under the Archive apps heading, while it's open" })}
+      />
       <div className="update-choices" role="radiogroup" aria-label={t`What the download cache keeps`}>
         {CACHE_MODES.map((m) => (
           <button

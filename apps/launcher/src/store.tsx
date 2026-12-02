@@ -1566,6 +1566,11 @@ export type Settings = {
   scrollSpeed?: number;
   /** The wheel and the d-pad's steps scroll at once, not easing there. */
   smoothScrollOff?: boolean;
+  /** Settings' parts start folded away when a section opens (settings-page.tsx's useFolding); unset, open. */
+  settingsStartFolded?: boolean;
+  /** Settings' parts open or folded as the player left them, kept between starts: each part's, by section and heading. */
+  settingsRememberFolds?: boolean;
+  settingsFolds?: Record<string, boolean>;
   /** A sound file played behind the launcher, looped (music.ts), as in Quiver Launcher 3. */
   music?: string;
   /** Its volume, 0 to 1; unset, music.ts's default. */

@@ -10,8 +10,10 @@ import { menuArrows } from "./card-menu";
 import { Field } from "@quiverlauncher/ui/controls";
 import { zoom } from "./zoom";
 import { t } from "@lingui/core/macro";
+import { SettingsDivider, SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { useLauncher } from "./store";
+import { native } from "./native";
 import { DEFAULT_KEYS, DEFAULT_PAD, label as bindingLabel, withDefaults } from "./spatial";
 import { usePadLabels, usePads } from "./pad-hints";
 
@@ -89,7 +91,7 @@ const TOUCH_HOLD = 450;
  * right to move it and Confirm to put it down.
  */
 export function TopBarSettings({ shown }: { shown?: boolean }) {
-  const { settings, setSettings } = useLauncher();
+  const { settings, setSettings, config } = useLauncher();
   // Opened from the top bar's menu: scrolled to.
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -244,10 +246,22 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
 
   return (
     <section ref={section} className="settings-section" aria-label={t`Top Bar`}>
-      <h3>
-        <PanelTop size={17} aria-hidden="true" />
-        <Trans comment="Settings section: which of the top bar's buttons show, and their order">Top Bar</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<PanelTop size={17} aria-hidden="true" />}
+        title={<Trans comment="Settings section: which of the top bar's buttons show, and their order">Top Bar</Trans>}
+        summary={t({ message: "Customise the main window bar", comment: "Settings: short description under the Top Bar heading" })}
+        details={t({ message: "Choose which buttons the top bar shows and in what order, add dividers, show names beside the icons, pick the home button, and use the system's title bar.", comment: "Settings: description under the Top Bar heading, while it's open" })}
+      />
+      <Field label={<Trans comment="Setting: how the top bar shows the Quiver Launcher logo, which goes to the library">Home button</Trans>}>
+        <select value={settings.topBarHome ?? "full"} onChange={(e) => setSettings({ ...settings, topBarHome: e.target.value === "full" ? undefined : (e.target.value as "icon" | "none") })}>
+          {HOME_CHOICES.map(([value, name]) => (
+            <option key={value} value={value}>
+              {name()}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <SettingsDivider />
       <p className="muted">
         <TopBarHelp />
       </p>
@@ -277,7 +291,9 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
                 type="button"
                 className={`top-bar-chip${isDivider(b) ? " divider-chip" : ""}${on ? " on" : ""}${isHeld ? " held" : ""}${toggled === b ? " toggled" : ""}`}
                 aria-pressed={on}
-                aria-label={isDivider(b) ? t({ message: "Divider", comment: "Settings → Top Bar: a thin line between the top bar's buttons" }) : undefined}
+                // Its icon alone: its name on hover, in a tooltip (app.css), and for a screen reader.
+                aria-label={isDivider(b) ? t({ message: "Divider", comment: "Settings → Top Bar: a thin line between the top bar's buttons" }) : label(b)}
+                data-tooltip={isDivider(b) ? t({ message: "Divider", comment: "Settings → Top Bar: a thin line between the top bar's buttons" }) : label(b)}
                 data-button={b}
                 data-reorder
                 data-held={isHeld || undefined}
@@ -310,10 +326,7 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
                 {isDivider(b) ? (
                   <span className="divider-line" aria-hidden="true" />
                 ) : (
-                  <>
-                    {ICONS[b]}
-                    <span>{label(b)}</span>
-                  </>
+                  ICONS[b]
                 )}
               </button>
             );
@@ -323,21 +336,13 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
           type="button"
           className={`top-bar-add${held && isDivider(held.b) ? " removes" : ""}${removing ? " over" : ""}`}
           aria-label={held && isDivider(held.b) ? t({ message: "Remove the divider", comment: "Settings → Top Bar: the + button while a divider is dragged onto it" }) : t({ message: "Add a divider", comment: "Settings → Top Bar: the + button after the top bar's buttons" })}
-          title={t({ message: "Add a divider", comment: "Settings → Top Bar: the + button after the top bar's buttons" })}
+          data-tooltip={held && isDivider(held.b) ? t({ message: "Remove the divider", comment: "Settings → Top Bar: the + button while a divider is dragged onto it" }) : t({ message: "Add a divider", comment: "Settings → Top Bar: the + button after the top bar's buttons" })}
           onClick={addDivider}
         >
           <Plus size={16} aria-hidden="true" />
         </button>
       </div>
-      <Field label={<Trans comment="Setting: how the top bar shows the Quiver Launcher logo, which goes to the library">Home button</Trans>}>
-        <select value={settings.topBarHome ?? "full"} onChange={(e) => setSettings({ ...settings, topBarHome: e.target.value === "full" ? undefined : (e.target.value as "icon" | "none") })}>
-          {HOME_CHOICES.map(([value, name]) => (
-            <option key={value} value={value}>
-              {name()}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <SettingsDivider />
       <label className="toggle">
         <input type="checkbox" checked={Boolean(settings.topBarNames)} onChange={(e) => setSettings({ ...settings, topBarNames: e.target.checked || undefined })} />
         <Trans comment="Setting: the top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons">Show button names</Trans>
@@ -346,6 +351,21 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
         <input type="checkbox" checked={Boolean(settings.topBarPageNames)} onChange={(e) => setSettings({ ...settings, topBarPageNames: e.target.checked || undefined })} />
         <Trans comment="Setting: the top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons">Show page names</Trans>
       </label>
+      {/* The system's title bar over the window, in place of the window's buttons at the top bar's end. */}
+      {(config.os === "windows" || config.os === "linux") && <SettingsDivider />}
+      {(config.os === "windows" || config.os === "linux") && (
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={Boolean(settings.systemTitleBar)}
+            onChange={(e) => {
+              setSettings({ ...settings, systemTitleBar: e.target.checked });
+              void native.setSystemTitleBar(e.target.checked);
+            }}
+          />
+          <Trans>Use the system's title bar (instead of Quiver's own window buttons)</Trans>
+        </label>
+      )}
       {dividerMenu &&<DividerMenu x={dividerMenu.x} y={dividerMenu.y} onRemove={() => removeDivider(dividerMenu.id)} onClose={closeDividerMenu} />}
     </section>
   );

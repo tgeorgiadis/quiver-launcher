@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
 import { t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { defaultHost, providerById, providerForHost } from "@quiverlauncher/api";
 import { native } from "./native";
@@ -44,16 +45,12 @@ export function RepositoryTokens() {
 
   return (
     <section className="settings-section" aria-label={t`Other repository tokens`}>
-      <h3>
-        <KeyRound size={17} aria-hidden="true" />
-        <Trans>Other repository tokens</Trans>
-      </h3>
-      <p className="muted">
-        <Trans>
-          Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this
-          computer&apos;s keychain and sent only to the host it belongs to.
-        </Trans>
-      </p>
+      <SettingsHeading
+        icon={<KeyRound size={17} aria-hidden="true" />}
+        title={<Trans>Other repository tokens</Trans>}
+        summary={t({ message: "Add tokens for other hosts", comment: "Settings: short description under the Other repository tokens heading" })}
+        details={t({ message: "Apps you add from a self-hosted forge, Codeberg, Bitbucket or a release feed use the token you save for that host. A token is kept in this computer's keychain and sent only to the host it belongs to.", comment: "Settings: description under the Other repository tokens heading, while it's open" })}
+      />
       {hosts.map((h) => (
         <HostToken key={h} host={h} />
       ))}

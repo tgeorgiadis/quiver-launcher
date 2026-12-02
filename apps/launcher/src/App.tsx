@@ -81,7 +81,7 @@ type View =
   | { kind: "app"; entry: Entry; at?: PageAt }
   | { kind: "game"; game: GameLink }
   | { kind: "downloads" }
-  | { kind: "settings"; section?: "general" | "library" | "copies" | "cloud" | "updates"; anchor?: "v3" | "top-bar" }
+  | { kind: "settings"; section?: "general" | "library" | "copies" | "cloud" | "app-updates" | "updates"; anchor?: "v3" | "top-bar" }
   // ("copies" and "cloud": Apps, at its Game copies or App cloud saves.)
   // A discussion opens in Community, at it, from wherever there's a link to one (a followed one's, the site's).
   | { kind: "community"; thread?: string };
@@ -561,7 +561,7 @@ export function App() {
             {/* Once, for a player set up before Game copies: where their ROMs and disc images are. */}
             <GameCopiesNotice onOpen={() => open({ kind: "settings", section: "copies" })} />
             {/* Once, for a player set up before there was a choice: how apps update. */}
-            <AppUpdatesNotice onOpen={() => open({ kind: "settings", section: "updates" })} />
+            <AppUpdatesNotice onOpen={() => open({ kind: "settings", section: "app-updates" })} />
             {/* Across the window under the top bar in the Sidebar layout, edge to edge. */}
             <AnnouncementBanner edge={!strip} onOpen={() => setAnnouncementsOpen(true)} onOpenApp={openApp} />
           </div>
