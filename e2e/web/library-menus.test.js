@@ -21,7 +21,7 @@ test("the new playlist's field lets the d-pad back out, with no playlists to go 
 });
 
 for (const mode of ["the usual library", "TV mode"]) {
-  test(`in ${mode}, what Add to Steam says shows wherever the page is scrolled: a failure takes the focus, a success doesn't`, async () => {
+  test(`in ${mode}, what the Steam submenu says shows wherever the page is scrolled: a failure takes the focus, a success doesn't`, async () => {
     const s2 = await openApp({ state: installed });
     try {
       const a = s2.app;
@@ -37,7 +37,7 @@ for (const mode of ["the usual library", "TV mode"]) {
           window.__TAURI_INTERNALS__.invoke = (cmd, args) => (cmd !== "add_to_steam" ? invoke(cmd, args) : answer.fails ? Promise.reject(answer.text) : Promise.resolve(answer.text));
         }, answer);
       await steamAnswers({ fails: true, text: "Steam said no." });
-      await toMenuItem(a, "Add to Steam", { manage: true });
+      await toMenuItem(a, "Launch through Quiver", { steam: true });
       await reach.press(a, "South");
       await s2.page.locator('[role="dialog"][aria-label="Notice"] >> text=Steam said no.').waitFor();
       await s2.until(async () => (await focusIs(a)) === "OK");
@@ -45,7 +45,7 @@ for (const mode of ["the usual library", "TV mode"]) {
       await s2.page.locator('[role="dialog"][aria-label="Notice"]').waitFor({ state: "detached" });
 
       await steamAnswers({ text: "Test Port is in Steam." });
-      await toMenuItem(a, "Add to Steam", { manage: true });
+      await toMenuItem(a, "Launch through Quiver", { steam: true });
       await reach.press(a, "South");
       const toast = s2.page.locator('.toast[role="status"]');
       await toast.waitFor();
@@ -56,6 +56,62 @@ for (const mode of ["the usual library", "TV mode"]) {
     }
   });
 }
+
+test("the Steam submenu's two choices say whether to bypass Quiver", async () => {
+  const s2 = await openApp({ state: installed });
+  try {
+    const a = s2.app;
+    await s2.page.locator("article[data-slug]").first().waitFor();
+    await reach.install(a);
+    await s2.page.evaluate(() => {
+      const { invoke } = window.__TAURI_INTERNALS__;
+      window.__TAURI_INTERNALS__.invoke = (cmd, args) => {
+        if (cmd === "add_to_steam") {
+          window.__calls.push({ cmd, args });
+          return Promise.resolve("Added.");
+        }
+        return invoke(cmd, args);
+      };
+    });
+    await toMenuItem(a, "Launch through Quiver", { steam: true });
+    assert.match(await focusIs(a), /Launch through Quiver/);
+    await reach.press(a, "South");
+    await s2.until(() => a.execute(() => window.__calls.some((c) => c.cmd === "add_to_steam" && c.args.bypass === false)));
+    await toMenuItem(a, "Bypass Quiver (no cloud saves)", { steam: true });
+    assert.match(await focusIs(a), /Bypass Quiver/);
+    await reach.press(a, "South");
+    await s2.until(() => a.execute(() => window.__calls.some((c) => c.cmd === "add_to_steam" && c.args.bypass === true)));
+  } finally {
+    await s2.close();
+  }
+});
+
+test("Add to Steam opens beside Manage, with the menu still there", async () => {
+  const s2 = await openApp({ state: installed });
+  try {
+    const a = s2.app;
+    await s2.page.locator("article[data-slug]").first().waitFor();
+    await reach.install(a);
+    await toMenuItem(a, "Add to Steam", { manage: true });
+    const manage = s2.page.locator('.game-submenu[aria-label="Manage"]');
+    await manage.waitFor();
+    await reach.press(a, "DPadRight");
+    const steam = s2.page.locator('.game-submenu[aria-label="Add to Steam"]');
+    await steam.waitFor();
+    assert.equal(await s2.page.locator(".card-menu-panel").isVisible(), true, "the context menu stays");
+    assert.equal(await manage.isVisible(), true, "Manage stays open behind its choices");
+    const [manageBox, steamBox, itemBox] = await Promise.all([
+      manage.boundingBox(),
+      steam.boundingBox(),
+      manage.locator('[role="menuitem"]', { hasText: "Add to Steam" }).boundingBox(),
+    ]);
+    assert.ok(manageBox && steamBox && itemBox);
+    assert.ok(steamBox.x >= manageBox.x + manageBox.width - 6, "its choices sit to the side of Manage");
+    assert.ok(Math.abs(steamBox.y - itemBox.y) < 20, "level with the Add to Steam item");
+  } finally {
+    await s2.close();
+  }
+});
 
 test("on Windows, where Steam is running Quiver, Add to Steam is greyed out, saying why", async () => {
   const s2 = await openApp({ state: installed, config: { steamRunsUs: true, os: "windows" } });

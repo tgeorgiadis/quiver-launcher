@@ -686,7 +686,9 @@ main.app-main { padding: 0 0 40px; }
   border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg);
 }
 .shortcuts { display: grid; gap: 8px; }
+.shortcuts .panel-action { white-space: normal; }
 .shortcuts p { font-size: 13px; }
+.steam-choices { display: grid; gap: 6px; }
 .field-label { font-size: 13px; font-weight: 500; color: var(--text-3); }
 .art-field { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: start; }
 .art-preview { width: 64px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); }
@@ -1380,6 +1382,9 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .game-submenu.left { right: calc(100% - 2px); }
 /* Where neither side has room (a phone), it opens under its item instead. */
 .game-submenu.below { position: static; min-width: 0; padding: 0 0 0 12px; border: 0; background: none; box-shadow: none; }
+/* Add to Steam's two choices are a submenu of Manage's panel, level with the item that opened them. */
+.game-submenu.steam { z-index: 2; }
+.game-submenu.steam.below { padding-left: 24px; }
 .game-menu-check { display: inline-grid; place-items: center; width: 14px; color: var(--accent); }
 /* Play with: a program's folder after its name, quieter; a note when there's none. */
 .game-menu-path { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; }
