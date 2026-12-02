@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isDivider, isPageButton, TopBarMenu, topBarLabel, topBarOrder, topBarShows, type TopBarButton } from "./top-bar-buttons";
-import { ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
+import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X } from "lucide-react";
 import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
@@ -914,6 +914,7 @@ function BrowsePage({
       <div className="browse-bar">
         <div className="browse-tools page-tools">
           <span className="quiet-select">
+            <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
             <select
               aria-label={t({ message: "Sort", comment: "The order the catalog's apps are listed in" })}
               value={searching ? "" : (filters.sort ?? "added")}
@@ -934,7 +935,7 @@ function BrowsePage({
             aria-controls="browse-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <SlidersHorizontal size={15} /> <Trans>Filters</Trans>
+            <Filter size={15} /> <Trans>Filters</Trans>
             {filterCount > 0 && <span className="tool-count">{filterCount}</span>}
           </button>
           {/* How Browse's cards look, as the library's View menu sets its own; Settings has the same. */}

@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as KeyEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Folder, ArrowUpDown, Filter, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -155,6 +155,8 @@ export function LibraryPage({
   const sidebar = view.layout === "sidebar" && fits && Boolean(page);
   // The grid's tabs and playlists down a panel on its left, where it fits; along the top where it doesn't, or in TV mode.
   const panel = !sidebar && view.playlists === "side" && fits && !tv;
+  // Playlists shown nowhere (View options' Playlists: None): no tabs, panel or way to add one, and a playlist open goes back to All.
+  const noPlaylists = view.playlists === "none";
   // A right-click on the tabs, or the panel: a way to move them to the other place.
   const placeMenu = useRef<((x: number, y: number) => void) | null>(null);
   // The playlist it was opened on, which it can move up or down too.
@@ -381,6 +383,10 @@ export function LibraryPage({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = new Set(settings.hidden);
   const collection = collections.find((c) => c.key === tab);
+  // Playlists put away (Playlists: None) while one was open: the library goes back to All.
+  useEffect(() => {
+    if (noPlaylists && collection) setTab("all");
+  }, [noPlaylists, collection]);
   const makers = Object.fromEntries(consoles.map((c) => [c.id, c.brand]));
   // A followed playlist's apps come from the shared playlist on the site: undefined while loading, null once it's not shared, "failed" offline.
   const [list, setList] = useState<SharedList | null | undefined | "failed">();
@@ -584,7 +590,8 @@ export function LibraryPage({
     ["all", t({ message: "All", comment: "Library tab: every app in the library" })],
     ...(updates.length || tab === "updates" ? [["updates", t({ message: `Updates (${updateCount})`, comment: "Library tab: apps with an update" })] as [Tab, string]] : []),
     ...(hidden.size || tab === "hidden" ? [["hidden", t({ message: `Hidden (${hiddenCount})`, comment: "Library tab: apps the player hid" })] as [Tab, string]] : []),
-    ...collections.map((c): [Tab, string] => [c.key, c.name]),
+    // No playlists where the player chose None (View options' Position): the library's own tabs alone.
+    ...(noPlaylists ? [] : collections.map((c): [Tab, string] => [c.key, c.name])),
   ];
   // None in the row while they're in the panel: the tools have it to themselves.
   tabKeys.current = panel ? [] : tabs.map(([key]) => key);
@@ -628,7 +635,7 @@ export function LibraryPage({
           ]}
     />
   );
-  const addPlaylist = (
+  const addPlaylist = !noPlaylists && (
     <Menu
       label={t`Add a playlist`}
       icon={<Plus size={15} />}
@@ -892,11 +899,24 @@ export function LibraryPage({
   const tileLines = view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0);
   const gridStyle = { "--tile-lines": tileLines } as CSSProperties;
   // The triggers jump through a grid: a letter at a time by name, else a screen. A card for each game, or each app.
-  const grid = (entries: Entry[]) => (
-    <div className={gridClass} style={gridStyle} data-jump={byLetter ? "letters" : "pages"} ref={byLetter ? letterGrid : undefined}>
-      {(view.byGame ? stacks(entries, sortFacts) : entries).map(card)}
-    </div>
-  );
+  // Sorted by name, with Group by's A new row for each letter: each first letter starts a row of its own (a break the
+  // grid's whole width before it), in each section.
+  const letterRows = view.letterRows && (order === "name" || order === "game");
+  const letterOfCard = (entry: Entry | Stack) => (isStack(entry) ? letterOf(entry.game.title) : letterFor(entry));
+  const grid = (entries: Entry[]) => {
+    const cards = view.byGame ? stacks(entries, sortFacts) : entries;
+    return (
+      <div className={gridClass} style={gridStyle} data-jump={byLetter ? "letters" : "pages"} ref={byLetter ? letterGrid : undefined}>
+        {letterRows
+          ? cards.flatMap((entry, i) => {
+              const letter = letterOfCard(entry);
+              const starts = i > 0 && letter !== letterOfCard(cards[i - 1]);
+              return starts ? [<div key={`row:${letter}:${i}`} className="letter-row-break" aria-hidden="true" />, card(entry)] : [card(entry)];
+            })
+          : cards.map(card)}
+      </div>
+    );
+  };
   const on = Object.entries(filters).filter(([key, value]) => value && applies(key)).length;
   // An empty library over apps still installed here: their section says it all.
   const nothing = items.length === 0 && !(loose.length && tab === "all" && !search && !filtering);
@@ -965,6 +985,7 @@ export function LibraryPage({
               </span>
             )}
             <span className="quiet-select library-sort">
+              <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
               <select aria-label={t({ message: "Sort", comment: "Label of the library's sort order" })} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
                 {LIBRARY_SORTS.map(([value, label]) => (
                   <option key={value} value={value}>
@@ -984,7 +1005,7 @@ export function LibraryPage({
               aria-controls="library-filters"
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
-              <SlidersHorizontal size={15} />{" "}
+              <Filter size={15} />{" "}
               <span className="tool-label">
                 <Trans>Filters</Trans>
               </span>
@@ -1054,10 +1075,11 @@ export function LibraryPage({
         )}
         {shelvesBy
           ? shelves.map(([name, entries]) => (
-              <section key={name} className="console-section" aria-label={name}>
-                {/* Its heading folds its apps away, and back. */}
+              <section key={name} className={`console-section${view.groupBoxes ? " boxed" : ""}`} aria-label={name}>
+                {/* Its heading folds its apps away, and back; with Group by's icons, one before its name (the same for each, for now). */}
                 <h2>
                   <button type="button" className="section-fold" aria-expanded={!folded.has(name)} onClick={() => fold(name)}>
+                    {view.groupIcons && <Folder size={17} className="section-icon" aria-hidden="true" />}
                     {name}
                     <ChevronDown size={18} aria-hidden="true" />
                   </button>
@@ -1181,7 +1203,7 @@ function PlaylistsTip({ panel, fits, onPanel }: { panel: boolean; fits: boolean;
   const { settings, setSettings, config } = useLauncher();
   const { view } = useLibraryView();
   // Not while 3.x's library is still being offered (old-library.tsx), one notice at a time.
-  const due = !settings.playlistsTipSeen && Boolean(settings.oldLibraryNoticeSeen) && !panel && fits && view.layout === "grid" && config.os !== "android" && config.os !== "ios";
+  const due = !settings.playlistsTipSeen && Boolean(settings.oldLibraryNoticeSeen) && !panel && fits && view.layout === "grid" && view.playlists !== "none" && config.os !== "android" && config.os !== "ios";
   // A library brought over from 3.x says so; else whether 3.x's is still on this computer, asked once.
   const [old, setOld] = useState<boolean | undefined>(settings.cameFromV3 || undefined);
   useEffect(() => {

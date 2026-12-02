@@ -120,7 +120,7 @@ test("the playlist dialogs, from Add a playlist", async () => {
 });
 
 test("a game's card: Y lists its ports, B and Get there put the focus back on the card, Cancel keeps it on the port's line, and A plays the port played or got last", async () => {
-  // Test Port's game, with Test Remake too: one card for both, as View options' One card for each game has them.
+  // Test Port's game, with Test Remake too: one card for both, as View options' Combine same game has them.
   const game = await openApp({
     state: { ...state, settings: { library: { byGame: true } }, library: [...state.library, { id: "entry_test-remake", slug: "test-remake", addedAt: Date.now() - 86400_000 }] },
     // A computer none of the mock's files are for, so Get asks which.

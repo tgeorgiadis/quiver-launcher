@@ -1078,6 +1078,16 @@ msgstr "Um mantenedor analisou o problema que você relatou sobre {app} e deixou
 msgid "A moderator hid your feedback, so others can't see it."
 msgstr "Um moderador ocultou seu feedback, então os outros não podem vê-lo."
 
+#. Tooltip in the library's View options: Show names on cards
+#: ../../apps/launcher/src/library-view.tsx
+msgid "A name under each card's picture. While it's off, cards show the picture alone, so Large name, Wrap long names and Show on cards can't be changed."
+msgstr ""
+
+#. Library Group by menu: sorted by name, each first letter starts a row of its own
+#: ../../apps/launcher/src/library-view.tsx
+msgid "A new row for each letter"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "A playlist by {owner} · {count, plural, one {# app} other {# apps}}"
 msgstr "Uma playlist de {owner} · {count, plural, one {# app} other {# apps}}"
@@ -1100,6 +1110,11 @@ msgstr "Há aspas sem fechar."
 
 #: ../../apps/launcher/src/game-report-prompt.tsx
 msgid "A report has the app and its version, your system, and the text above. Folder and user names are taken out."
+msgstr ""
+
+#. Tooltip in the library's Group by menu: Group backgrounds
+#: ../../apps/launcher/src/library-view.tsx
+msgid "A rounded box behind each group, its name and all its apps, so the groups stand apart."
 msgstr ""
 
 #: ../../apps/launcher/src/custom-art.tsx
@@ -1474,6 +1489,11 @@ msgstr "Uma build inicial ou experimental que o desenvolvedor marcou como versã
 msgid "an engine flags one of its files. A lone detection is often a false alarm."
 msgstr "um mecanismo acusa um dos arquivos. Uma detecção isolada costuma ser alarme falso."
 
+#. Tooltip in the library's Group by menu: Show group icons
+#: ../../apps/launcher/src/library-view.tsx
+msgid "An icon before each group's name. For now every group has the same one."
+msgstr ""
+
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
 msgstr "Aviso"
@@ -1633,6 +1653,11 @@ msgstr "Os apps da sua biblioteca também aparecem aqui."
 msgid "Apps in your library shown"
 msgstr "Apps da sua biblioteca visíveis"
 
+#. Tooltip in the library's View options: Grey out apps that aren't installed
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Apps in your library that aren't installed on this computer get a greyed picture, so the ones ready to play stand out."
+msgstr ""
+
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "Apps install each new release as soon as it's out, without asking. Apps installed with a Windows installer still ask, as their setup needs you."
 msgstr "Os apps instalam cada nova versão assim que ela sai, sem perguntar. Apps instalados com um instalador do Windows continuam perguntando, porque a instalação deles precisa de você."
@@ -1656,6 +1681,11 @@ msgstr "Apps colocados numa playlist são adicionados à sua biblioteca."
 #: ../../apps/launcher/src/library.tsx
 msgid "Apps Quiver downloads and updates, from the catalog or a repository"
 msgstr "Apps que o Quiver baixa e atualiza, do catálogo ou de um repositório"
+
+#. Tooltip in the library's View options: Combine same game
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Apps that play the same game share one card, which lists them. While it's on, those cards show the game's name, so Large name can't be changed."
+msgstr ""
 
 #: ../../apps/launcher/src/app-files.tsx
 msgid "Apps that support it keep their saves and settings in their own folder. Apps you've already installed don't change."
@@ -2005,6 +2035,11 @@ msgstr "Cancelar download"
 #: ../../apps/launcher/src/App.tsx
 msgid "Cancel downloading {name}"
 msgstr "Cancelar o download de {name}"
+
+#. Library View menu: opens a side menu of options for how the library's cards look
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Card customisation options"
+msgstr ""
 
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card image"
@@ -2539,6 +2574,11 @@ msgstr "Recolher todas as seções"
 #. Settings sections start: folded away
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Collapsed"
+msgstr ""
+
+#. Library view option: a game's ports (apps that play it) share one card, which lists them
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Combine same game"
 msgstr ""
 
 #: ../../apps/launcher/src/old-library.tsx
@@ -3142,6 +3182,11 @@ msgstr ""
 msgid "Each backup is also sent to your account, which keeps the newest {keep} of each app. {used} of {limit} used."
 msgstr "Cada backup também é enviado para a sua conta, que mantém os {keep} mais recentes de cada app. {used} de {limit} em uso."
 
+#. Tooltip in the library's View options: A new row for each letter, in Group by
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Each first letter starts a row of its own, in each group. It needs the library sorted by a name, so turning it on sorts it by the game's name."
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Each gets a folder of its own in there, and updates keep installing into it."
 msgstr "Cada um ganha uma pasta própria lá, e as atualizações continuam sendo instaladas nela."
@@ -3577,6 +3622,16 @@ msgstr "Deixar em cinza os apps não instalados"
 #: ../../apps/launcher/src/view.ts
 msgid "Grid"
 msgstr "Grade"
+
+#. Tooltip in the library's View options: the Layout box
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Grid shows your apps as cards, List as names down the side with the app picked open beside them. The card picture and card size are for the grid: List has no cards."
+msgstr ""
+
+#. Library Group by menu: a box behind each group, its name and its apps
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Group backgrounds"
+msgstr ""
 
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Group by"
@@ -4491,6 +4546,7 @@ msgid "Launcher update"
 msgstr "Atualização do launcher"
 
 #. Library view option
+#. Library view option
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Layout"
 msgstr "Layout"
@@ -4674,6 +4730,11 @@ msgstr "Logo"
 #: ../../apps/launcher/src/custom-art.tsx
 msgid "Logo address"
 msgstr "Endereço do logo"
+
+#. Tooltip in the library's View options: Wrap long names
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Long names go onto more lines instead of being cut short. It needs Show names on cards."
+msgstr ""
 
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Look in another folder…"
@@ -5070,6 +5131,11 @@ msgstr "Nomes com"
 msgid "Names with, like Zelda"
 msgstr "Nomes com, como Zelda"
 
+#. Tooltip in the library's View options: Card customisation options
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Names, marks and what each card shows, in a menu beside this one."
+msgstr ""
+
 #. Library sidebar width
 #: ../../apps/launcher/src/sidebar.ts
 msgid "Narrow"
@@ -5347,8 +5413,10 @@ msgstr "Ninguém contou ainda como ele roda"
 
 #. Home button setting: no home button
 #. No game's artwork and consoles
+#. Where the library's playlists go: nowhere, the library shows none
 #: ../../apps/launcher/src/own.tsx
 #: ../../apps/launcher/src/top-bar-buttons.tsx
+#: ../../apps/launcher/src/view.ts
 msgid "None"
 msgstr "Nenhum"
 
@@ -5625,11 +5693,6 @@ msgstr "Oferecer"
 #: ../../apps/launcher/src/telemetry-ui.tsx
 msgid "OK"
 msgstr "OK"
-
-#. Library view option: a game's ports (apps that play it) share one card, which lists them
-#: ../../apps/launcher/src/library-view.tsx
-msgid "One card for each game"
-msgstr "Um card para cada jogo"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Online co-op"
@@ -5978,9 +6041,11 @@ msgstr "Nome da playlist"
 #. Button over the selected apps: puts them on playlists
 #. Filter by whether an app is on any of the player's playlists
 #. Heading over the player's playlists in the library's side panel
+#. Library view option: where the library's playlists go (Top, Side or None)
 #: ../../apps/launcher/src/browse-ticking.tsx
 #: ../../apps/launcher/src/detail.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/library.tsx
 #: ../../apps/launcher/src/setup.tsx
 msgid "Playlists"
@@ -5994,8 +6059,6 @@ msgstr "Playlists e tags"
 msgid "Playlists for this app"
 msgstr "Playlists deste app"
 
-#. Library view option: where the grid's playlists go
-#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/library.tsx
 msgid "Playlists position"
 msgstr "Posição das playlists"
@@ -7397,6 +7460,11 @@ msgstr "Mostrar “Continuar jogando”"
 msgid "Show dismissed ({count})"
 msgstr "Mostrar dispensados ({count})"
 
+#. Library Group by menu: an icon before each group's name
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Show group icons"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library.tsx
 msgid "Show hidden apps"
@@ -7507,8 +7575,8 @@ msgstr "Visíveis"
 
 #. Where the library grid's playlists go: a panel down the left
 #: ../../apps/launcher/src/view.ts
-msgid "Side panel"
-msgstr "Painel lateral"
+msgid "Side"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/discussions.tsx
@@ -7596,6 +7664,11 @@ msgstr "slide"
 #: ../../apps/launcher/src/view.ts
 msgid "Small"
 msgstr "Pequeno"
+
+#. Tooltip in the library's View options: Show installed and update icons
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Small marks on a card: one for apps installed on this computer, another for apps with an update waiting."
+msgstr ""
 
 #. Setting: the mouse wheel and a controller's steps ease the page there, rather than jumping
 #: ../../apps/launcher/src/settings-page.tsx
@@ -8041,6 +8114,11 @@ msgstr "a versão de {date}"
 #: ../../apps/launcher/src/App.tsx
 msgid "The {installedVersion} Quiver offers isn't the file you installed."
 msgstr "A {installedVersion} que o Quiver oferece não é o arquivo que você instalou."
+
+#. Tooltip in the library's View options: Show Continue playing
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The app you played last, in a strip above the library, to start it again in one press."
+msgstr ""
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "The app's developer sees them either way."
@@ -8504,7 +8582,9 @@ msgid "Tools"
 msgstr "Ferramentas"
 
 #. Controller hint: what Back to top does
+#. Where the library grid's playlists go: tabs along the top
 #: ../../apps/launcher/src/spatial.ts
+#: ../../apps/launcher/src/view.ts
 msgid "Top"
 msgstr "Topo"
 
@@ -8517,11 +8597,6 @@ msgstr ""
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Top bar settings"
 msgstr ""
-
-#. Where the library grid's playlists go: tabs along the top
-#: ../../apps/launcher/src/view.ts
-msgid "Top of library"
-msgstr "No topo"
 
 #. Sort order for mods
 #: ../../apps/launcher/src/App.tsx
@@ -9141,6 +9216,11 @@ msgstr "O que os jogadores dizem"
 msgid "What Quiver does around you: staying in the system tray, starting with your computer, how the mouse wheel and scrolling feel, showing what you play on Discord, and adding Quiver to Steam."
 msgstr ""
 
+#. Tooltip in the library's View options: Show on cards
+#: ../../apps/launcher/src/library-view.tsx
+msgid "What shows with a card's name, such as its icon, subtitle or rating. It needs Show names on cards."
+msgstr ""
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "What the download cache keeps"
 msgstr "O que o cache de downloads guarda"
@@ -9224,6 +9304,11 @@ msgstr ""
 msgid "Where saves are kept"
 msgstr "Onde ficam os saves"
 
+#. Tooltip in the library's View options: Playlists
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Where your playlists show: as tabs along the top, in a panel at the side, or nowhere. None also hides Add a playlist, and a playlist that was open goes back to All."
+msgstr ""
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Where your Quiver Launcher 3 apps are, and Quiver's apps folder"
 msgstr "Onde estão seus apps do Quiver Launcher 3, e a pasta de apps do Quiver"
@@ -9239,6 +9324,11 @@ msgstr "Qual download?"
 #. Settings: description under the Bindings heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Which key and which controller button does each action, such as Confirm, Back or moving around. Pick one, then press the key or button to use."
+msgstr ""
+
+#. Tooltip in the library's View options: Large name
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Which name is the large one on a card: the game's or the app's. It needs Show names on cards, and can't be changed while Combine same game is on, as those cards show the game's name."
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx

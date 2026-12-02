@@ -3289,3 +3289,103 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 .settings-pane .reset-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--strong); font-size: 14px; }
 .settings-pane .reset-confirm button.danger { background: color-mix(in srgb, #ef4444 75%, #000); color: #fff; }
 .settings-pane .reset-confirm button.danger:hover { background: #ef4444; }
+/*
+ * View options (the library's and Discover's View menus), as Settings' rows: each option lit a dark blue under the
+ * pointer, rounded; a tickbox a switch at the row's right end, its knob white; an option that's off a little dimmer.
+ */
+.menu.view-panel .view-options { gap: 6px; }
+.menu.view-panel .view-options :is(.toggle, .view-choice) { margin: 0 -8px; padding: 8px; border-radius: 8px; transition: background-color 0.06s, color 0.15s; }
+.menu.view-panel .view-options :is(.toggle, .view-choice):hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.menu.view-panel .view-options .toggle { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; color: var(--strong); }
+.menu.view-panel .view-options .toggle:has(> input[type="checkbox"]:not(:checked)) { color: color-mix(in srgb, var(--text-2) 55%, transparent); }
+.menu.view-panel .view-options .toggle > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 999px; cursor: pointer;
+  background: radial-gradient(circle, #fff 6px, transparent 6.5px) no-repeat left center / 20px 20px, var(--line-strong);
+  transition: background-position 0.15s ease, background-color 0.15s ease;
+}
+.menu.view-panel .view-options .toggle > input[type="checkbox"]:checked { background-position: right center; background-color: color-mix(in srgb, var(--accent) 85%, #000); }
+.menu.view-panel .view-options .toggle > input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* A group of switches (what the cards show) isn't lit as a whole: each switch in it is. */
+.menu.view-panel .view-options .view-choice:has(.toggle):hover { background: none; }
+.menu.view-panel .view-options .view-choice .toggle { margin: 0 -8px; }
+
+/*
+ * View options' Layout box (library-view.tsx): Grid or List, under it the cards' picture, then their size, all in one
+ * box that lights as one; what's inside isn't a box of its own.
+ */
+.view-choice.layout-group { gap: 8px; }
+.menu.view-panel .view-options .layout-group .view-choice, .view-choice.layout-group .view-choice { margin: 0; padding: 0; background: none !important; }
+/* Its card size slider without its "Card size" label (still named for a screen reader by the slider's own). */
+.view-choice.layout-group .view-choice > .view-label { display: none; }
+
+/* View options: a line between its groups, and an option's icon before its name. */
+.view-options > hr.view-divider { margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
+.view-options .toggle-text { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.view-options .toggle-text > svg { flex: none; color: var(--muted); }
+
+/*
+ * View options' card customisation: one line in the View menu (an icon, its name, a chevron, lit like the options) that
+ * opens a side menu beside it with every option for how a card looks; the options that need the cards' names faded
+ * while names are off, not hidden.
+ */
+.view-options-split { display: flex; align-items: flex-start; gap: 14px; }
+.view-options-split > .view-options { min-width: 0; }
+.view-options-split > .view-side { width: 280px; padding-left: 14px; border-left: 1px solid var(--line); animation: view-side-in 0.14s ease-out; }
+@keyframes view-side-in { from { opacity: 0; transform: translateX(-6px); } }
+.menu.view-panel .view-options button.view-submenu {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% + 16px); margin: 0 -8px; padding: 8px;
+  border: 0; border-radius: 8px; background: none; color: var(--strong); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  transition: background-color 0.06s;
+}
+.menu.view-panel .view-options button.view-submenu:hover, .menu.view-panel .view-options button.view-submenu.open { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.menu.view-panel .view-options button.view-submenu > svg { color: var(--muted); transition: transform 0.15s ease; }
+.menu.view-panel .view-options button.view-submenu.open > svg { transform: translateX(2px); color: var(--accent); }
+.view-options fieldset.view-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 6px; transition: opacity 0.15s ease; }
+.view-options fieldset.view-fieldset:disabled { opacity: 0.4; }
+
+/*
+ * The page's tool buttons (Filters, View options and the rest, in the library, Discover and the selection bar): no
+ * border, a light grey fill under the pointer, and a blue fill while they're on or their menu is open.
+ */
+.page-tools .tool, .tick-bar .tool { border-color: transparent !important; }
+.page-tools .tool:hover, .tick-bar .tool:hover { background: var(--field); color: var(--strong); }
+.page-tools .tool:is(.on, [aria-expanded="true"]), .tick-bar .tool[aria-expanded="true"], .tv-mode .page-tools .tool.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--strong); }
+.page-tools .tool:is(.on, [aria-expanded="true"]):hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+
+/* A menu's icon before its choice (the library's Sort and Group by, Discover's Sort), the choice set in past it. */
+.quiet-select > svg.quiet-select-icon { left: 10px; right: auto; color: var(--muted); }
+.quiet-select:has(> .quiet-select-icon) select { padding-left: 32px; }
+.quiet-select.group-by.on > svg.quiet-select-icon { color: var(--link); }
+
+/* A new row for each letter (library.tsx): a break the grid's whole width, no taller than nothing, before each first letter's cards. */
+.library-grid > .letter-row-break { grid-column: 1 / -1; height: 0; }
+/*
+ * Group by's menu button (library-view.tsx), as the Sort menu beside it looks: its icon, its choice, a chevron; a light
+ * grey under the pointer, blue while its menu is open, its text the accent while sections are on.
+ */
+button.group-by-button { display: inline-flex; align-items: center; gap: 7px; height: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.06s; }
+button.group-by-button > svg { flex: none; color: var(--muted); }
+button.group-by-button:hover { background: var(--field); color: var(--strong); }
+button.group-by-button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--strong); }
+button.group-by-button.on, button.group-by-button.on > svg { color: var(--link); }
+/* Its choices, one under another, the one picked ticked and lit. */
+.group-by-panel .view-options { gap: 2px; }
+.group-by-panel button.group-choice { display: flex; align-items: center; gap: 10px; margin: 0 -8px; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.group-by-panel button.group-choice:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--strong); }
+.group-by-panel button.group-choice.on { color: var(--strong); }
+.group-by-panel button.group-choice.on > svg { color: var(--accent); }
+
+/* The tooltip for anything with data-tip (tooltips.ts): rounded, raised, a short fade in; wrapping past a width. */
+.fluent-tooltip {
+  position: fixed; z-index: 2147483000; max-width: 300px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: var(--panel); box-shadow: 0 8px 24px var(--shadow); color: var(--text-2); font-size: 12.5px; line-height: 1.45;
+  pointer-events: none; animation: fluent-tooltip-in 0.12s ease-out;
+}
+@keyframes fluent-tooltip-in { from { opacity: 0; transform: translateY(3px); } }
+
+/* Group by's optional looks (library.tsx): an icon before a group's name, and a rounded box behind the group, its name and its apps. */
+.section-fold > .section-icon { flex: none; color: var(--muted); transform: none !important; }
+.console-section.boxed { margin-inline: -16px; padding: 12px 16px 16px; border-radius: 14px; background: color-mix(in srgb, var(--strong) 4%, transparent); }
+.console-section.boxed > h2 { margin-bottom: 10px; }
+.console-section.boxed:has(> h2 > [aria-expanded="false"]) { padding-bottom: 12px; }
+.console-section.boxed:has(> h2 > [aria-expanded="false"]) > h2 { margin-bottom: 0; }
