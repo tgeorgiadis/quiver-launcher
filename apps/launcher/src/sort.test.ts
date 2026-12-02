@@ -40,4 +40,11 @@ describe("library sorting", () => {
     const apps = [released("A", 3), released("B", 2, 9), released("C", undefined, 5), released("D")];
     expect(sorted("updated", apps)).toEqual(["C", "A", "B", "D"]);
   });
+
+  it("puts the best rated first, as Browse's Top rated does", () => {
+    const rated = (name: string, recommended: number, reportIssues: number, reportBroken: number) => ({ ...app(name), recommended, reportIssues, reportBroken }) as Entry;
+    // Counts and order from the catalog's own Top rated: many reports, a few with issues, beat fewer that all say it runs well, and those beat more with some that don't run.
+    const apps = [rated("D", 38, 1, 2), rated("B", 22, 0, 0), rated("Unrated", 0, 0, 0), rated("C", 34, 1, 1), app("Mine"), rated("A", 47, 5, 0), rated("E", 18, 0, 0)];
+    expect(sorted("rating", apps)).toEqual(["A", "B", "C", "E", "D", "Mine", "Unrated"]);
+  });
 });

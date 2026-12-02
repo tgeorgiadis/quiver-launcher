@@ -8089,6 +8089,7 @@ msgstr "Top of library"
 #. Sort order for mods
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/mods.tsx
+#: ../../apps/launcher/src/sort.ts
 msgid "Top rated"
 msgstr "Top rated"
 

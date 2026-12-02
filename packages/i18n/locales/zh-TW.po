@@ -8090,6 +8090,7 @@ msgstr "頂部"
 #. Sort order for mods
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/mods.tsx
+#: ../../apps/launcher/src/sort.ts
 msgid "Top rated"
 msgstr "評分最高"
 
