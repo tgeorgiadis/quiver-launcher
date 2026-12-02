@@ -2893,12 +2893,15 @@ pub fn run() {
     let builder = {
         // Scrollbars over the page, as WebKitGTK draws them (Chromium's take 15 pixels: a column fewer in the
         // library). No extensions: Chromium took up KDE's Plasma browser integration and started its two helpers.
-        // No Safe Browsing: the page is only ever Quiver's own.
+        // No Safe Browsing: the page is only ever Quiver's own. No text fragments (#:~:text=), which the launcher
+        // never links to: without them Chromium's menu for selected text has no "Copy link to highlight", a link to
+        // the launcher's own page.
         let cef = tauri_runtime_cef::Cef::default()
             .sandbox(tauri_runtime_cef::SandboxPolicy::Disabled)
             .enable_features(["OverlayScrollbar"])
             .command_line_arg("--disable-extensions", None::<String>)
-            .profile_preference("safebrowsing.enabled", false);
+            .profile_preference("safebrowsing.enabled", false)
+            .profile_preference("scroll_to_text_fragment_enabled", false);
         let cef = match std::env::var("QUIVER_CDP_PORT").map(|port| port.parse::<u16>()) {
             Ok(Ok(port)) => cef.remote_debugging(tauri_runtime_cef::RemoteDebugging::Port { port, allowed_origins: Vec::new() }),
             _ => cef,
