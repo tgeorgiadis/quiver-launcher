@@ -3623,3 +3623,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
   .quiet-select > svg.quiet-select-icon { display: none; }
   .quiet-select:has(> .quiet-select-icon) select { padding-left: 10px; }
 }
+/* Compacted furthest (a narrow window, a long language): the player's dividers go, and every button is its tightest. */
+.topbar[data-compact="3"] .topbar-divider { display: none; }
+.topbar[data-compact="3"] button.icon.named { padding: 6px; }
+.topbar[data-compact="3"] button.icon.page-button { min-width: 32px; padding: 0 6px; }
