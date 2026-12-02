@@ -189,7 +189,7 @@ test("an update keeps to the files the player chose, over the catalog's", async 
 test("Settings' default for new installs is a checkbox with the rest of the apps folder's, and stays set", async () => {
   await page.locator(".topbar button[aria-label='Settings']").click();
   await page.locator('.settings-nav [data-section="apps"]').click();
-  const box = page.getByRole("checkbox", { name: "Add portable.txt to new installs" });
+  const box = page.getByRole("checkbox", { name: /^Add portable\.txt/ });
   assert.equal(await box.isChecked(), false);
   await box.check();
   await page.getByText("Apps you've already installed don't change.").waitFor();

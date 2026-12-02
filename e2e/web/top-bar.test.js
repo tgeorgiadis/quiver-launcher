@@ -85,7 +85,8 @@ for (const language of ["en", "de"]) {
 
 test("a long name leaves the bar when it doesn't fit, and is in the account's menu instead", async () => {
   const name = "A rather long player name here";
-  const opened = await openApp({ state: { settings: { language: "de" } } });
+  // With Show button names on: off, the account's button is its icon alone, its name only in its menu.
+  const opened = await openApp({ state: { settings: { language: "de", topBarNames: true } } });
   const { page } = opened;
   try {
     await page.locator(".account button").click();

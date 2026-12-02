@@ -131,7 +131,8 @@ test("Downloads, and every section of Settings", async () => {
   const sections = await app.execute(() => [...document.querySelectorAll('nav[aria-label="Settings sections"] button')].map((b) => b.innerText.trim()));
   for (const name of sections) {
     await open('nav[aria-label="Settings sections"] button', { text: name });
-    await everything(`Settings › ${name}`);
+    // Collapse all sits over its section's row for a mouse; the d-pad folds each part by its heading instead.
+    await everything(`Settings › ${name}`, ".settings-fold-all");
   }
 });
 

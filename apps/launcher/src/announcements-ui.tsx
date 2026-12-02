@@ -89,7 +89,8 @@ function useOpenNotice(onOpenApp: (entry: Entry) => void) {
 }
 
 /** In the top bar, once there's anything: how many haven't been dismissed, with the player's correction notices. */
-export function AnnouncementsButton({ onOpen }: { onOpen: () => void }) {
+/** `name`: shown beside the icon (Settings → Top Bar's Show button names). */
+export function AnnouncementsButton({ onOpen, name }: { onOpen: () => void; name?: string }) {
   const list = useAnnouncementList();
   const { dismissed } = useDismissals();
   const notices = useAccount().correctionNotices ?? [];
@@ -97,12 +98,13 @@ export function AnnouncementsButton({ onOpen }: { onOpen: () => void }) {
   const waiting = sorted(list ?? [], dismissed).shown.length + notices.length;
   return (
     <button
-      className="icon announcements-button"
+      className={`icon announcements-button${name ? " named" : ""}`}
       aria-label={waiting ? t`Announcements: ${plural(waiting, { one: "# new", other: "# new" })}` : t`Announcements`}
       title={t`Announcements`}
       onClick={onOpen}
     >
       <Megaphone size={18} />
+      {name && <span className="topbar-name">{name}</span>}
       {waiting > 0 && (
         <span className="downloads-count" aria-hidden="true">
           {waiting}

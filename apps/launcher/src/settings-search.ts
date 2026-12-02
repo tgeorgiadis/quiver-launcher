@@ -70,7 +70,9 @@ function textOf(el: Element) {
 }
 
 function headingOf(group: Element) {
-  return [...group.querySelectorAll(HEADINGS)].map((h) => h.textContent ?? "").join(" ") + " " + (group.getAttribute("data-search") ?? "");
+  // A part's heading (settings-heading.tsx) by its name, not the description under it: "language" finds Language, not
+  // all of Interface for its description's mention of it.
+  return [...group.querySelectorAll(HEADINGS)].map((h) => (h.querySelector(".heading-title") ?? h).textContent ?? "").join(" ") + " " + (group.getAttribute("data-search") ?? "");
 }
 
 const show = (el: Element) => el.removeAttribute(HIDDEN);

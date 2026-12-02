@@ -715,8 +715,11 @@ export function buttonsNow(): [Action, string][] {
           : focused.matches("article .card-open")
             ? t({ message: "Open", comment: "Controller hint: what Confirm does on an app card" })
             : t({ message: "Select", comment: "Controller hint: what Confirm does on any other control" });
-    now.push(["confirm", does]);
-    if (tick) now.push(["options", t({ message: "Edit selected", comment: "Controller hint, and a button over the apps selected in the library: what can change on all of them at once" })]);
+    const held = focused.closest("[data-held]");
+    now.push(["confirm", held ? t({ message: "Place", comment: "Controller hint: what Confirm does on a button picked up to move it, putting it down" }) : does]);
+    if (held) now.push(["options", t({ message: "Place", comment: "Controller hint: what Confirm does on a button picked up to move it, putting it down" })]);
+    else if (focused.closest("[data-reorder]")) now.push(["options", t({ message: "Move", comment: "Controller hint: what Options does on a button the player can move, picking it up" })]);
+    else if (tick) now.push(["options", t({ message: "Edit selected", comment: "Controller hint, and a button over the apps selected in the library: what can change on all of them at once" })]);
     else if (focused.closest("[data-menu]")) now.push(["options", t({ message: "Menu", comment: "Controller hint: what Options does, opening a menu" })]);
     // A game's card (library-tile.tsx): the list of its ports, which Confirm opens too where none is installed to play.
     else if (focused.closest(".game-tile")) now.push(["options", t`Ways to play`]);
@@ -1218,7 +1221,8 @@ function act(action: Action) {
   else if (action === "forward") window.dispatchEvent(new Event(FORWARD));
   // A card's or sidebar row's menu, else the focused app's page.
   else if (action === "options") {
-    const owner = focused?.closest("[data-menu]");
+    // Or a button the player moves (Settings → Top Bar), which Options picks up and puts down.
+    const owner = focused?.closest("[data-menu], [data-reorder]");
     if (owner) owner.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
     else focused?.closest("article")?.querySelector<HTMLElement>(".card-open")?.click();
   }
