@@ -4522,8 +4522,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @media (hover: hover) and (pointer: fine) { .shell > main { scrollbar-gutter: stable; } }
 /* Light: the app icon's shadow fainter, which showed as a grey box around it on the pale cover. */
 :root[data-theme="light"] .app-page:not(.game-page) .app-hero > .artwork { filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.18)); }
-/* Light, over a cover picture at full colour: a dark drop shadow under the name, the description and the top line's words, as in dark (not a white glow). */
-:root[data-theme="light"] .app-backdrop.has-art :is(.app-hero h1, .app-tagline, .app-path .eyebrow, .app-path .back-link, .app-path-games::before) { text-shadow: 0 2px 10px rgb(0 0 0 / 0.35); }
+/* Light, over a cover picture at full colour: no shadow under the words on it (only the icon has one). */
 /* On a phone the name and the description run right across the picture, past where the side's fade ends: there the white reaches across, thinning, so the dark words still read. */
 @media (max-width: 600px) {
   :root[data-theme="light"] .app-backdrop.has-art::before { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 74%, transparent) 50%, color-mix(in srgb, var(--bg) 52%, transparent) 100%); }
