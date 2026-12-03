@@ -1671,7 +1671,16 @@ function AppPage({
   const pulled = install && catalog[entry.id]?.withdrawn?.find((w) => w.version === install.version);
   // The header's console names, a long one's maker cut short (Nintendo Switch 2 is N Switch 2).
   const headerNames = Object.fromEntries(Object.entries(consoleNames).map(([id, name]) => [id, abbreviatedConsole(name)]));
-  const eyebrow = [...new Set((entry.consoles ?? []).map((c) => headerNames[c] ?? c.toUpperCase()))].join(", ");
+  // Its consoles, with what the version of the game it's based on adds to them: that version's console when the app
+  // doesn't name it, and its edition after that console's name ("PlayStation · Director's Cut"). "Nintendo 64
+  // version" alone would only say the console again.
+  const basedOn = entry.basedOn;
+  const consoleIds = [...new Set([...(basedOn?.console && !(entry.consoles ?? []).includes(basedOn.console) ? [basedOn.console] : []), ...(entry.consoles ?? [])])];
+  const consoleLabels = consoleIds.map((c) => {
+    const name = headerNames[c] ?? c.toUpperCase();
+    return basedOn?.edition && c === basedOn.console ? `${name} · ${basedOn.edition}` : name;
+  });
+  const eyebrow = [...new Set(basedOn?.edition && !basedOn.console ? [basedOn.edition, ...consoleLabels] : consoleLabels)].join(", ");
   // Put in the sentences below by name.
   const verifiedVersion = versionLabel(entry.verified?.version);
   // The release this computer could update to, which may not be the verified one: that may be for another system.
