@@ -159,6 +159,44 @@ const finish = (binding: string | null) => {
   capture = null;
 };
 
+/**
+ * A lookup over the whole document, kept from one step to the next while the page is as it was. Each step asked the
+ * document anew for every control on it, every dialog and every page: in a large library, about half of what a step
+ * took, for lists that had rarely changed (docs/ui-performance.md).
+ *
+ * Kept only while nothing that could change an answer has changed: an element added or taken away anywhere, or one of
+ * the attributes the lookups go by. The observer's records are read here as they stand (takeRecords), not when the
+ * browser gets round to its callback, so a lookup right after a change is never a stale one. Only for the selectors
+ * that go by tags, those attributes and WATCHED_CLASSES: one that goes by anything else must ask the document itself.
+ */
+const WATCHED_ATTRIBUTES = ["class", "disabled", "tabindex", "href", "role"];
+const WATCHED_CLASSES = /(^|\s)(clip-fold|page-layer)(\s|$)/;
+const kept = new Map<string, HTMLElement[]>();
+/** The card whose overlay a control is in (hiddenOnCard), or null: where an element is doesn't change while the page is as it was, either. */
+let overlayCards = new WeakMap<Element, Element | null>();
+const forget = () => (kept.clear(), (overlayCards = new WeakMap()));
+let watching: MutationObserver | null = null;
+const changes = (records: MutationRecord[]) =>
+  records.some(
+    (r) =>
+      r.type !== "attributes" ||
+      r.attributeName !== "class" ||
+      WATCHED_CLASSES.test(r.oldValue ?? "") ||
+      WATCHED_CLASSES.test((r.target as Element).getAttribute("class") ?? ""),
+  );
+export function everywhere(selector: string): HTMLElement[] {
+  if (typeof MutationObserver === "undefined") return [...document.querySelectorAll<HTMLElement>(selector)];
+  if (!watching) {
+    watching = new MutationObserver((records) => changes(records) && forget());
+    watching.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: WATCHED_ATTRIBUTES, attributeOldValue: true });
+  }
+  if (changes(watching.takeRecords())) forget();
+  let found = kept.get(selector);
+  if (!found) kept.set(selector, (found = [...document.querySelectorAll<HTMLElement>(selector)]));
+  return found;
+}
+const DIALOGS = '[role="dialog"]';
+
 // Not one that's disabled, which can't take the focus: the d-pad stopped at a platform's box that must stay ticked.
 // A fold's summary too (Settings' lists of system folders and of apps that stay), which Confirm opens and closes.
 const FOCUSABLE = ":is(button, input, select, textarea):not(:disabled), a[href], [tabindex]:not([tabindex='-1']), .clip-fold, details > summary";
@@ -219,11 +257,10 @@ function pressedByCard(el: HTMLElement) {
  * passes, if given, which is asked first: the rest is the costly part.
  */
 function candidates(near?: (el: HTMLElement) => boolean) {
-  const dialogs = document.querySelectorAll('[role="dialog"]');
-  const scope = pickerPanel() ?? dialogs[dialogs.length - 1] ?? document;
+  const scope = pickerPanel() ?? everywhere(DIALOGS).at(-1);
   // Not a mouse's helper either, kept out of the keys' order (tabindex -1): a shelf's arrows, the letters beside a
   // library, a download's name; the d-pad has its own way to each.
-  return [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+  return (scope ? [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)] : everywhere(FOCUSABLE)).filter(
     (el) =>
       (!near || near(el)) &&
       !hiddenOnCard(el) &&
@@ -244,7 +281,8 @@ function foldedAway(el: Element) {
  * without measuring them, which for a large library was most of the time a step took to find where to go.
  */
 function hiddenOnCard(el: Element) {
-  const card = el.closest(".tile-overlay")?.parentElement;
+  let card = overlayCards.get(el);
+  if (card === undefined) overlayCards.set(el, (card = el.closest(".tile-overlay")?.parentElement ?? null));
   return !!card && !card.matches(":hover, [data-focus], [data-busy]");
 }
 
@@ -599,7 +637,7 @@ function scrollArea(el: Element | null): Element | null | undefined {
   for (let p = el?.parentElement; p && p !== document.body && p !== page; p = p.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p;
   }
-  return document.querySelector('[role="dialog"]') ? undefined : null;
+  return everywhere(DIALOGS).length ? undefined : null;
 }
 
 /** The controller's hints along the bottom (pad-hints.tsx), when they show: over the page, as the top bar is. */
@@ -803,7 +841,7 @@ let last: { el: HTMLElement; dialog: Element | null; page: Element | null; x: nu
 /** What had the focus before each dialog took it. */
 const openers = new WeakMap<Element, HTMLElement>();
 /** The page showing: the top one in App.tsx's stack, or none (the library or the catalog). */
-const pageShowing = () => [...document.querySelectorAll<HTMLElement>(".page-layer")].find((l) => !l.hidden) ?? null;
+const pageShowing = () => everywhere(".page-layer").find((l) => !l.hidden) ?? null;
 const usable = (el: Element) => shown(el) && !(el as HTMLButtonElement).disabled;
 
 /**

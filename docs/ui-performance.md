@@ -104,6 +104,10 @@ and not `hidden`. Before putting a name inside `:has()`, search for what else se
   focus box, the hints bar). See rule 4.
 - **Measure before you write.** In a step's handler, read every position you need, then change the page. A read after
   a write (`getBoundingClientRect` after `focus()` or a class change) lays the page out again mid-step.
+- **Don't ask the whole document the same question on every step.** `everywhere(selector)` in `spatial.ts` keeps a
+  document-wide lookup until an element is added or removed or one of the attributes it watches changes. A step used
+  to spend half its time asking for every control on the page. A selector that goes by something it doesn't watch
+  (see `WATCHED_ATTRIBUTES` and `WATCHED_CLASSES`) must be added there first, or ask the document itself.
 - **`spatial.ts`'s `move` runs on every step, over every control on the page.** Anything added to `candidates` or its
   filters runs thousands of times per press in a large library. Filter by something cheap (`closest`, `matches`)
   before anything that measures.
