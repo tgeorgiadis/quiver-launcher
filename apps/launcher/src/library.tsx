@@ -15,7 +15,7 @@ import { Plural, Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
 import { listSlug, listUrl, type Entry, type SharedList } from "@quiverlauncher/api";
-import { OS_NAMES, PlatformIcons, SourcedImage, heroSources, tagLabel } from "@quiverlauncher/ui";
+import { Artwork, OS_NAMES, PlatformIcons, SourcedImage, heroSources, tagLabel } from "@quiverlauncher/ui";
 import { hasUpdate, tvModeOn, updateFor, updatesWithSetup, useLauncher, type LibraryItem } from "./store";
 import { leftOutOfUpdateAll, updateAllLabel } from "./downloads";
 import { haloMoved, pageArea, readyFocus } from "./spatial";
@@ -398,7 +398,7 @@ export function LibraryPage({
     const left = big
       ? room - add
       : searchLeft
-        ? room - Math.min(360, searchWidth) - sortWidth - tools.offsetWidth - 3 * 20 - add
+        ? room - Math.min(360, searchWidth) - sortWidth - across(tools) - 3 * 20 - add
         : (room - searchWidth) / 2 - 20 - add;
     // A tab and the gap after it (.playlists'); one not yet seen, about a playlist's.
     const widths = tabKeys.current.map((key) => (tabWidths.current.get(look + key) ?? (big ? 180 : 140)) + gap);
@@ -1587,6 +1587,51 @@ function BannerSlides({ banners, tall, wheelSlides, onOpen, action, onMenu }: { 
   );
 }
 
+/** A banner's app icon. Rounded only when it's a filled square (its corners aren't see-through); an icon with its own shape is left as it is. */
+function BannerIcon({ src, name }: { src?: string | null; name: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [square, setSquare] = useState(false);
+  useEffect(() => {
+    setSquare(false);
+    const img = box.current?.querySelector("img");
+    if (!img) return;
+    let gone = false;
+    const check = () => {
+      const probe = new Image();
+      probe.crossOrigin = "anonymous";
+      probe.onload = () => {
+        if (gone || !probe.naturalWidth || !probe.naturalHeight) return;
+        const ratio = probe.naturalWidth / probe.naturalHeight;
+        if (ratio < 0.95 || ratio > 1.05) return;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 32;
+          const g = canvas.getContext("2d", { willReadFrequently: true });
+          if (!g) return;
+          g.drawImage(probe, 0, 0, 32, 32);
+          const data = g.getImageData(0, 0, 32, 32).data;
+          const alpha = (x: number, y: number) => data[(y * 32 + x) * 4 + 3];
+          setSquare([[1, 1], [30, 1], [1, 30], [30, 30]].every(([x, y]) => alpha(x, y) > 220));
+        } catch {
+          // An image the launcher may not read stays unrounded.
+        }
+      };
+      probe.src = img.currentSrc || img.src;
+    };
+    if (img.complete && img.naturalWidth) check();
+    img.addEventListener("load", check);
+    return () => {
+      gone = true;
+      img.removeEventListener("load", check);
+    };
+  }, [src]);
+  return (
+    <span ref={box} className="continue-icon" data-square={square || undefined}>
+      <Artwork src={src} name={name} />
+    </span>
+  );
+}
+
 function ContinuePlaying({ entry, played, onOpen, action, tall }: { entry: Entry; played?: number; onOpen: () => void; action: ReactNode; tall?: boolean }) {
   const { installs, jobs, catalog, play, get } = useLauncher();
   const art = entry.libraryArt?.hero || entry.libraryArt?.header;
@@ -1600,6 +1645,8 @@ function ContinuePlaying({ entry, played, onOpen, action, tall }: { entry: Entry
       {art && <SourcedImage key={art} className="backdrop-art" sources={heroSources(art)} alt="" priority onFail={() => {}} />}
       <div className="continue-inner">
         <h2 className="continue-title">
+          {/* Its icon before its name. */}
+          <BannerIcon src={entry.artwork ?? entry.libraryArt?.logo} name={name} />
           {name}
           {install && !install.local && <span className="continue-version">{versionLabel(install.version)}</span>}
         </h2>

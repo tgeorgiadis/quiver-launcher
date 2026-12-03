@@ -49,7 +49,7 @@
   --cover-4: radial-gradient(ellipse at 40% 90%, #8363913b, transparent 70%), #25212b;
   --backdrop-1: #1f2a36;
   --backdrop-2: #15171b;
-  --backdrop-art: 0.6;
+  --backdrop-art: 1;
   --hero-shadow: 0 2px 16px #000a;
 }
 /* Light: the same layout on paper white, with darker accents so text keeps its contrast. */

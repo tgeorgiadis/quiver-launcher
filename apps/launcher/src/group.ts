@@ -44,6 +44,10 @@ const SHORT_NAMES: Record<string, string> = {
 };
 export const shortName = (name: string) => SHORT_NAMES[name] ?? name;
 
+/** A console's long name with its maker cut to a letter or two, for an app page's header: Nintendo Switch 2 is N Switch 2, PlayStation Vita PS Vita, Sega Dreamcast S Dreamcast. A short one as it is. */
+export const abbreviatedConsole = (name: string) =>
+  name.length <= 12 ? name : name.replace(/^Nintendo /, "N ").replace(/^PlayStation/, "PS").replace(/^Sega /, "S ");
+
 export type GroupBy = "console" | "maker" | "game" | "developer" | "letter" | "status";
 
 // Put in the language when shown (i18n._), not here, where the module loads before any is picked.
