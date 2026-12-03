@@ -358,9 +358,16 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
   const steamable = ids.filter((id) => installs[id]);
   const addAllToSteam = (bypass: boolean) => {
     const requests = steamable.map((id) => shortcutRequest(withOverrides(catalog[id], library.find((i) => i.id === id)?.overrides), installs[id], settings));
+    // Fetching every game's artwork takes a while for many games: a notice counts them up until the answer replaces it,
+    // so the player doesn't take it as done at once.
+    const counting = (done: number, total: number) =>
+      setNotice(t({ message: `Adding to Steam: ${done} of ${total}…`, comment: "Shown while adding the selected apps to Steam, counting up" }), { busy: done / total });
+    counting(0, requests.length);
+    const progress = native.onSteamProgress(({ done, total }) => counting(done, total));
+    const stop = () => void progress.then((unlisten) => unlisten());
     void native.addSelectedToSteam(requests, bypass).then(
-      (text) => setNotice(text),
-      (e) => setNotice(String(e), { stays: true }),
+      (text) => (stop(), setNotice(text)),
+      (e) => (stop(), setNotice(String(e), { stays: true })),
     );
     did(bypass ? "steam_bypass" : "steam", requests.length);
     onDone();

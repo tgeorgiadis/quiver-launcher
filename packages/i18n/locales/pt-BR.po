@@ -1399,6 +1399,11 @@ msgstr "Adicionando apps"
 msgid "Adding them moves nothing: your installed apps stay where Quiver Launcher 3 put them, and play from there. Next, you choose whether to move them into Quiver Launcher 4's folder now or later."
 msgstr "Adicionar não move nada: seus apps instalados ficam onde o Quiver Launcher 3 os colocou e abrem de lá. No próximo passo, você escolhe se quer movê-los para a pasta do Quiver Launcher 4 agora ou depois."
 
+#. Shown while adding the selected apps to Steam, counting up
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Adding to Steam: {done} of {total}…"
+msgstr "Adicionando à Steam: {done} de {total}…"
+
 #. Why a save backup was made
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "After playing"

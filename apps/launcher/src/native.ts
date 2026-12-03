@@ -572,6 +572,8 @@ export const native = {
   /** `bypass` names the game itself in the shortcut instead of starting it through Quiver (no cloud saves). */
   addToSteam: (request: ShortcutRequest, bypass = false) => invoke<string>("add_to_steam", { request, bypass }),
   addSelectedToSteam: (requests: ShortcutRequest[], bypass = false) => invoke<string>("add_selected_to_steam", { requests, bypass }),
+  /** How far Add selected to Steam has got: games ready of the selection's. */
+  onSteamProgress: (handler: (p: { done: number; total: number }) => void) => listen<{ done: number; total: number }>("steam-progress", (e) => handler(e.payload)),
   /** Quiver Launcher itself as a non-Steam game, with its own artwork; says what happened. */
   addQuiverToSteam: () => invoke<string>("add_quiver_to_steam"),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
