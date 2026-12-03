@@ -1,6 +1,7 @@
-//! Desktop shortcuts and Steam shortcuts for an installed app. Both start the
-//! game through Quiver (shortcut_play.rs), so its saves sync before it starts
-//! and are backed up after.
+//! Desktop shortcuts and Steam shortcuts for an installed app. A desktop
+//! shortcut and a through-Quiver Steam shortcut start the game through Quiver
+//! (shortcut_play.rs), so its saves sync before it starts and are backed up
+//! after; a Steam shortcut can also name the game itself, bypassing Quiver.
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

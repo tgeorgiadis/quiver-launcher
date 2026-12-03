@@ -131,6 +131,18 @@ fn named_inputs(text: &str) -> Vec<String> {
     out
 }
 
+/// Whether the step can't do its work without input `id`: the game itself, or a copy of it the file lists as a game or
+/// a disc (one with no role is a game) and doesn't call optional. Not the rest, such as Switch keys (`"role": "key"`),
+/// which the catalog has nowhere to keep: a step that uses them runs without them, as it always has, and finds them
+/// itself or says what it's missing.
+fn needs(m: &Manifest, id: &str) -> bool {
+    let listed = m.inputs.as_array().into_iter().flatten().find(|i| i.get("id").and_then(Value::as_str) == Some(id));
+    let Some(input) = listed else { return id == "game" };
+    let optional = input.get("optional").and_then(Value::as_bool) == Some(true);
+    let copy = matches!(input.get("role").and_then(Value::as_str), None | Some("game" | "disc"));
+    !optional && copy
+}
+
 /// Every input the step is given.
 fn inputs_used(step: &Step) -> Vec<String> {
     let mut all: Vec<String> = step.args.iter().chain(step.env.values()).flat_map(|t| named_inputs(t)).collect();
@@ -229,13 +241,15 @@ pub fn ran(data_dir: &Path, m: &Manifest, app_dir: &Path) -> bool {
 }
 
 /// The step, when Play should run it before the game starts: it hasn't run for this release, or ran from other copies
-/// than the player's now, or a file it leaves is gone. Not when it builds from the player's copy and they gave none
-/// (Play without it): it couldn't do its work. One set up another way (its files are all there, and Quiver never ran
-/// it) is left as it is.
+/// than the player's now, or a file it leaves is gone. Not when it builds from copies of the player's and one it needs
+/// (`needs`: a disc, not a DLC or keys) isn't given: it couldn't do its work, and would
+/// only stop with its usage (Lost Odyssey Recompiled's `--disc1` left out). Play then starts the port as it is, whose
+/// own window takes the player through it. One set up another way (its files are all there, and Quiver never ran it)
+/// is left as it is.
 pub fn needed(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Option<Step> {
     let step = step(m)?;
     let used = inputs_used(&step);
-    if used.iter().any(|id| id == "game") && !inputs.contains_key("game") && !step.keeps_copy {
+    if used.iter().any(|id| !inputs.contains_key(id) && needs(m, id)) && !step.keeps_copy {
         return None;
     }
     let before = all_ran(data_dir).remove(&key(app_dir));
@@ -518,6 +532,59 @@ mod tests {
         std::fs::write(app.join("game.exe"), "v2 is bigger").unwrap();
         // Built again from what it kept, without the copy.
         assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_some());
+    }
+
+    #[test]
+    fn never_runs_without_a_disc_it_needs_but_runs_without_an_optional_dlc() {
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path();
+        std::fs::write(app.join("LostOdysseyRecomp.exe"), "v1").unwrap();
+        // Lost Odyssey Recompiled's setup file, as its release ships it.
+        let m = manifest(
+            r#"{"format":1,
+            "inputs":[{"id":"disc1","role":"disc"},{"id":"disc2","role":"disc"},{"id":"disc3","role":"disc"},{"id":"disc4","role":"disc"},
+                      {"id":"dlc1","role":"dlc","optional":true},{"id":"dlc2","role":"dlc","optional":true},{"id":"dlc3","role":"dlc","optional":true}],
+            "prepare":{"program":["LostOdysseyRecomp.exe"],
+              "args":["--prepare-content","--disc1={input:disc1}","--disc2={input:disc2}","--disc3={input:disc3}","--disc4={input:disc4}",
+                      "--dlc1={input:dlc1}","--dlc2={input:dlc2}","--dlc3={input:dlc3}","--destination={install}/game"],
+              "done":["{install}/game/disc1/default.xex"]}}"#,
+        );
+        // No discs given (the catalog has none for it): not run, so its usage never shows. Play starts it as it is.
+        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
+        let discs = inputs(&[("disc1", "/d/1.iso"), ("disc2", "/d/2.iso"), ("disc3", "/d/3.iso"), ("disc4", "/d/4.iso")]);
+        // Every disc, no DLC: it runs, the DLC's arguments left out.
+        let step = needed(data.path(), &m, app, &discs).expect("runs with the discs");
+        let (args, _) = words(&step, app, &discs, false);
+        assert_eq!(&args[..5], ["--prepare-content", "--disc1=/d/1.iso", "--disc2=/d/2.iso", "--disc3=/d/3.iso", "--disc4=/d/4.iso"]);
+        assert!(!args.iter().any(|a| a.starts_with("--dlc")));
+        assert!(args.last().unwrap().starts_with("--destination="));
+        // A disc short: not run.
+        let three = inputs(&[("disc1", "/d/1.iso"), ("disc2", "/d/2.iso"), ("disc3", "/d/3.iso")]);
+        assert!(needed(data.path(), &m, app, &three).is_none());
+    }
+
+    #[test]
+    fn runs_without_keys_the_catalog_cant_give() {
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path();
+        std::fs::write(app.join("BrothershipRecomp.exe"), "v1").unwrap();
+        // A Switch port's setup file: the player's game, and their prod.keys, which no catalog entry can carry.
+        let m = manifest(
+            r#"{"format":1,"inputs":[{"id":"game","role":"game"},{"id":"keys","role":"key","shared":"switch.prod-keys"}],
+            "prepare":{"program":["BrothershipRecomp.exe"],"args":["--prepare","--game","{input:game}","--keys","{input:keys}"]}}"#,
+        );
+        let game = inputs(&[("game", "/d/game.xci")]);
+        let step = needed(data.path(), &m, app, &game).expect("runs with the game alone");
+        let (args, _) = words(&step, app, &game, false);
+        assert_eq!(args, ["--prepare", "--game", "/d/game.xci"]);
+        // Without the game it still doesn't.
+        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
+        // A copy with no role is a game; an input the file doesn't list is only needed when it's the game.
+        let m = manifest(r#"{"format":1,"inputs":[{"id":"rom"}],"prepare":{"program":["BrothershipRecomp.exe"],"args":["{input:rom}","{input:extra}"]}}"#);
+        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
+        assert!(needed(data.path(), &m, app, &inputs(&[("rom", "/d/rom.bin")])).is_some());
     }
 
     #[cfg(unix)]

@@ -20,7 +20,7 @@ test("Discord shows the game played by its name, and Settings turns it off", asy
     assert.equal((await calls(own.page, "launch"))[0].presence.name, "Test Port");
 
     await own.page.locator(".topbar button[aria-label='Settings']").click();
-    const toggle = own.page.getByLabel("Show on Discord what I'm playing, or that I'm in Quiver Launcher");
+    const toggle = own.page.getByLabel(/^Show on Discord/);
     assert.equal(await toggle.isChecked(), true);
     await toggle.uncheck();
     await own.until(async () => (await calls(own.page, "set_discord_presence")).at(-1).enabled === false);

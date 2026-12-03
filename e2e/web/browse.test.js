@@ -13,7 +13,8 @@ test("the catalog, its filters, and Sign in, which B closes", async () => {
   await everything("Browse");
   await open("button", { text: "Filters" });
   await everything("Browse with its filters");
-  assert.equal(await open("button", { text: "Sign in" }), "dialog: Sign in");
+  // The account's button is its icon alone until the player asks for names (Settings → Top Bar).
+  assert.equal(await open(".account-sign-in"), "dialog: Sign in");
   await everything("Sign in");
   assert.equal(await back(), "main");
   // Along the top bar: Right through each of its controls in turn, Left back, never into the page under it.
@@ -41,7 +42,7 @@ test("a filter of several choices: A opens its list, A ticks one and another wit
   assert.equal(await open("button", { text: "Discover" }), "main");
   await open("button", { text: "Filters" });
   const PILL = ".filter-bar .pill-button";
-  assert.doesNotMatch(await reach.pressOn(app, PILL, "South", { text: "Any console" }), /^not reached/);
+  assert.doesNotMatch(await reach.pressOn(app, PILL, "South", { text: "Any system" }), /^not reached/);
   const inList = () => app.execute(() => Boolean(document.querySelector(".pill-menu")?.contains(document.activeElement)));
   const ticked = () => app.execute(() => [...document.querySelectorAll(".pill-menu [aria-checked=true]")].map((b) => b.textContent));
   assert.ok(await inList(), "A opens the list, the focus in it");
@@ -55,7 +56,7 @@ test("a filter of several choices: A opens its list, A ticks one and another wit
   await reach.press(app, "East");
   assert.ok(!(await page.locator(".pill-menu").count()), "B closes the list");
   assert.equal(await where(), "main", "and goes no further");
-  assert.match(await reach.focused(app), /^button "Console: /);
+  assert.match(await reach.focused(app), /^button "System: /);
   assert.equal(await page.locator(".pill.on .pill-text").first().textContent(), `${first}, ${second}`);
 });
 

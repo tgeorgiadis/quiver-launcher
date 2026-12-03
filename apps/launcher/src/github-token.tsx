@@ -6,7 +6,9 @@
  * (offline) is.
  */
 import { useEffect, useState } from "react";
+import { FaGithub } from "react-icons/fa6";
 import { t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
 import { ApiError, createGithub, type RateLimit } from "@quiverlauncher/api";
@@ -61,15 +63,12 @@ export function GithubTokenSetting() {
   const until = limit && time(limit.resetAt);
   return (
     <section className="settings-section github-token" aria-label={t`GitHub token`}>
-      <h3>
-        <Trans>GitHub token</Trans>
-      </h3>
-      <p className="muted">
-        <Trans>
-          Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the
-          catalog don&apos;t need one.
-        </Trans>
-      </p>
+      <SettingsHeading
+        icon={<FaGithub size={17} aria-hidden="true" />}
+        title={<Trans>GitHub token</Trans>}
+        summary={t({ message: "Add a GitHub token", comment: "Settings: short description under the GitHub token heading" })}
+        details={t({ message: "Apps you add from GitHub get their releases from GitHub itself, which allows this network 60 requests an hour, or 5,000 with a token. Apps from the catalog don't need one.", comment: "Settings: description under the GitHub token heading, while it's open" })}
+      />
       {limit && (
         <p className="muted" role="status">
           <Trans>

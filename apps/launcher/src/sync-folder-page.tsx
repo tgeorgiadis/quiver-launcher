@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FolderOpen, FolderSync } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { Artwork, cardSources } from "@quiverlauncher/ui";
 import { sizeLabel } from "./downloads";
@@ -74,15 +75,12 @@ export function SyncFolderSettings() {
   const apps = kept?.apps.length ?? 0;
   return (
     <section className="settings-section sync-folder" aria-label={t`Sync folder`}>
-      <h3>
-        <Trans comment="Heading in Settings: a folder of the player's own that save backups are also kept in">Sync folder</Trans>
-      </h3>
-      <p className="muted">
-        <Trans>
-          Keep your save backups in a folder of your own too, such as one inside Dropbox, OneDrive, Google Drive or Syncthing. Choose the same folder on your other computers, and Quiver offers your newest saves
-          when you start an app there. It needs no Quiver account, and works for apps you added yourself.
-        </Trans>
-      </p>
+      <SettingsHeading
+        icon={<FolderSync size={17} aria-hidden="true" />}
+        title={<Trans comment="Heading in Settings: a folder of the player's own that save backups are also kept in">Sync folder</Trans>}
+        summary={t({ message: "Sync saves through a folder", comment: "Settings: short description under the Sync folder heading" })}
+        details={t({ message: "Keep your save backups in a folder of your own too, such as one inside Dropbox, OneDrive, Google Drive or Syncthing. Choose the same folder on your other computers, and Quiver offers your newest saves when you start an app there. It needs no Quiver account, and works for apps you added yourself.", comment: "Settings: description under the Sync folder heading, while it's open" })}
+      />
       {!folder ? (
         <button disabled={busy} onClick={() => void choose()}>
           <FolderSync size={16} aria-hidden="true" /> <Trans>Choose folder</Trans>

@@ -3399,6 +3399,8 @@ dependencies = [
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
+ "webview2-com",
+ "windows-core",
  "windows-sys 0.61.2",
  "winreg",
  "x11-dl",

@@ -442,7 +442,7 @@ function TestAccount({ base, returnTo, children }: { base: string; returnTo: str
   const [correctionNotices, setCorrectionNotices] = useState<OwnCorrection[] | undefined>();
   // The saved session's account has been asked for once.
   const [polled, setPolled] = useState(false);
-  // A poll that started before the usage data setting changed may answer with the old one.
+  // A poll that started before a write, or while it went, may answer with what the write replaced: it's dropped.
   const changes = useRef(0);
   const call = (path: string, body?: unknown) =>
     fetch(base + path, {
@@ -450,6 +450,8 @@ function TestAccount({ base, returnTo, children }: { base: string; returnTo: str
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
     }).then(async (r) => (r.ok ? r.json() : Promise.reject(new Error((await r.json().catch(() => null))?.error ?? String(r.status)))));
+  /** A change to what the poll reads (the library, playlists and their sharing, usage data setting, correction notices), on its way. */
+  const write = <T,>(sent: Promise<T>) => (changes.current++, sent.finally(() => changes.current++));
   const adopt = async (token: string) => {
     await native.secretSet("testToken", token);
     setToken(token);
@@ -495,9 +497,9 @@ function TestAccount({ base, returnTo, children }: { base: string; returnTo: str
       await native.secretSet("testToken", null);
       setToken(null);
     },
-    save: (changes) => call("/library/save", { changes }),
+    save: (changes) => write(call("/library/save", { changes })),
     collections,
-    saveCollections: (list) => call("/collections/save", { collections: list.map(toServer) }),
+    saveCollections: (list) => write(call("/collections/save", { collections: list.map(toServer) })),
     async review(r) {
       const response = await fetch(base + "/reviews", {
         method: "POST",
@@ -517,27 +519,25 @@ function TestAccount({ base, returnTo, children }: { base: string; returnTo: str
     correctionNotices,
     ownCorrection: (entryId) => (token ? call("/corrections/own", { entryId }).catch(() => null) : Promise.resolve(null)),
     async markCorrectionsSeen(ids) {
-      changes.current++;
       setCorrectionNotices((list) => list?.filter((c) => !ids.includes(c.id)));
-      await call("/corrections/seen", { ids })
-        .catch(() => {})
-        .finally(() => changes.current++);
+      await write(call("/corrections/seen", { ids })).catch(() => {});
     },
     ownReview: (entryId) => (token ? call("/reviews/own", { entryId }) : Promise.resolve(null)),
     async shareList(list) {
-      const response = await fetch(base + "/lists/share", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(list),
-      });
+      const response = await write(
+        fetch(base + "/lists/share", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(list),
+        }),
+      );
       if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? i18n._(SHARE_FAILED));
       return (await response.json()).slug;
     },
-    unshareList: (slug) => call("/lists/unshare", { slug }),
+    unshareList: (slug) => write(call("/lists/unshare", { slug })),
     async setAnalytics(enabled) {
-      changes.current++;
       setUser((u) => u && { ...u, analyticsOptOut: enabled ? undefined : true });
-      await call("/analytics", { enabled }).finally(() => changes.current++);
+      await write(call("/analytics", { enabled }));
     },
     cloudSaves: user
       ? {

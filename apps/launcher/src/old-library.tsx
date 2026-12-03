@@ -5,8 +5,9 @@
  * played from where 3.x put them.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArchiveRestore, Check, FolderInput, LoaderCircle, SettingsIcon, X } from "lucide-react";
+import { ArchiveRestore, Check, FolderInput, History, LoaderCircle, SettingsIcon, X } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { bringsAlong, useLauncher } from "./store";
 import { native, type V3Library } from "./native";
@@ -113,7 +114,7 @@ function KeepNote({ library, inSetup }: { library: V3Library; inSetup?: boolean 
       {installedIn(library) && inSetup
         ? t`Adding them moves nothing: your installed apps stay where Quiver Launcher 3 put them, and play from there. Next, you choose whether to move them into Quiver Launcher 4's folder now or later.`
         : installedIn(library)
-        ? t`Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps folder.`
+        ? t`Nothing is moved or copied: your installed apps stay where Quiver Launcher 3 put them, and play from there. Keep your Quiver Launcher 3 folder for now, as deleting it would delete them. Once you've tried Quiver Launcher 4, you can move them into Quiver's apps folder in Settings › Apps.`
         : t`Nothing is moved, copied or deleted, and your Quiver Launcher 3 folder stays as it is.`}
     </p>
   );
@@ -246,18 +247,17 @@ export function FindOldLibrary({ shown }: { shown?: boolean }) {
   }, [shown]);
   return (
     <section ref={section} className="settings-section" aria-label={t`Quiver Launcher 3`}>
-      <h3>
-        <Trans>Coming from Quiver Launcher 3?</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<History size={17} aria-hidden="true" />}
+        title={<Trans>Coming from Quiver Launcher 3?</Trans>}
+        summary={t({ message: "Import your old library", comment: "Settings: short description under the Coming from Quiver Launcher 3? heading" })}
+        details={t({ message: "Your Quiver Launcher 3 apps come over with their tags, hidden apps, pictures and tag filters. Nothing downloads again, and nothing is moved or deleted.", comment: "Settings: description under the Coming from Quiver Launcher 3? heading, while it's open" })}
+      />
       {(!library || done) && (
-        <>
-          <p className="muted">
-            <Trans>Show Quiver where your Quiver Launcher 3 folder is, and your apps come over with the tags you gave them, your hidden apps, the pictures you chose and your tag filters. Anything already installed plays from where it is, so nothing downloads again, and nothing is moved or deleted.</Trans>
-          </p>
-          <button onClick={choose}>
-            <FolderInput size={15} aria-hidden="true" /> <Trans>Choose my Quiver Launcher 3 folder…</Trans>
-          </button>
-        </>
+        // What it brings over is in its heading's description (SettingsHeading); here, just the way to start.
+        <button onClick={choose}>
+          <FolderInput size={15} aria-hidden="true" /> <Trans>Choose my Quiver Launcher 3 folder…</Trans>
+        </button>
       )}
       {problem && (
         <p className="job-error" role="status">
@@ -286,7 +286,7 @@ export function FindOldLibrary({ shown }: { shown?: boolean }) {
       {done && (
         <p className="muted" role="status">
           {state.length ? notImported(state) : t`Your apps are in your library.`}{" "}
-          {t`Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps folder.`}
+          {t`Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps.`}
         </p>
       )}
     </section>

@@ -6,8 +6,8 @@
  * file manager; an app's menu has Select too, for a touch screen and a controller. While any are selected, a click
  * or Confirm selects or unselects instead of opening or playing, a right-click or Options opens the selected apps'
  * menu, Ctrl+A selects everything showing, and Escape or Back stops. A bar along the foot says how many and has the
- * changes to make: playlists, tags, hiding, updates, installing and uninstalling, each made with what one app's menu
- * changes for one app (ticking.ts), so there's one way of changing an app.
+ * changes to make: playlists, tags, hiding, updates, installing, uninstalling and Steam shortcuts, each made with what
+ * one app's menu changes for one app (ticking.ts), so there's one way of changing an app.
  *
  * Cards and rows say which apps they are with `data-tick` (a game's card: its ports in the library, space apart);
  * the page takes their clicks first, so they need nothing more than `useTicked` to show a tick.
@@ -18,10 +18,11 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
 import { PORTABLE_FILE, canGet, hasUpdate, pulledVerified, setupBatch, updatesByItself, useLauncher, type Install } from "./store";
-import { Dialog, Popover, newKey } from "./library";
+import { Dialog, Popover, newKey, withOverrides } from "./library";
 import { menuArrows } from "./card-menu";
 import { tickRange, tickState, tickToggled, withIds, withOwnTag, type TickState } from "./ticking";
 import { native } from "./native";
+import { shortcutRequest, shortcutsOn, steamRunsUsNote } from "./detail";
 import { track } from "./telemetry";
 import { zoom } from "./zoom";
 
@@ -353,6 +354,17 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
     </button>
   );
   const notInstalled = n - ids.filter((id) => installs[id]).length;
+  // The installed ones, each asked for as its own menu asks: a name and pictures the player chose, and how it starts.
+  const steamable = ids.filter((id) => installs[id]);
+  const addAllToSteam = (bypass: boolean) => {
+    const requests = steamable.map((id) => shortcutRequest(withOverrides(catalog[id], library.find((i) => i.id === id)?.overrides), installs[id], settings));
+    void native.addSelectedToSteam(requests, bypass).then(
+      (text) => setNotice(text),
+      (e) => setNotice(String(e), { stays: true }),
+    );
+    did(bypass ? "steam_bypass" : "steam", requests.length);
+    onDone();
+  };
 
   return (
     <div className="game-menu tick-menu" data-arrows="" onKeyDown={menuArrows}>
@@ -432,6 +444,23 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
               {updatesItem("ask", t({ message: "Offer them", comment: "Updates: offer new releases to install" }))}
               {auto && updatesItem("auto", t`Install automatically`)}
               {updatesItem("pinned", t({ message: "Stay on the installed version", comment: "How the selected apps update: never, each staying on the version it has" }))}
+            </>
+          )}
+          {steamable.length > 0 && shortcutsOn(config.os) && (
+            <>
+              <hr />
+              <div className="game-menu-heading">
+                <Trans comment="Heading in the menu over several selected apps: adds the installed ones to Steam">Add selected to Steam</Trans>
+              </div>
+              {/* Steam running Quiver can't take a shortcut on Windows (lib.rs): say why, as one app's menu does. On Linux it can. */}
+              {config.steamRunsUs && config.os !== "linux" ? (
+                <p className="game-menu-note">{steamRunsUsNote()}</p>
+              ) : (
+                <>
+                  {item(t`Launch through Quiver`, () => addAllToSteam(false))}
+                  {item(t`Bypass Quiver (no cloud saves)`, () => addAllToSteam(true))}
+                </>
+              )}
             </>
           )}
           <hr />

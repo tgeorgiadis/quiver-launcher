@@ -35,7 +35,6 @@ mod session;
 mod setup;
 mod shortcut;
 mod shortcut_play;
-mod shortcut_upgrade;
 mod snapshots;
 mod specs;
 mod steam;
@@ -1340,16 +1339,91 @@ async fn create_shortcut(app: tauri::AppHandle, request: shortcut::ShortcutReque
     Ok(format!("{} is on your desktop.", path.file_name().unwrap_or_default().to_string_lossy()))
 }
 
-/// Adds the game to Steam as a non-Steam game, with its artwork; says what happened.
-#[tauri::command]
-async fn add_to_steam(app: tauri::AppHandle, request: shortcut::ShortcutRequest) -> Result<String, String> {
-    let data = app.state::<Data>();
+/// What adding a shortcut to Steam did, for saying it in one message or a batch's.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SteamOutcome {
+    AlreadyThere,
+    Added,
+    AddedAfterRestart,
+    Changed,
+    ChangedAfterRestart,
+}
+
+/// What adding one shortcut to Steam did, and the notes its message adds: a Windows game set to run with Proton, one
+/// the player must choose Proton for, or artwork that waits for Steam to restart.
+#[derive(Clone, Copy)]
+struct SteamDone {
+    outcome: SteamOutcome,
+    proton: bool,
+    choose_proton: bool,
+    art_after_restart: bool,
+}
+
+impl SteamDone {
+    fn already_there() -> Self {
+        Self { outcome: SteamOutcome::AlreadyThere, proton: false, choose_proton: false, art_after_restart: false }
+    }
+
+    fn added(proton: bool, choose_proton: bool, art_after_restart: bool) -> Self {
+        Self { outcome: SteamOutcome::Added, proton, choose_proton, art_after_restart }
+    }
+
+    fn added_after_restart() -> Self {
+        Self { outcome: SteamOutcome::AddedAfterRestart, proton: false, choose_proton: false, art_after_restart: false }
+    }
+
+    fn changed() -> Self {
+        Self { outcome: SteamOutcome::Changed, proton: false, choose_proton: false, art_after_restart: false }
+    }
+
+    fn changed_after_restart() -> Self {
+        Self { outcome: SteamOutcome::ChangedAfterRestart, proton: false, choose_proton: false, art_after_restart: false }
+    }
+
+    /// The notes a message about this shortcut adds after its sentence.
+    fn notes(&self) -> String {
+        let mut notes = String::new();
+        if self.proton {
+            notes.push_str(" It's set to run with Proton.");
+        }
+        if self.choose_proton {
+            notes.push(' ');
+            notes.push_str(choose_proton());
+        }
+        if self.art_after_restart {
+            notes.push_str(" Artwork will appear after restarting Steam.");
+        }
+        notes
+    }
+}
+
+/// How a shortcut starts: through Quiver, or the game itself when the player bypasses it.
+fn launch_how(bypass: Option<bool>) -> &'static str {
+    if bypass.unwrap_or(false) { "the game directly" } else { "through Quiver" }
+}
+
+/// Says what adding one shortcut did.
+fn steam_message(name: &str, done: SteamDone, how: &str) -> String {
+    let notes = done.notes();
+    match done.outcome {
+        SteamOutcome::AlreadyThere => already_in_steam(),
+        SteamOutcome::Added => format!("{}{notes}", added_to_steam(name)),
+        SteamOutcome::AddedAfterRestart => format!("{}{notes}", added_after_restart(name)),
+        SteamOutcome::Changed => changed_in_steam(name, how),
+        SteamOutcome::ChangedAfterRestart => changes_after_restart(name, how),
+    }
+}
+
+/// Adds one game to Steam as a non-Steam game, with its artwork, and says how it did. `queue`, for a batch, holds a
+/// shortcut Steam can only take once it closes, so the batch can leave them all in one file.
+async fn add_one_to_steam(data: &Data, request: shortcut::ShortcutRequest, bypass: Option<bool>, queue: Option<&mut Vec<steam::Shortcut>>) -> Result<SteamDone, String> {
     // Whether it can start now, said here rather than when Steam starts it.
-    let game = target(&data, &request.folder, request.dir.clone(), &request.preferred, request.wine, request.program.clone(), &request.launch)?;
-    // Through Quiver, so its saves sync first and are backed up after (shortcut_play.rs).
-    let target = shortcut_play::shortcut_target(&request.id);
+    let game = target(data, &request.folder, request.dir.clone(), &request.preferred, request.wine, request.program.clone(), &request.launch)?;
+    // Bypassing Quiver names the game itself; otherwise Steam starts Quiver with
+    // --launch, so its saves sync first and are backed up after (shortcut_play.rs).
+    let icon = shortcut_icon(data, &request).await.or_else(|| cfg!(windows).then(|| game.exe.clone()));
+    let target = if bypass.unwrap_or(false) { game } else { shortcut_play::shortcut_target(&request.id) };
     steam::account()?;
-    let icon = shortcut_icon(&data, &request).await.or_else(|| cfg!(windows).then(|| game.exe.clone()));
     let folder = install::plain_name(&request.folder)?;
     let mut art: Vec<(String, PathBuf)> = Vec::new();
     let pictures = [("", &request.art.header), ("p", &request.art.capsule), ("_hero", &request.art.hero), ("_logo", &request.art.logo), ("_icon", &request.art.icon)];
@@ -1362,8 +1436,91 @@ async fn add_to_steam(app: tauri::AppHandle, request: shortcut::ShortcutRequest)
             }
         }
     }
-    let _ = game;
-    put_in_steam(&data, &request.name, folder, &target, icon.as_deref(), art)
+    // A Windows game on Linux that bypasses Quiver keeps Steam's own Proton.
+    #[cfg(target_os = "linux")]
+    if target.steam_proton {
+        return add_proton(data, &request.name, folder, &target, icon.as_deref(), art, queue);
+    }
+    put_in_steam(data, &request.name, folder, &target, icon.as_deref(), art, Some(bypass.unwrap_or(false)), queue)
+}
+
+/// Adds the game to Steam as a non-Steam game, with its artwork; says what happened.
+#[tauri::command]
+async fn add_to_steam(app: tauri::AppHandle, request: shortcut::ShortcutRequest, bypass: Option<bool>) -> Result<String, String> {
+    let data = app.state::<Data>();
+    let name = request.name.clone();
+    let done = add_one_to_steam(&data, request, bypass, None).await?;
+    Ok(steam_message(&name, done, launch_how(bypass)))
+}
+
+/// Adds every selected game to Steam the same way; says what happened to them all, or what failed too.
+#[tauri::command]
+async fn add_selected_to_steam(app: tauri::AppHandle, requests: Vec<shortcut::ShortcutRequest>, bypass: Option<bool>) -> Result<String, String> {
+    let data = app.state::<Data>();
+    // One answer for all of them, rather than the same failure once for every game.
+    steam::account()?;
+    // The player can add games one at a time from Steam's Big Picture instead; the launcher can't while it runs under Steam.
+    #[cfg(not(target_os = "linux"))]
+    if steam_runs_us() {
+        return Err("Steam is running Quiver, so it can't add games now. Switch to Desktop Mode (or close Steam) and add them from there.".into());
+    }
+    let mut done = Vec::new();
+    let mut failed = Vec::new();
+    let mut queued = Vec::new();
+    for request in requests {
+        let name = request.name.clone();
+        match add_one_to_steam(&data, request, bypass, Some(&mut queued)).await {
+            Ok(report) => done.push(report),
+            Err(why) => failed.push(format!("Couldn't add {name} to Steam: {why}")),
+        }
+    }
+    // One waiting copy writes them all in one go, so they can't overwrite one another as Steam closes.
+    if let Err(why) = queue_steam_selected(&data, queued) {
+        failed.push(format!("Couldn't leave the shortcuts for Steam to add: {why}"));
+    }
+    let summary = selected_steam_message(&done, bypass);
+    if failed.is_empty() {
+        return Ok(summary);
+    }
+    let failed = failed.join(" ");
+    Ok(if summary.is_empty() { failed } else { format!("{summary} {failed}") })
+}
+
+/// Says what adding several shortcuts together did, in a sentence for each thing that happened.
+fn selected_steam_message(done: &[SteamDone], bypass: Option<bool>) -> String {
+    let count = |outcome| done.iter().filter(|d| d.outcome == outcome).count();
+    let shortcuts = |n| if n == 1 { "1 shortcut".to_string() } else { format!("{n} shortcuts") };
+    let how = launch_how(bypass);
+    let mut parts = Vec::new();
+    let added = count(SteamOutcome::Added);
+    if added > 0 {
+        parts.push(format!("Added {} to Steam.", shortcuts(added)));
+    }
+    let changed = count(SteamOutcome::Changed);
+    if changed > 0 {
+        parts.push(format!("Updated {} to launch {how}.", shortcuts(changed)));
+    }
+    let already = count(SteamOutcome::AlreadyThere);
+    if already > 0 {
+        parts.push(format!("{} already existed.", shortcuts(already)));
+    }
+    let added_later = count(SteamOutcome::AddedAfterRestart);
+    if added_later > 0 {
+        parts.push(format!("{} will be added after Steam is restarted.", shortcuts(added_later)));
+    }
+    let changed_later = count(SteamOutcome::ChangedAfterRestart);
+    if changed_later > 0 {
+        parts.push(format!("{} will be updated to launch {how} after Steam is restarted.", shortcuts(changed_later)));
+    }
+    if done.iter().any(|d| d.choose_proton) {
+        parts.push("For the Windows games, open each one's Properties in Steam, go to Compatibility and choose a Proton version.".into());
+    } else if done.iter().any(|d| d.proton) {
+        parts.push("The Windows games are set to run with Proton.".into());
+    }
+    if done.iter().any(|d| d.art_after_restart) {
+        parts.push("Artwork will appear after restarting Steam.".into());
+    }
+    parts.join(" ")
 }
 
 /// Quiver's own artwork for its Steam shortcut, by grid file suffix: the portrait and wide capsules, the hero and the
@@ -1393,67 +1550,250 @@ async fn add_quiver_to_steam(app: tauri::AppHandle) -> Result<String, String> {
     }
     // Windows shows a program's own icon best; elsewhere the PNG.
     let icon = if cfg!(windows) { std::env::current_exe().ok() } else { Some(dir.join(format!("{folder}_icon.png"))) };
-    put_in_steam(&data, "Quiver Launcher", folder, &shortcut_play::quiver_target(), icon.as_deref(), art)
+    let done = put_in_steam(&data, "Quiver Launcher", folder, &shortcut_play::quiver_target(), icon.as_deref(), art, None, None)?;
+    Ok(steam_message("Quiver Launcher", done, launch_how(None)))
 }
 
 /// Puts a shortcut in Steam with its artwork, at once or, while Steam runs, as it allows; says what happened.
-fn put_in_steam(data: &Data, name: &str, folder: &str, target: &shortcut::Target, icon: Option<&Path>, art: Vec<(String, PathBuf)>) -> Result<String, String> {
-    // On Linux a `.desktop` names Quiver and its arguments, so Steam stores
-    // Quiver as the shortcut's program and the arguments as its launch
-    // options. Quiver runs a Windows game with Proton itself, as Play does.
+/// `bypass`, when set, says whether it starts the game itself rather than through Quiver: a shortcut of the other
+/// kind keeps its id, but Steam's add can't change it while Steam runs.
+fn put_in_steam(data: &Data, name: &str, folder: &str, target: &shortcut::Target, icon: Option<&Path>, art: Vec<(String, PathBuf)>, bypass: Option<bool>, queue: Option<&mut Vec<steam::Shortcut>>) -> Result<SteamDone, String> {
+    // On Linux a `.desktop` names what Steam starts: Quiver and its arguments for
+    // a through-Quiver shortcut, the game itself for one that bypasses it.
     #[cfg(target_os = "linux")]
     {
-        add_native(data, name, folder, target, icon, art)
+        add_native(data, name, folder, target, icon, art, bypass, queue)
     }
     #[cfg(not(target_os = "linux"))]
     {
+        let existing = steam::existing_named(name);
+        // It's already in Steam the way it would be made: leave Steam's files as they are.
+        if existing.is_some_and(|(_, through)| same_kind(through, bypass)) {
+            return Ok(SteamDone::already_there());
+        }
         let mut shortcut = steam::Shortcut::new(name, target, icon);
         shortcut.art = art;
-        let proton = if shortcut.proton { " It's set to run with Proton." } else { "" };
         if !steam::running() {
             steam::apply(&shortcut)?;
-            return Ok(format!("{name} is in Steam.{proton} Start Steam to see it."));
+            return Ok(if existing.is_some() {
+                SteamDone::changed()
+            } else {
+                SteamDone::added(shortcut.proton, false, false)
+            });
         }
         // Steam overwrites its shortcuts as it closes, so a waiting copy writes them after.
         if steam_runs_us() {
             return Err("Steam is running Quiver, so it can't add games now. Switch to Desktop Mode (or close Steam) and add it from there.".into());
         }
-        queue_steam(data, folder, &shortcut)?;
-        Ok(format!("{name} will be added to Steam when Steam closes.{proton} To see it, exit Steam (Steam > Exit), wait a few seconds, then start it again."))
+        queue_or_hold(data, folder, &shortcut, queue)?;
+        Ok(if existing.is_some() {
+            SteamDone::changed_after_restart()
+        } else {
+            let mut done = SteamDone::added_after_restart();
+            done.proton = shortcut.proton;
+            done
+        })
     }
 }
 
-/// Adds a native Linux shortcut: a `.desktop` naming the game's own program, so
-/// Steam stores the program and starts it in the game's folder. Added at once
-/// through the running Steam, which writes it itself, or written directly once
-/// Steam closes. Linux only.
+/// Whether a shortcut Steam has, which starts the game through Quiver or not, is the kind asked for: through Quiver
+/// unless the player asked to bypass it.
+fn same_kind(through: bool, bypass: Option<bool>) -> bool {
+    through != bypass.unwrap_or(false)
+}
+
+/// Says a shortcut of the kind asked for is already in Steam, so nothing was written.
+fn already_in_steam() -> String {
+    "That shortcut already exists.".into()
+}
+
+/// Says a new shortcut was added to Steam.
+fn added_to_steam(name: &str) -> String {
+    format!("A shortcut for {name} has been added to Steam.")
+}
+
+/// Says a new shortcut will be added once Steam restarts.
+fn added_after_restart(name: &str) -> String {
+    format!("A shortcut for {name} will be added after Steam is restarted.")
+}
+
+/// Says a shortcut already in Steam will change how it starts after Steam restarts.
+fn changes_after_restart(name: &str, how: &str) -> String {
+    format!("A shortcut for {name} exists already. It will be updated to launch {how} after you restart Steam.")
+}
+
+/// Says a shortcut already in Steam now starts the other way, written at once.
+fn changed_in_steam(name: &str, how: &str) -> String {
+    format!("A shortcut for {name} exists already. It now launches {how}.")
+}
+
+#[cfg(test)]
+mod shortcut_message_tests {
+    use super::{
+        added_after_restart, added_to_steam, already_in_steam, changed_in_steam, changes_after_restart, same_kind,
+        selected_steam_message, steam_message, SteamDone, SteamOutcome,
+    };
+
+    #[test]
+    fn a_shortcut_of_the_same_kind_is_left_alone() {
+        assert_eq!(already_in_steam(), "That shortcut already exists.");
+    }
+
+    #[test]
+    fn a_new_shortcut_says_it_was_added() {
+        assert_eq!(added_to_steam("Test Port"), "A shortcut for Test Port has been added to Steam.");
+    }
+
+    #[test]
+    fn a_new_shortcut_added_at_restart_says_so() {
+        assert_eq!(
+            added_after_restart("Test Port"),
+            "A shortcut for Test Port will be added after Steam is restarted."
+        );
+    }
+
+    #[test]
+    fn the_kind_asked_for_is_through_quiver_unless_bypassing() {
+        assert!(same_kind(true, None));
+        assert!(!same_kind(false, None));
+        assert!(same_kind(true, Some(false)));
+        assert!(same_kind(false, Some(true)));
+        assert!(!same_kind(true, Some(true)));
+        assert!(!same_kind(false, Some(false)));
+    }
+
+    #[test]
+    fn a_shortcut_that_changes_kind_says_to_restart_steam() {
+        assert_eq!(
+            changes_after_restart("Test Port", "through Quiver"),
+            "A shortcut for Test Port exists already. It will be updated to launch through Quiver after you restart Steam."
+        );
+        assert_eq!(
+            changes_after_restart("Test Port", "the game directly"),
+            "A shortcut for Test Port exists already. It will be updated to launch the game directly after you restart Steam."
+        );
+    }
+
+    #[test]
+    fn a_windows_game_added_while_steam_runs_says_to_pick_proton() {
+        assert_eq!(super::choose_proton(), "To play it, open its Properties in Steam, go to Compatibility and choose a Proton version.");
+    }
+
+    #[test]
+    fn a_shortcut_changed_at_once_says_how_it_starts_now() {
+        assert_eq!(
+            changed_in_steam("Test Port", "the game directly"),
+            "A shortcut for Test Port exists already. It now launches the game directly."
+        );
+    }
+
+    #[test]
+    fn one_shortcut_reads_as_before() {
+        assert_eq!(
+            steam_message("Test Port", SteamDone::added(false, false, false), "through Quiver"),
+            "A shortcut for Test Port has been added to Steam."
+        );
+        assert_eq!(
+            steam_message("Test Port", SteamDone::added_after_restart(), "through Quiver"),
+            "A shortcut for Test Port will be added after Steam is restarted."
+        );
+        assert_eq!(
+            steam_message("Test Port", SteamDone::changed(), "the game directly"),
+            "A shortcut for Test Port exists already. It now launches the game directly."
+        );
+        assert_eq!(
+            steam_message("Test Port", SteamDone::changed_after_restart(), "through Quiver"),
+            "A shortcut for Test Port exists already. It will be updated to launch through Quiver after you restart Steam."
+        );
+    }
+
+    #[test]
+    fn one_shortcut_keeps_its_proton_and_artwork_notes() {
+        assert_eq!(
+            steam_message("Test Port", SteamDone::added(true, false, false), "the game directly"),
+            "A shortcut for Test Port has been added to Steam. It's set to run with Proton."
+        );
+        assert_eq!(
+            steam_message("Test Port", SteamDone::added(false, true, true), "the game directly"),
+            "A shortcut for Test Port has been added to Steam. To play it, open its Properties in Steam, go to Compatibility and choose a Proton version. Artwork will appear after restarting Steam."
+        );
+    }
+
+    #[test]
+    fn a_batch_says_what_happened_to_all_of_them() {
+        let done = [
+            SteamDone::added(false, false, false),
+            SteamDone::already_there(),
+            SteamDone::added_after_restart(),
+        ];
+        assert_eq!(
+            selected_steam_message(&done, None),
+            "Added 1 shortcut to Steam. 1 shortcut already existed. 1 shortcut will be added after Steam is restarted."
+        );
+    }
+
+    #[test]
+    fn a_batch_of_the_same_kind_changed_says_so_once() {
+        let done = [SteamDone::changed(), SteamDone::changed_after_restart(), SteamDone::changed_after_restart()];
+        assert_eq!(
+            selected_steam_message(&done, Some(true)),
+            "Updated 1 shortcut to launch the game directly. 2 shortcuts will be updated to launch the game directly after Steam is restarted."
+        );
+    }
+
+    #[test]
+    fn a_batch_of_the_same_kind_that_already_exists_leaves_them_alone() {
+        let done = [SteamDone::already_there(), SteamDone::already_there()];
+        assert_eq!(selected_steam_message(&done, None), "2 shortcuts already existed.");
+        assert!(done.iter().all(|d| d.outcome == SteamOutcome::AlreadyThere));
+    }
+
+    #[test]
+    fn a_batch_keeps_its_proton_and_artwork_notes() {
+        let done = [SteamDone::added(false, true, true)];
+        assert_eq!(
+            selected_steam_message(&done, Some(true)),
+            "Added 1 shortcut to Steam. For the Windows games, open each one's Properties in Steam, go to Compatibility and choose a Proton version. Artwork will appear after restarting Steam."
+        );
+    }
+}
+
+/// Adds a Windows game Steam runs with its own Proton: a `.desktop` naming the game, so Steam stores it as the
+/// program and applies a compat tool. Added at once through the running Steam, or written directly once Steam
+/// closes. Linux only.
 #[cfg(target_os = "linux")]
-fn add_native(data: &Data, name: &str, folder: &str, target: &shortcut::Target, icon: Option<&Path>, art: Vec<(String, PathBuf)>) -> Result<String, String> {
-    let launcher = steam::Launcher::write(&data.0, folder, name, target, icon)?;
-    let shortcut = launcher.shortcut(name, target, icon, art);
+fn add_proton(data: &Data, name: &str, folder: &str, target: &shortcut::Target, icon: Option<&Path>, art: Vec<(String, PathBuf)>, queue: Option<&mut Vec<steam::Shortcut>>) -> Result<SteamDone, String> {
+    let existing = steam::existing_desktop(&steam::Launcher::desktop_at(&data.0, folder));
+    // It's already in Steam the way it would be made: leave Steam's files as they are.
+    if matches!(existing, Some((_, false))) {
+        return Ok(SteamDone::already_there());
+    }
+    let launcher = steam::Launcher::write_proton(&data.0, folder, name, target, icon)?;
+    let mut shortcut = steam::Shortcut::new(name, target, icon);
+    shortcut.shortcut_path = launcher.desktop().to_string_lossy().into_owned();
+    shortcut.art = art;
     // Steam reads the grid folder as it loads, so artwork added now shows after a restart; the shortcut itself is already there.
-    let art_note = if shortcut.art.is_empty() { "" } else { " Artwork will appear after restarting Steam." };
+    let art_after_restart = !shortcut.art.is_empty();
     if !steam::running() {
         steam::apply(&shortcut)?;
-        return Ok(format!("{name} is in Steam. Start Steam to see it."));
+        return Ok(if existing.is_some() { SteamDone::changed() } else { SteamDone::added(true, false, false) });
     }
     // Steam is running: it adds the shortcut itself, at once, and its own write is what lasts.
-    let ids = match steam::existing(&launcher) {
-        Some((id, true)) => vec![id],
-        // One added before Quiver's shortcuts started games through it, which Steam's add won't replace: changed, with
-        // its id, once Steam closes (shortcut_upgrade.rs).
-        Some((id, false)) => {
-            let mut shortcut = shortcut;
+    let ids = match existing {
+        // One of this app that starts through Quiver: Steam's add can't change it, so a waiting copy writes this one
+        // with its id once Steam closes.
+        Some((id, true)) => {
             shortcut.appid = Some(id);
-            queue_steam(data, folder, &shortcut)?;
-            return Ok(format!("{name} is in Steam already. It will start through Quiver once Steam closes."));
+            queue_or_hold(data, folder, &shortcut, queue)?;
+            return Ok(SteamDone::changed_after_restart());
         }
+        Some((id, false)) => vec![id],
         None => match steam::add_now(launcher.desktop()) {
             Ok(()) => steam_ids(&launcher, name),
             // Steam wouldn't take it now: a waiting copy adds it once Steam closes.
             Err(_) => {
-                queue_steam(data, folder, &shortcut)?;
-                return Ok(format!("{name} will be added to Steam when Steam closes. To see it, exit Steam (Steam > Exit), wait a few seconds, then start it again."));
+                queue_or_hold(data, folder, &shortcut, queue)?;
+                return Ok(SteamDone::added_after_restart());
             }
         },
     };
@@ -1462,7 +1802,61 @@ fn add_native(data: &Data, name: &str, folder: &str, target: &shortcut::Target, 
             let _ = steam::place_art(&user, id, &shortcut.art);
         }
     }
-    Ok(format!("{name} is in Steam.{art_note}"))
+    // Steam keeps its compat tools in config.vdf, which it rewrites as it closes, so one written now wouldn't last:
+    // the player picks Proton in Steam.
+    Ok(SteamDone::added(false, true, art_after_restart))
+}
+
+/// Says to pick Proton in Steam for a Windows game added while Steam runs, which Quiver can't set then.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn choose_proton() -> &'static str {
+    "To play it, open its Properties in Steam, go to Compatibility and choose a Proton version."
+}
+
+/// Adds a native Linux shortcut: a `.desktop` naming the game's own program, so
+/// Steam stores the program and starts it in the game's folder. Added at once
+/// through the running Steam, which writes it itself, or written directly once
+/// Steam closes. Linux only.
+#[cfg(target_os = "linux")]
+fn add_native(data: &Data, name: &str, folder: &str, target: &shortcut::Target, icon: Option<&Path>, art: Vec<(String, PathBuf)>, bypass: Option<bool>, queue: Option<&mut Vec<steam::Shortcut>>) -> Result<SteamDone, String> {
+    let existing = steam::existing_desktop(&steam::Launcher::desktop_at(&data.0, folder));
+    // It's already in Steam the way it would be made: leave Steam's files as they are.
+    if existing.is_some_and(|(_, through)| same_kind(through, bypass)) {
+        return Ok(SteamDone::already_there());
+    }
+    let launcher = steam::Launcher::write(&data.0, folder, name, target, icon)?;
+    let shortcut = launcher.shortcut(name, target, icon, art);
+    // Steam reads the grid folder as it loads, so artwork added now shows after a restart; the shortcut itself is already there.
+    let art_after_restart = !shortcut.art.is_empty();
+    if !steam::running() {
+        steam::apply(&shortcut)?;
+        return Ok(if existing.is_some() { SteamDone::changed() } else { SteamDone::added(false, false, false) });
+    }
+    // Steam is running: it adds the shortcut itself, at once, and its own write is what lasts.
+    let ids = match existing {
+        // The player chose the other kind for this app: Steam's add can't change the one it has, so a waiting copy
+        // writes this one with its id once Steam closes.
+        Some((id, _)) => {
+            let mut shortcut = shortcut;
+            shortcut.appid = Some(id);
+            queue_or_hold(data, folder, &shortcut, queue)?;
+            return Ok(SteamDone::changed_after_restart());
+        }
+        None => match steam::add_now(launcher.desktop()) {
+            Ok(()) => steam_ids(&launcher, name),
+            // Steam wouldn't take it now: a waiting copy adds it once Steam closes.
+            Err(_) => {
+                queue_or_hold(data, folder, &shortcut, queue)?;
+                return Ok(SteamDone::added_after_restart());
+            }
+        },
+    };
+    if let Ok((user, _)) = steam::account() {
+        for id in ids {
+            let _ = steam::place_art(&user, id, &shortcut.art);
+        }
+    }
+    Ok(SteamDone::added(false, false, art_after_restart))
 }
 
 /// The app ids to name a live add's artwork for. Steam assigns a shortcut's id
@@ -1486,6 +1880,28 @@ fn queue_steam(data: &Data, folder: &str, shortcut: &steam::Shortcut) -> Result<
     queue_steam_file(&data.0.join(format!("steam-{folder}.json")), shortcut)
 }
 
+/// Queues the shortcut for a separate copy of the launcher to write once Steam closes, or, in a batch, holds it for
+/// the batch to leave with the others in one file.
+fn queue_or_hold(data: &Data, folder: &str, shortcut: &steam::Shortcut, queue: Option<&mut Vec<steam::Shortcut>>) -> Result<(), String> {
+    match queue {
+        Some(held) => {
+            held.push(shortcut.clone());
+            Ok(())
+        }
+        None => queue_steam(data, folder, shortcut),
+    }
+}
+
+/// Leaves several shortcuts for a separate copy of the launcher to add in one write once Steam closes, so they can't
+/// overwrite each other as one waiting copy per shortcut could.
+fn queue_steam_selected(data: &Data, all: Vec<steam::Shortcut>) -> Result<(), String> {
+    if all.is_empty() {
+        return Ok(());
+    }
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    queue_steam_file(&data.0.join(format!("steam-selected-{stamp}.json")), &all)
+}
+
 /// Leaves what's in `queued` (a shortcut, or several) for a separate copy of the launcher to write once Steam closes.
 fn queue_steam_file(queued: &Path, what: &impl Serialize) -> Result<(), String> {
     std::fs::write(queued, serde_json::to_vec(what).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
@@ -1507,91 +1923,6 @@ fn queue_steam_file(queued: &Path, what: &impl Serialize) -> Result<(), String> 
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
-}
-
-/// What changing the old shortcuts did (shortcut_upgrade.rs): desktop shortcuts and Steam shortcuts changed, and Steam
-/// shortcuts to change once Steam closes.
-#[derive(Serialize, Default)]
-#[serde(rename_all = "camelCase")]
-struct ShortcutsUpgraded {
-    desktop: usize,
-    steam: usize,
-    steam_later: usize,
-}
-
-/// Changes the desktop and Steam shortcuts Quiver made before its shortcuts started games through it so they do, as
-/// Quiver starts (shortcut_upgrade.rs). `requests` are the installed apps, each as for a new shortcut. The apps' games
-/// are only looked for when there's a shortcut of Quiver's that might be old.
-#[tauri::command]
-async fn upgrade_shortcuts(app: tauri::AppHandle, requests: Vec<shortcut::ShortcutRequest>) -> Result<ShortcutsUpgraded, String> {
-    let data = app.state::<Data>();
-    let log = |line: String| append_log(&data.0.join("quiver.log"), &format!("shortcuts: {line}"));
-    let mut done = ShortcutsUpgraded::default();
-    let (mut apps, requests): (Vec<shortcut_upgrade::App>, Vec<&shortcut::ShortcutRequest>) = requests
-        .iter()
-        .filter_map(|r| {
-            let folder = install::plain_name(&r.folder).ok()?.to_string();
-            let dir = app_dir(&data, &r.folder, r.dir.clone()).ok();
-            Some((shortcut_upgrade::App { id: r.id.clone(), name: r.name.clone(), folder, dir, game: None }, r))
-        })
-        .unzip();
-    let desktop = shortcut::desktop_dir();
-    let account = steam::account().ok();
-    let list = account.as_ref().and_then(|(user, _)| steam::shortcuts_in(user)).unwrap_or_default();
-    let launchers = data.0.join("steam");
-    let on_desktop = desktop.as_deref().is_some_and(|d| shortcut_upgrade::any_on_desktop(d, &apps));
-    if !on_desktop && !shortcut_upgrade::any_in_steam(&list, &launchers) {
-        return Ok(done);
-    }
-    for (a, r) in apps.iter_mut().zip(&requests) {
-        a.game = target(&data, &r.folder, r.dir.clone(), &r.preferred, r.wine, r.program.clone(), &r.launch).ok();
-    }
-    if let Some(desktop) = desktop.as_deref().filter(|_| on_desktop) {
-        for a in &apps {
-            match shortcut_upgrade::upgrade_desktop(desktop, a) {
-                Ok(true) => {
-                    done.desktop += 1;
-                    log(format!("{}: the desktop shortcut starts it through Quiver now", a.id));
-                }
-                Ok(false) => {}
-                Err(e) => log(format!("{}: the desktop shortcut couldn't be changed: {e}", a.id)),
-            }
-        }
-    }
-    let mut changed = Vec::new();
-    for old in shortcut_upgrade::old_in_steam(&list, &launchers, &apps) {
-        let a = &apps[old.app];
-        match shortcut_upgrade::new_steam(&data.0, &old, a) {
-            Ok(s) => changed.push((a.id.clone(), s)),
-            Err(e) => log(format!("{}: the Steam shortcut couldn't be changed: {e}", a.id)),
-        }
-    }
-    if changed.is_empty() {
-        return Ok(done);
-    }
-    let ids = changed.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(", ");
-    let shortcuts: Vec<steam::Shortcut> = changed.into_iter().map(|(_, s)| s).collect();
-    if !steam::running() {
-        steam::apply_all(&shortcuts).inspect_err(|e| log(format!("the Steam shortcuts of {ids} couldn't be changed: {e}")))?;
-        log(format!("the Steam shortcuts of {ids} start them through Quiver now"));
-        done.steam = shortcuts.len();
-        return Ok(done);
-    }
-    // A waiting copy Quiver started while Steam runs it would run under Steam: its Stop would end it, and on Linux it keeps
-    // Quiver showing as running (a Steam Deck in Game Mode, where Steam doesn't close anyway). It's done another time.
-    if steam_runs_us() {
-        return Ok(done);
-    }
-    // Steam writes its file as it closes, and its add can't change a shortcut: a waiting copy does it once Steam closes.
-    // One that's waiting already isn't joined by another each start.
-    let queued = data.0.join("steam-upgrade.json");
-    let waiting = std::fs::metadata(&queued).and_then(|m| m.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|e| e < std::time::Duration::from_secs(86_400)));
-    if !waiting {
-        queue_steam_file(&queued, &shortcuts)?;
-        log(format!("the Steam shortcuts of {ids} will start them through Quiver once Steam closes"));
-    }
-    done.steam_later = shortcuts.len();
-    Ok(done)
 }
 
 /// Opens an installed app's folder in the file manager: the folder of an app
@@ -2830,6 +3161,8 @@ fn main_window(app: &tauri::App, dir: &Path, theme: Option<tauri::Theme>, title_
     };
     // Hidden until it's back where it was, so it doesn't jump.
     let window = builder.visible(false).build()?;
+    #[cfg(windows)]
+    no_link_to_highlight(&window);
     // Game Mode's window fills the screen (run below), and keeps Desktop Mode's size and place as they were.
     let game_mode = in_game_mode();
     let maximize = !game_mode && window_state::restore(&window, dir);
@@ -2853,6 +3186,33 @@ fn main_window(app: &tauri::App, dir: &Path, theme: Option<tauri::Theme>, title_
         window_state::bring_on_screen(&window);
     }
     Ok(maximize)
+}
+
+/// WebView2's menu for selected text (main.tsx) without "Copy link to highlight", which WebView2 158 added: it copies a
+/// link to the launcher's own page (tauri.localhost), which opens nothing anywhere else. Copy stays.
+#[cfg(windows)]
+fn no_link_to_highlight(window: &tauri::WebviewWindow<AppRuntime>) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_11;
+    use webview2_com::{take_pwstr, ContextMenuRequestedEventHandler};
+    use windows_core::{Interface, PWSTR};
+    let _ = window.with_webview(|webview| unsafe {
+        let Ok(core) = webview.controller().CoreWebView2().and_then(|core| core.cast::<ICoreWebView2_11>()) else { return };
+        let handler = ContextMenuRequestedEventHandler::create(Box::new(|_, args| {
+            let Some(items) = args.map(|args| args.MenuItems()).transpose()? else { return Ok(()) };
+            let mut count = 0;
+            items.Count(&mut count)?;
+            for i in (0..count).rev() {
+                let mut name = PWSTR::null();
+                items.GetValueAtIndex(i)?.Name(&mut name)?;
+                if take_pwstr(name) == "copyLinkToHighlight" {
+                    items.RemoveValueAtIndex(i)?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = Default::default();
+        let _ = core.add_ContextMenuRequested(&handler, &mut token);
+    });
 }
 
 /// What `tauri::AppHandle` and the rest mean without a runtime named: wry, or on
@@ -2910,12 +3270,15 @@ pub fn run() {
     let builder = {
         // Scrollbars over the page, as WebKitGTK draws them (Chromium's take 15 pixels: a column fewer in the
         // library). No extensions: Chromium took up KDE's Plasma browser integration and started its two helpers.
-        // No Safe Browsing: the page is only ever Quiver's own.
+        // No Safe Browsing: the page is only ever Quiver's own. No text fragments (#:~:text=), which the launcher
+        // never links to: without them Chromium's menu for selected text has no "Copy link to highlight", a link to
+        // the launcher's own page.
         let cef = tauri_runtime_cef::Cef::default()
             .sandbox(tauri_runtime_cef::SandboxPolicy::Disabled)
             .enable_features(["OverlayScrollbar"])
             .command_line_arg("--disable-extensions", None::<String>)
-            .profile_preference("safebrowsing.enabled", false);
+            .profile_preference("safebrowsing.enabled", false)
+            .profile_preference("scroll_to_text_fragment_enabled", false);
         let cef = match std::env::var("QUIVER_CDP_PORT").map(|port| port.parse::<u16>()) {
             Ok(Ok(port)) => cef.remote_debugging(tauri_runtime_cef::RemoteDebugging::Port { port, allowed_origins: Vec::new() }),
             _ => cef,
@@ -2969,6 +3332,9 @@ pub fn run() {
                 .or(portable)
                 .or_else(|| sandbox::data_dir(&app.config().identifier))
                 .unwrap_or(app.path().app_data_dir()?);
+            // Earlier versions queued a change of old shortcuts to start through Quiver. Players can choose either
+            // kind now, so a change left waiting by an earlier version mustn't run.
+            let _ = std::fs::remove_file(dir.join("steam-upgrade.json"));
             // Crashes and UI errors go to quiver.log in the data folder, for bug reports.
             let log = dir.join("quiver.log");
             let previous = std::panic::take_hook();
@@ -3116,8 +3482,8 @@ pub fn run() {
             set_window_position,
             create_shortcut,
             add_to_steam,
+            add_selected_to_steam,
             add_quiver_to_steam,
-            upgrade_shortcuts,
             shortcut_play::shortcut_requests,
             shortcut_play::shortcut_start,
             shortcut_play::shortcut_refuse,

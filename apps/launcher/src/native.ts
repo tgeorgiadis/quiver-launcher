@@ -569,11 +569,11 @@ export const native = {
   browse: (path: string | null) => invoke<Listing>("browse", { path }),
   /** Resolves to what to tell the player. */
   createShortcut: (request: ShortcutRequest) => invoke<string>("create_shortcut", { request }),
-  addToSteam: (request: ShortcutRequest) => invoke<string>("add_to_steam", { request }),
+  /** `bypass` names the game itself in the shortcut instead of starting it through Quiver (no cloud saves). */
+  addToSteam: (request: ShortcutRequest, bypass = false) => invoke<string>("add_to_steam", { request, bypass }),
+  addSelectedToSteam: (requests: ShortcutRequest[], bypass = false) => invoke<string>("add_selected_to_steam", { requests, bypass }),
   /** Quiver Launcher itself as a non-Steam game, with its own artwork; says what happened. */
   addQuiverToSteam: () => invoke<string>("add_quiver_to_steam"),
-  /** Changes the desktop and Steam shortcuts Quiver made for these apps before its shortcuts started games through it (shortcut_upgrade.rs). */
-  upgradeShortcuts: (requests: ShortcutRequest[]) => invoke<{ desktop: number; steam: number; steamLater: number }>("upgrade_shortcuts", { requests }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
   /** Android: puts the launcher behind the other apps, as Home does. */
   toBackground: () => invoke<void>("to_background"),

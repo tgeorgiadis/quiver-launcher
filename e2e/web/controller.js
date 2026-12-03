@@ -106,14 +106,18 @@ export const appPage = async () => {
 };
 export const section = (name) => open('[aria-label="App sections"] button', { text: name });
 
-/** From the card, Y and the d-pad: the menu's item named `text`, in a submenu of Manage when `manage` says so. */
-export const toMenuItem = async (a, text, { manage = false } = {}) => {
+/** From the card, Y and the d-pad: the menu's item named `text`; `manage` and `steam` step into those submenus. */
+export const toMenuItem = async (a, text, { manage = false, steam = false } = {}) => {
   await reach.pressOn(a, ".library-tile .card-open", "North");
   const move = (name) => a.execute((name) => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].find((b) => b.innerText.trim() === name)?.focus(), name);
-  await move(manage ? "Manage" : text);
-  if (manage) {
+  await move(manage || steam ? "Manage" : text);
+  if (manage || steam) {
     await reach.press(a, "DPadRight");
-    await move(text);
+    await move(steam ? "Add to Steam" : text);
+    if (steam) {
+      await reach.press(a, "DPadRight");
+      await move(text);
+    }
   }
 };
 export const focusIs = (a) => a.execute(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.innerText.trim());

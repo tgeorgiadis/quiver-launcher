@@ -5,7 +5,9 @@
  * one that couldn't be checked (offline) is.
  */
 import { useEffect, useState } from "react";
+import { FaGitlab } from "react-icons/fa6";
 import { t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
 import { ApiError, createGitlab, type RateLimit } from "@quiverlauncher/api";
@@ -65,15 +67,12 @@ export function GitlabTokenSetting() {
   const most = limit?.limit.toLocaleString(i18n.locale);
   return (
     <section className="settings-section gitlab-token" aria-label={t`GitLab token`}>
-      <h3>
-        <Trans>GitLab token</Trans>
-      </h3>
-      <p className="muted">
-        <Trans>
-          Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog
-          don&apos;t need one.
-        </Trans>
-      </p>
+      <SettingsHeading
+        icon={<FaGitlab size={17} aria-hidden="true" />}
+        title={<Trans>GitLab token</Trans>}
+        summary={t({ message: "Add a GitLab token", comment: "Settings: short description under the GitLab token heading" })}
+        details={t({ message: "Apps you add from GitLab get their releases from GitLab itself, which allows fewer requests from this network without a token. Apps from the catalog don't need one.", comment: "Settings: description under the GitLab token heading, while it's open" })}
+      />
       {limit && (
         <p className="muted" role="status">
           <Trans>

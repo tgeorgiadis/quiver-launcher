@@ -54,7 +54,7 @@ with the saves on the computer.
 
 ## From a shortcut
 
-A desktop shortcut or a Steam shortcut made in Quiver starts the game through Quiver
+A desktop shortcut, and a Steam shortcut made with **Launch through Quiver**, start the game through Quiver
 (`apps/launcher/src-tauri/src/shortcut_play.rs`), so the same happens as with Play: the saves are brought in line
 before the game starts, and backed up and sent after it closes. The shortcut runs `quiver --launch <app>`. That finds
 the Quiver that's open, or starts one with no window, which works out the game's command as Play would, with the
@@ -64,6 +64,10 @@ game's.
 The shortcut starts the game itself, not Quiver: Steam ties its overlay, the shortcut's controller settings, its
 "playing" status and its Stop to the program it started and what that starts. A game started by another program has
 none of them, and Game Mode doesn't show it at all.
+
+**Bypass Quiver (no cloud saves)** instead writes a Steam shortcut naming the game itself. Steam's overlay, controller
+settings, "playing" status and Stop belong to the game, but no saves are brought in or backed up and sent. On Linux a
+Windows game in one of these shortcuts keeps Steam's own Proton.
 
 - **A question to ask** (both sides changed): a Quiver the shortcut started shows its window for it, then hides it
   again. In Game Mode that works because that Quiver runs among the shortcut's processes, which Game Mode shows.
@@ -78,25 +82,13 @@ none of them, and Game Mode doesn't show it at all.
   with `--upload-saves`, which backs up the saves once the game has closed, sends them and quits. Offline, the backup
   waits on the computer, and the next start of the app sends it.
 
-**Shortcuts made before this** named the game itself, so their saves didn't sync. As Quiver starts, it changes those
-it can tell are its own and an installed app's (`apps/launcher/src-tauri/src/shortcut_upgrade.rs`), with no question
-asked:
-
-- **Desktop shortcuts:** the `.lnk` (Windows) or `.desktop` (Linux) on the desktop under the name Quiver gives the
-  app's, that says "Play <name>" and points into the app's folder or at its program. It's rewritten in place, keeping
-  its icon. One the player renamed or moved isn't found.
-- **Steam shortcuts:** those in `shortcuts.vdf` tagged `QuiverLauncher`, or added from one of Quiver's launchers in
-  `data/steam` (on Linux Steam's own add doesn't tag them). One goes to its app by that launcher, or else by its program,
-  folder or launch options naming the app's folder or program; one Quiver can't tie to a single installed app is left.
-  It keeps its app id, so its artwork, collections and play time stay, and its name; launch options the player added
-  after Quiver's are passed on to the game, and on Linux a Proton Steam had for it is taken away, since it runs Quiver
-  now. The write goes through Add to Steam's guarded one (a backup beside the file, and never fewer shortcuts). Steam
-  rewrites the file as it closes and its own add can't change a shortcut, so while Steam is open a waiting copy of
-  Quiver makes the change once it closes. On Linux the launcher's files change at once, so an old shortcut that ran its
-  script starts through Quiver straight away. Add to Steam for an app whose shortcut is old changes it the same way.
-
-What's changed is worked out from the files each start, so it happens once in effect: a changed shortcut starts
-through Quiver and isn't found again. Each change is noted in `quiver.log` ("shortcuts: …").
+Shortcuts made by earlier versions that name the game itself, and desktop shortcuts, are left as they are: Quiver
+doesn't change a shortcut without being asked. Pick **Launch through Quiver** or **Bypass Quiver (no cloud saves)**
+again to change one; picking the kind it already has leaves Steam's files as they are and says "That shortcut
+already exists." The change keeps the shortcut's name, artwork, collections and play time. While Steam is open,
+Quiver writes it once Steam closes, so it takes effect the next time Steam starts; a change an earlier version left
+waiting is discarded when Quiver starts. Selecting several apps and picking **Add selected to Steam** does the same
+for each installed one, saying together what happened to them.
 
 A Quiver a shortcut started quits once the saves are sent, unless the player opened its window. Each step is noted in
 `quiver.log` ("shortcut: …"). Quiver listens for
