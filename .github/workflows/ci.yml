@@ -54,6 +54,10 @@ jobs:
       - run: pnpm --filter @quiver/e2e exec playwright install chromium
         timeout-minutes: 8
       - run: pnpm --filter @quiver/e2e phone
+      # How much of a large library each step restyles (e2e/perf.test.js, docs/ui-performance.md): Chromium's count,
+      # so here, where Chromium is.
+      - run: pnpm --filter @quiver/e2e perf
+        if: ${{ !cancelled() }}
       # To look over, failed or not.
       - uses: actions/upload-artifact@v4
         if: always()

@@ -807,17 +807,24 @@ const pageShowing = () => [...document.querySelectorAll<HTMLElement>(".page-laye
 const usable = (el: Element) => shown(el) && !(el as HTMLButtonElement).disabled;
 
 /**
- * The card the focus is in, marked [data-focus] for app.css in place of :focus-within, which WebKit clears and sets
- * on every ancestor of what has the focus as it moves: a rule with it ahead of a card's parts had it restyle the
- * whole page with each step, most of a tenth of a second a step on a Steam Deck in a large library.
+ * The card (or the library's banner) the focus is in, marked [data-focus] for app.css in place of :focus-within, which
+ * WebKit clears and sets on every ancestor of what has the focus as it moves: a rule with it ahead of a card's parts
+ * had it restyle the whole page with each step, most of a tenth of a second a step on a Steam Deck in a large library.
+ * Marked "keys" while the focus shows its ring (a controller's or the keys', not a click's), in place of
+ * :has(:focus-visible): a :has() with a focus state in it has Chromium and WebView2 restyle everything under each
+ * ancestor that has a :has() rule of its own, the shell and so the whole page, with each step
+ * (docs/ui-performance.md).
  */
 let focusCard: Element | null = null;
+let focusKeys = false;
 function markCard(el: EventTarget | null) {
-  const card = el instanceof Element ? el.closest(".entry-card") : null;
-  if (card === focusCard) return;
-  focusCard?.removeAttribute("data-focus");
-  card?.setAttribute("data-focus", "");
+  const card = el instanceof Element ? el.closest(".entry-card, .continue") : null;
+  const keys = !!card && (el as Element).matches(":focus-visible");
+  if (card === focusCard && keys === focusKeys) return;
+  if (card !== focusCard) focusCard?.removeAttribute("data-focus");
+  card?.setAttribute("data-focus", keys ? "keys" : "");
   focusCard = card;
+  focusKeys = keys;
 }
 
 /**
@@ -1382,6 +1389,8 @@ export function startSpatialNavigation() {
   // (not just the window left, which keeps it where it was), no card has it.
   document.addEventListener("focusin", (e) => (markCard(e.target), markSide(e.target)), true);
   document.addEventListener("focusout", (e) => e.relatedTarget === null && document.activeElement !== e.target && markCard(null), true);
+  // A key pressed with the focus where a click left it: its ring shows from then on, without the focus moving.
+  document.addEventListener("keyup", () => focusCard && markCard(document.activeElement), true);
   // The focus put back when what had it goes, once the page has changed.
   document.addEventListener("focusin", noteFocus, true);
   let pending = 0;

@@ -1932,9 +1932,14 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 /* A library card's line about this computer's copy; an app that isn't installed is greyed until pointed at. */
 .card-status [data-state="update"] { color: var(--link); font-weight: 600; }
 .card-status [data-state="ready"] { color: var(--green); }
-/* Another card in the library (one installed here but not in it) that isn't installed: dimmed. A library card's picture stays as it is. */
-.library-grid .entry-card:not(.library-tile):has([data-state="missing"]) .card-cover > :first-child { filter: grayscale(0.7); opacity: 0.6; transition: filter 0.2s, opacity 0.2s; }
-:where(:root:not([data-navigating])) .library-grid .entry-card:not(.library-tile):has([data-state="missing"]):hover .card-cover > :is(.artwork, .box-fallback):first-child, .library-grid .entry-card:not(.library-tile):has([data-state="missing"])[data-focus] .card-cover > :first-child { filter: none; opacity: 1; }
+/*
+ * Another card in the library (one installed here but not in it) that isn't installed: dimmed. A library card's picture stays as it is.
+ * The picture by its class, not a bare :first-child: after a :has(), a rule ending on anything (no class or tag) had
+ * the webview restyle the whole page whenever anything was added or taken away, or :has() matched anew
+ * (docs/ui-performance.md).
+ */
+.library-grid .entry-card:not(.library-tile):has([data-state="missing"]) .card-cover > :is(.artwork, .box-fallback, .card-art):first-child { filter: grayscale(0.7); opacity: 0.6; transition: filter 0.2s, opacity 0.2s; }
+:where(:root:not([data-navigating])) .library-grid .entry-card:not(.library-tile):has([data-state="missing"]):hover .card-cover > :is(.artwork, .box-fallback):first-child, .library-grid .entry-card:not(.library-tile):has([data-state="missing"])[data-focus] .card-cover > :is(.artwork, .box-fallback, .card-art):first-child { filter: none; opacity: 1; }
 
 /* Continue playing: the app played last, on its art, at the top of the library. */
 .continue { margin-bottom: 20px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
@@ -3784,10 +3789,14 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* Hovered (or focused), the name and its gradient go, leaving the picture to what hover shows. */
 :where(:root:not([data-navigating])) .layout-grid.names-inside .library-tile:hover .card-body, .layout-grid.names-inside .library-tile[data-focus] .card-body { visibility: hidden; }
 
-/* Clicked (its ⋯ menu, a button on it): no blue border, which is for a controller's or the keys' focus alone. */
-.library-grid .library-tile:is(:focus-within, [data-focus]):not(:has(:focus-visible)) { border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
-.layout-grid:not(.no-names, .image-icon, .names-inside) .library-tile:is(:focus-within, [data-focus]):not(:has(:focus-visible)) { border-color: transparent; box-shadow: none; }
-.layout-grid:not(.no-names, .image-icon, .names-inside) .library-tile[data-focus]:not(:has(:focus-visible)) .card-cover { border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
+/*
+ * Clicked (its ⋯ menu, a button on it): no blue border, which is for a controller's or the keys' focus alone.
+ * By [data-focus="keys"] (spatial.ts's markCard), not :has(:focus-visible): a :has() with a focus state in it has the
+ * webview restyle the whole page each time the focus moves (docs/ui-performance.md).
+ */
+.library-grid .library-tile:is(:focus-within, [data-focus]):not([data-focus="keys"]) { border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
+.layout-grid:not(.no-names, .image-icon, .names-inside) .library-tile:is(:focus-within, [data-focus]):not([data-focus="keys"]) { border-color: transparent; box-shadow: none; }
+.layout-grid:not(.no-names, .image-icon, .names-inside) .library-tile[data-focus]:not([data-focus="keys"]) .card-cover { border-color: var(--ql-card-line); box-shadow: 0 10px 24px var(--ql-card-shadow); }
 
 /* Hover: App page, Open folder and the menu, the same size side by side, a little larger; the facts not (a withdrawn release's why still). */
 .library-tile:not([data-withdrawn]) .tile-facts { display: none; }
@@ -3878,7 +3887,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .continue-inner > .continue-title { font-size: 32px; }
 .continue-inner > .continue-title .continue-version { font-size: 18px; }
 .continue-inner > .continue-action { margin-top: auto; padding-top: 16px; opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
-.continue:is(:hover, :has(:focus-visible)) .continue-action { opacity: 1; transform: none; }
+.continue:is(:hover, [data-focus="keys"]) .continue-action { opacity: 1; transform: none; }
 @media (max-width: 600px) { .continue-inner > .continue-title { font-size: 25px; } }
 /* A banner's buttons, one height and one shape: Play (or Install, Update) and the catalog button beside it, no outline on either. */
 .continue .continue-action { align-items: stretch; }
