@@ -1327,6 +1327,11 @@ msgstr "Add folders for a console"
 msgid "Add folders…"
 msgstr "Add folders…"
 
+#. Heading in the menu over several selected apps: adds the installed ones to Steam
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Add selected to Steam"
+msgstr "Add selected to Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -1447,10 +1452,6 @@ msgstr "All announcements"
 msgid "All apps"
 msgstr "All apps"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "All consoles"
-msgstr "All consoles"
-
 #: ../../apps/launcher/src/discussions.tsx
 msgid "All discussions"
 msgstr "All discussions"
@@ -1472,6 +1473,10 @@ msgstr "All platforms"
 #: ../../apps/launcher/src/library.tsx
 msgid "All project types"
 msgstr "All project types"
+
+#: ../../apps/launcher/src/library.tsx
+msgid "All systems"
+msgstr "All systems"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "All tags"
@@ -1552,10 +1557,6 @@ msgid "Any AI use"
 msgstr "Any AI use"
 
 #: ../../apps/launcher/src/App.tsx
-msgid "Any console"
-msgstr "Any console"
-
-#: ../../apps/launcher/src/App.tsx
 msgid "Any project type"
 msgstr "Any project type"
 
@@ -1566,6 +1567,10 @@ msgstr "Any setup"
 #: ../../apps/launcher/src/library.tsx
 msgid "Any source"
 msgstr "Any source"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Any system"
+msgstr "Any system"
 
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Any that were installed play from where Quiver Launcher 3 put them: keep that folder until you move them, in Settings › Apps."
@@ -2045,6 +2050,7 @@ msgstr "By name"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Bypass Quiver (no cloud saves)"
 msgstr "Bypass Quiver (no cloud saves)"
 
@@ -2709,11 +2715,6 @@ msgstr "Community ports and recreations"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Confirm / Select"
 msgstr "Confirm / Select"
-
-#: ../../apps/launcher/src/App.tsx
-#: ../../apps/launcher/src/library.tsx
-msgid "Console"
-msgstr "Console"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Consoles"
@@ -4723,6 +4724,7 @@ msgstr "Launch options"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Launch through Quiver"
 msgstr "Launch through Quiver"
 
@@ -8246,6 +8248,13 @@ msgstr "Sync folder"
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Sync saves through a folder"
 msgstr "Sync saves through a folder"
+
+#. Filter by the console or system an app is for
+#. Filter by the console or system an app is for
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "System"
+msgstr "System"
 
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "System folder names and places"

@@ -563,6 +563,7 @@ export const native = {
   createShortcut: (request: ShortcutRequest) => invoke<string>("create_shortcut", { request }),
   /** `bypass` names the game itself in the shortcut instead of starting it through Quiver (no cloud saves). */
   addToSteam: (request: ShortcutRequest, bypass = false) => invoke<string>("add_to_steam", { request, bypass }),
+  addSelectedToSteam: (requests: ShortcutRequest[], bypass = false) => invoke<string>("add_selected_to_steam", { requests, bypass }),
   /** Quiver Launcher itself as a non-Steam game, with its own artwork; says what happened. */
   addQuiverToSteam: () => invoke<string>("add_quiver_to_steam"),
   openUrl: (url: string) => invoke<void>("open_url", { url }),

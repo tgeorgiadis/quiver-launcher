@@ -1619,7 +1619,7 @@ function FilterFields({
   };
   return (
     <>
-      {list("consoles", t`Console`, none(t`All consoles`, t`Console`), consoleOptions(present, consoleNames))}
+      {list("consoles", t({ message: "System", comment: "Filter by the console or system an app is for" }), none(t`All systems`, t`System`), consoleOptions(present, consoleNames))}
       {list("projectTypes", t`Project type`, none(t`All project types`, t`Project type`), projectTypeOptions())}
       {pill(
         "ai",
@@ -1958,6 +1958,8 @@ export function Popover({
       {!bare && (
         <button
           ref={button}
+          // Not a form's submit button: one in a form (a filter in the playlist editor) opens its panel, not saves.
+          type="button"
           className={className}
           aria-label={label}
           title={label}
@@ -2147,7 +2149,7 @@ function PlaylistEditor({
         }}
       >
         <h2>{isNew ? t`New playlist` : t`Edit playlist`}</h2>
-        <input autoFocus required aria-label={t`Playlist name`} placeholder={t`Name, like Favourites`} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        <input autoFocus aria-label={t`Playlist name`} placeholder={t`Name, like Favourites`} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         <p className="muted">
           {picked ? (
             <>
@@ -2158,28 +2160,32 @@ function PlaylistEditor({
           )}
           <Trans>Add apps from each app's menu. It also shows apps that match these filters:</Trans>
         </p>
-        <div className="toolbar filters">
-          <input
-            className="playlist-words"
-            aria-label={t({ message: "Names with", comment: "Filter: words the apps' names have" })}
-            placeholder={t`Names with, like Zelda`}
-            maxLength={60}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <select aria-label={t`Platform`} value={platform ?? ""} onChange={(e) => setPlatform((e.target.value || undefined) as Platform | undefined)}>
-            <option value="">{t`All platforms`}</option>
-            {PLATFORMS.map((os) => (
-              <option key={os} value={os}>
-                {OS_NAMES[os]}
-              </option>
-            ))}
-          </select>
-          <FilterFields value={filters} set={set} many={many} entries={library} ownTags={ownTags} />
+        {/* Its filters as the library's are: pills, a tinted one on with its own ×, so the dropdowns and lists read as one row. */}
+        <input
+          className="playlist-words"
+          aria-label={t({ message: "Names with", comment: "Filter: words the apps' names have" })}
+          placeholder={t`Names with, like Zelda`}
+          maxLength={60}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="filter-bar playlist-filters">
+          <FilterPill on={platform && OS_NAMES[platform]} onClear={() => setPlatform(undefined)}>
+            <select aria-label={t`Platform`} value={platform ?? ""} onChange={(e) => setPlatform((e.target.value || undefined) as Platform | undefined)}>
+              <option value="">{t`All platforms`}</option>
+              {PLATFORMS.map((os) => (
+                <option key={os} value={os}>
+                  {OS_NAMES[os]}
+                </option>
+              ))}
+            </select>
+          </FilterPill>
+          <FilterFields value={filters} set={set} many={many} entries={library} ownTags={ownTags} pills={{ all: true, clear: (key) => setFilters({ ...filters, [key]: undefined }) }} />
         </div>
         <IconChoice entries={on({ ...collection, ...toPlaylist(filters), search, platforms })} value={icon} onChange={setIcon} />
         <div className="row">
-          <button className="primary">
+          {/* Not until it has a name: no browser's "fill in this field" bubble. */}
+          <button className="primary" disabled={!name.trim()}>
             <Trans comment="Saves a playlist">Save</Trans>
           </button>
           <button type="button" onClick={() => onClose()}>

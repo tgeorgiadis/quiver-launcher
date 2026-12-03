@@ -130,7 +130,8 @@ main { padding: 28px var(--gutter) 48px; }
 .search input::placeholder { color: var(--text-2); opacity: 0.8; }
 .toggle { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 /* Not the shared controls (@quiverlauncher/ui's controls.css), which bring their own look. */
-button.primary, .row button:where(:not(.ql-button)), .more button, .choices button, .choose button, .settings-pane button:where(:not(.ql-button)) {
+/* Nor a filter pill's (a playlist's filters, in its dialog), which keep the pill's. */
+button.primary, .row button:where(:not(.ql-button)), .more button, .choices button, .choose button:where(:not(.pill button)), .settings-pane button:where(:not(.ql-button)) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 36px; padding: 7px 16px; border-radius: 8px; background: var(--field); font-weight: 600; font-size: 13px;
 }
@@ -2373,6 +2374,7 @@ body:has(.overlay) .shell > main { overflow: hidden; scrollbar-gutter: stable; }
 .playlist-icon .card-art img, .icon-choice .card-art img { width: 100%; height: 100%; object-fit: contain; filter: none; }
 .playlist-icon .card-art-blur, .icon-choice .card-art-blur { display: none; }
 .playlist-icon svg { width: 14px; height: 14px; margin: auto; }
+.playlist-filters { margin: 0; }
 .playlist-words { min-width: 200px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .icon-choice { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .icon-choice [role="radiogroup"] { display: flex; flex-wrap: wrap; gap: 8px; }
