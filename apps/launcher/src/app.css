@@ -134,8 +134,8 @@ main { padding: 28px var(--gutter) 48px; }
 .search input::placeholder { color: var(--text-2); opacity: 0.8; }
 .toggle { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 /* Not the shared controls (@quiverlauncher/ui's controls.css), which bring their own look. */
-/* Nor a filter pill's (a playlist's filters, in its dialog), which keep the pill's. */
-button.primary, .row button:where(:not(.ql-button)), .more button, .choices button, .choose button:where(:not(.pill button)), .settings-pane button:where(:not(.ql-button)) {
+/* Nor a filter pill's (a playlist's filters, in its dialog), which keep the pill's; nor the preview's cards in Settings, which keep the library's. */
+button.primary, .row button:where(:not(.ql-button)), .more button, .choices button, .choose button:where(:not(.pill button)), .settings-pane button:where(:not(.ql-button, .card-sample button)) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 36px; padding: 7px 16px; border-radius: 8px; background: var(--field); font-weight: 600; font-size: 13px;
 }
@@ -1809,19 +1809,19 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .card-preview { display: grid; grid-template-columns: max-content minmax(170px, 1fr); align-items: start; gap: 16px; }
 .card-preview > :only-child { grid-column: 1 / -1; }
 .card-sample { pointer-events: none; }
-.card-sample .entry-card { zoom: 0.8; }
-.card-sample .entry-card.box { width: 200px; }
-.card-sample .entry-card.wide { width: 300px; }
+.card-sample > .entry-card { zoom: 0.8; }
+.card-sample > .entry-card.box { width: 200px; }
+.card-sample > .entry-card.wide { width: 300px; }
 .settings-section > .card-options { max-width: 460px; }
 /* A phone: smaller still, which leaves the boxes room in the panel; a phone's wide cards are narrower too. */
 @media (max-width: 520px) {
   .card-preview { grid-template-columns: max-content minmax(150px, 1fr); gap: 10px; }
-  .card-sample .entry-card { zoom: 0.62; }
-  .card-sample .entry-card.wide { width: 250px; }
+  .card-sample > .entry-card { zoom: 0.62; }
+  .card-sample > .entry-card.wide { width: 250px; }
 }
 /* A short window: as much of the card in sight as there's room for. */
 @media (max-height: 720px) {
-  .card-sample .entry-card { zoom: 0.62; }
+  .card-sample > .entry-card { zoom: 0.62; }
 }
 .view-choice { display: grid; gap: 6px; }
 /* The card size slider, between a small card's picture and a large one's. */
@@ -3284,8 +3284,6 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 /* A folded part: no line under its heading, nothing being under it. */
 .settings-pane .settings-section[data-folded="true"] > h3 { border-bottom-color: transparent; }
 .settings-pane .settings-section > h3 { transition: border-color 0.18s ease; }
-/* Library cards' preview (library-view.tsx): one card, as wide as the library's are at this card size. */
-.library-card-sample .library-grid { width: calc(var(--card-min) * var(--card-scale, 1)); max-width: 100%; margin: 0; padding: 0; }
 /*
  * An open part (with a heading) in Settings: a very faint grey rounded box round all of it, heading and settings, out
  * past its sides by as much as it's padded, so nothing in it moves; none while it's folded.
@@ -4436,14 +4434,17 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane .view-section[data-open] > .view-section-head:not(:hover, :focus-visible) { background: transparent; }
 /* The preview's parts light up and go grey again gently. */
 .look-preview :is(.look-banner, .look-search, .look-tabs > span, .look-panel) { transition: background 0.25s ease, background-color 0.25s ease; }
-/* Settings' Library cards look: three sample cards side by side, centred. */
-.library-card-sample.three { container-type: inline-size; display: grid; justify-items: center; overflow: hidden; }
-/* The largest Card size (CARD_SCALE.max, 1.6) fills the preview's width; smaller sizes, as much smaller. */
-.library-card-sample.three .library-grid { display: grid; grid-template-columns: repeat(var(--sample-cards, 3), calc((100cqw - (var(--sample-cards, 3) - 1) * 12px) / var(--sample-cards, 3) * var(--card-scale, 1) / 1.6)); justify-content: center; gap: 12px; width: max-content; max-width: none; }
-/* A wide picture (Cover) stays wide as the three cards narrow: its height goes by its width. */
-.library-card-sample.three .library-grid.image-cover .card-cover { height: auto; aspect-ratio: 460 / 215; }
-/* Sized by the preview's columns alone: the older samples' zoom, on top, broke their icons and pushed their buttons out of the card. */
-.card-sample.library-card-sample.three .entry-card { zoom: 1; }
+/*
+ * Settings' Library cards look (library-view.tsx): the library's own cards, as wide as the library's are at this card
+ * size and with its gap, as many as fit side by side, centred. The text as the library has it, not Settings' greyer, smaller
+ * text.
+ */
+.library-card-sample { container-type: inline-size; display: grid; justify-items: center; overflow: hidden; }
+.library-card-sample .library-grid {
+  display: grid; grid-template-columns: repeat(var(--sample-cards, 3), min(100cqw, calc(var(--card-min) * var(--card-scale, 1))));
+  justify-content: center; width: max-content; max-width: 100%; margin: 0; padding: 0;
+  color: var(--fg); font-size: 1rem; font-weight: 400; line-height: 1.5; text-align: start;
+}
 /* Settings' Library look and Library cards look: the whole width of the section's box, the preview centred in it. */
 .settings-pane .settings-section > .view-options { width: 100%; max-width: none; }
 .settings-pane .settings-section > .view-options > :is(.look-sample, .library-card-sample) { justify-self: stretch; }

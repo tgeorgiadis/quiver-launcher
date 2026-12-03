@@ -28,7 +28,7 @@ import { hasFilters, inCollection, matches, movedKey, newKey, type AppFacts, typ
 import { isLocal, isOwn } from "./custom";
 import { withPictures, type Pictures } from "./custom-art";
 import { LIBRARY_SORTS, compareApps, isLibrarySort, type LibrarySort } from "./sort";
-import { hoverStyle, keepsTab, keptFilters, type LibraryFilters } from "./view";
+import { keepsTab, libraryGridClass, libraryGridStyle, keptFilters, type LibraryFilters } from "./view";
 import { track } from "./telemetry";
 import { native } from "./native";
 import { CardArt, GroupBySelect, PlatformChoice, ViewOptions, openViewSection, showCardScale, useLibraryView, usePlatforms, useSidebarFits } from "./library-view";
@@ -952,10 +952,8 @@ export function LibraryPage({
       />
     );
   // The player's view: the cards' picture and size, names or not. A sidebar that doesn't fit is a grid.
-  const gridClass = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
-  // The lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names).
-  const tileLines = view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0);
-  const gridStyle = { "--tile-lines": tileLines, ...hoverStyle(view) } as CSSProperties;
+  const gridClass = libraryGridClass(view);
+  const gridStyle = libraryGridStyle(view) as CSSProperties;
   // The triggers jump through a grid: a letter at a time by name, else a screen. A card for each game, or each app.
   // Sorted by name, with Group by's A new row for each letter: each first letter starts a row of its own (a break the
   // grid's whole width before it), in each section.
