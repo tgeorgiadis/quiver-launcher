@@ -4050,10 +4050,15 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @keyframes tile-name-out { to { opacity: 0; } }
 :where(:root:not([data-navigating])) .library-grid.names-inside .library-tile:hover:not([data-focus]) .card-body { animation: tile-name-out 0.05s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { :where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus]) .card-body { animation-duration: 0s; } }
-/* Sticky search bar (View options): the search bar and its filters stay at the top of the library as it scrolls, over a shade dark at the top. */
+/*
+ * Sticky search bar (View options): the search bar and its filters stay at the top of the library as it scrolls, on a
+ * backing of the top bar's colour, a line and a soft shadow under it, so its see-through playlist tabs and Sort read
+ * over any art and the cards go under it. spatial.ts (stuckBarBottom) keeps the focus's card below it: keep its
+ * STUCK_BACKING to the backing's reach below the bar (10px).
+ */
 /* main has 28px of padding at its top, which sticky counts from: -28px is the window's own top edge. */
 .library-sticky { position: sticky; top: -28px; z-index: 6; container-type: scroll-state; margin-top: -16px; padding-top: 16px; }
-.library-sticky-shade { position: absolute; inset: -60px calc(-1 * var(--gutter)) -28px; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgb(0 0 0 / 0.88) 0%, rgb(0 0 0 / 0.6) 60%, transparent 100%); opacity: 0; transition: opacity 0.2s ease; }
+.library-sticky-shade { position: absolute; inset: -60px calc(-1 * var(--gutter)) -10px; z-index: -1; pointer-events: none; background: linear-gradient(var(--topbar), var(--topbar)), var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 10px 18px -12px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s ease; }
 @container scroll-state(stuck: top) { .library-sticky-shade { opacity: 1; } }
 /* Stuck at the top, the bar lets View options and Add an app fade away (back as it comes down to the top again). */
 .library-sticky .library-tools > :is(.view-options-button, .add-app) { transition: opacity 0.2s ease, visibility 0.2s; }
@@ -4089,10 +4094,6 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .menu.view-panel::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
 .menu.view-panel::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
 .menu.view-panel::-webkit-scrollbar-button { display: none; }
-/* Light mode, the sticky bar stuck over its dark shade: Sort's icons and text bright, to read on it. */
-@container scroll-state(stuck: top) {
-  :root[data-theme="light"] .search-sort .quiet-select select, :root[data-theme="light"] .search-sort .quiet-select > svg { color: #fff; }
-}
 /* Collapse all groups, in the search bar beside the blue Groups folder: blue too, a little smaller, closer to it. */
 .search-row .search button.search-filters.fold-all { width: 26px; margin-right: -12px; color: var(--link); }
 .search-row .search button.search-filters.fold-all > svg { width: 14px; height: 14px; }

@@ -119,6 +119,21 @@ export function LibraryPage({
   // The cards' size, on the page (showCardScale), where View options' slider changes it as it moves. Up here, before
   // the sidebar's page returns early, so it's the same hooks either way.
   useEffect(() => showCardScale(view.cardScale), [view.cardScale]);
+  // Ctrl+F (⌘F) goes to the library's search, from anywhere in the library, as on Settings: with the sticky search
+  // bar, without scrolling back up to it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "f") return;
+      if (document.querySelector('[role="dialog"], [role="menu"], [role="listbox"], .menu.floating')) return;
+      const field = [...document.querySelectorAll<HTMLInputElement>(".library-search input")].find((el) => el.checkVisibility());
+      if (!field) return;
+      e.preventDefault();
+      field.focus();
+      field.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   // TV mode's look: the cards as TV mode's own screen has them, and fewer stops on the way to them.
   const tv = tvModeOn(settings, config);
   // The cards' Get or Play and opening, the same functions every render, so a card is drawn again only as its app changes.
