@@ -7602,6 +7602,10 @@ msgstr "设置分区"
 msgid "Setup"
 msgstr "应用配置"
 
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "Setup couldn't use the one you chose."
+msgstr ""
+
 #. Follows “VirusTotal:”
 #: ../../apps/launcher/src/detail.tsx
 msgid "several engines flag one of its files."
