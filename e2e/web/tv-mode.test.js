@@ -110,16 +110,18 @@ test("TV mode's library has Group by and View options, for what TV mode leaves t
     assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="View options"]', "South"), /^not reached/);
     const panel = p.locator(".view-panel");
     await panel.waitFor();
-    // Its sections open folded.
-    // One at a time: each opened, the folded ones left are fewer.
-    const folded = panel.locator('.view-section-head[aria-expanded="false"]');
-    while (await folded.count()) await folded.first().click();
-    for (const name of ["Combine same game", "Banners", "Card names", "Card details"]) await panel.getByText(name).waitFor();
+    // Its sections open folded, and one at a time: opening one folds the one before.
+    const section = (name) => panel.locator(".view-section-head", { hasText: name }).click();
+    for (const name of ["Banners", "Card names", "Card details", "Card options"]) await panel.locator(".view-section-head", { hasText: name }).waitFor();
     for (const name of ["Layout", "Card image", "Card size"]) assert.equal(await panel.getByText(name, { exact: true }).count(), 0, `${name} is TV mode's`);
+    await section("Card options");
+    await panel.getByText("Combine same game").waitFor();
 
     // How a card looks: Card names and Card details, sections of the menu.
+    await section("Card details");
+    await panel.getByText("Show installed", { exact: true }).waitFor();
+    await section("Card names");
     await panel.getByRole("group", { name: "Names", exact: true }).waitFor();
-    await panel.getByText("Show installed and update icons").waitFor();
     await panel.getByRole("group", { name: "Names", exact: true }).getByRole("button", { name: "Off" }).click();
     await p.locator(".layout-grid.no-names.size-large").waitFor();
     assert.deepEqual(await a.execute(() => window.__files.settings.library.layout ?? "grid"), "grid");

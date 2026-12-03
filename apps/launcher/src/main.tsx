@@ -5,6 +5,11 @@ import { I18nProvider, useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { activate, i18n, pick } from "@quiverlauncher/i18n";
 import "@quiverlauncher/ui/fonts.css";
+// The cards' name fonts (View options, Card names): each file loads only once a card uses it. SIL Open Font License 1.1.
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/outfit";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/dm-sans";
 import "./base.css";
 import "@quiverlauncher/ui/controls.css";
 import "@quiverlauncher/ui/catalog.css";
@@ -17,6 +22,7 @@ import { PadHints } from "./pad-hints";
 import { onBackButtonPress } from "@tauri-apps/api/app";
 import { goBack, startSpatialNavigation } from "./spatial";
 import { startTooltips } from "./tooltips";
+import { startSegmented } from "./segmented";
 import { startSelectLists } from "./select-picker";
 import { native } from "./native";
 import { ErrorBoundary, errorText } from "./boundary";
@@ -32,6 +38,7 @@ startSelectLists();
 startSpatialNavigation();
 // Options' longer descriptions, on hover or focus (data-tip).
 startTooltips();
+startSegmented();
 startFpsProbe();
 // On CEF the window can't tell when it's in front (gamepad.rs), so controllers go by the page's focus.
 window.addEventListener("focus", () => void invoke("page_focus", { focused: true }).catch(() => {}));

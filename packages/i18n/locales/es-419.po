@@ -290,10 +290,6 @@ msgstr "La carpeta de {app} ahora se llama {renamed}."
 msgid "{apps, plural, one {# app} other {# apps}}"
 msgstr ""
 
-#: ../../apps/launcher/src/library-tile.tsx
-msgid "{apps, plural, one {# port} other {# ports}}"
-msgstr ""
-
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/library-tile.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -1155,6 +1151,16 @@ msgstr ""
 msgid "A rounded box behind each group, its name and all its apps, so the groups stand apart."
 msgstr ""
 
+#. Tooltip in the library's View options: Show updates
+#: ../../apps/launcher/src/library-view.tsx
+msgid "A small mark beside the name of an app with an update waiting."
+msgstr ""
+
+#. Tooltip in the library's View options: Show installed
+#: ../../apps/launcher/src/library-view.tsx
+msgid "A small tick beside the name of an app installed on this computer."
+msgstr ""
+
 #: ../../apps/launcher/src/custom-art.tsx
 msgid "A transparent PNG. For its Steam shortcut."
 msgstr "Un PNG transparente. Para su acceso directo de Steam."
@@ -1877,9 +1883,16 @@ msgstr "Banner"
 msgid "Banner address"
 msgstr "Dirección del banner"
 
+#. Title at the top of the banners' right-click menu
+#: ../../apps/launcher/src/library.tsx
+msgid "Banner options"
+msgstr ""
+
 #. Library view option: Continue playing's banner above the library (Off, On or Tall)
 #. Library view option: Continue playing's banner above the library (Off, On or Tall)
+#. Menu from a right-click on the library's banners
 #: ../../apps/launcher/src/library-view.tsx
+#: ../../apps/launcher/src/library.tsx
 msgid "Banners"
 msgstr ""
 
@@ -1891,6 +1904,11 @@ msgstr ""
 #. Library view option: where the banners go (Top or Middle)
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Banners place"
+msgstr ""
+
+#. Library view option: what the mouse wheel does over the banners (Scroll down or Scroll tabs)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Banners scroll"
 msgstr ""
 
 #. Library view option: which apps the banners show (Playing, Updates or All)
@@ -1990,6 +2008,16 @@ msgstr "Bloqueada"
 msgid "Blue"
 msgstr ""
 
+#. Library view option, Main button: blue, as before
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Blue button"
+msgstr ""
+
+#. Library view option: how much a card's picture blurs when the pointer is over it (4 steps)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Blur on hover"
+msgstr ""
+
 #. Browse card style: the portrait box art over the catalog's details
 #. Library card image: the portrait capsule
 #: ../../apps/launcher/src/browse-cards.ts
@@ -2036,7 +2064,7 @@ msgstr "Hecho con algo de ayuda de IA"
 
 #. Settings → Top Bar: the group of which buttons show, and their order
 #: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Buttons"
+msgid "Buttons - reorder and hide"
 msgstr ""
 
 #. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Top Bar
@@ -2127,14 +2155,14 @@ msgstr "Cancelar la descarga de {name}"
 msgid "Card details"
 msgstr ""
 
+#. Library View options: heading over how a card looks while the pointer is over it
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Card hover"
+msgstr ""
+
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card image"
 msgstr "Imagen de la tarjeta"
-
-#. Library View options: heading over Grid or List, the card picture and the card size
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Card layout"
-msgstr ""
 
 #. Library View options: heading over where cards show their names and how
 #: ../../apps/launcher/src/library-view.tsx
@@ -2154,6 +2182,11 @@ msgstr "Tamaño de las tarjetas"
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card style"
 msgstr "Estilo de tarjeta"
+
+#. Library View options: heading over Grid or List, the card picture and the card size
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Cards"
+msgstr ""
 
 #. What a screen reader calls the setup's slides of new features
 #. What the featured apps across the top of Browse are, for screen readers
@@ -2602,6 +2635,7 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/detail.tsx
 #: ../../apps/launcher/src/game-report-prompt.tsx
+#: ../../apps/launcher/src/library.tsx
 #: ../../apps/launcher/src/mods.tsx
 #: ../../apps/launcher/src/own-copy-setup.tsx
 #: ../../apps/launcher/src/port-prepare.tsx
@@ -2729,6 +2763,11 @@ msgstr "Confirmar / Seleccionar"
 #: ../../apps/launcher/src/detail.tsx
 msgid "Consoles"
 msgstr "Consolas"
+
+#. Tooltip in the library's Group by menu: Shorten names
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Consoles' groups under their short names: Nintendo DS is DS, Nintendo 64 is N64, PlayStation 2 is PS2."
+msgstr ""
 
 #: ../../apps/launcher/src/library.tsx
 msgid "Continue playing"
@@ -2946,14 +2985,29 @@ msgstr "Crea tu cuenta de Quiver"
 msgid "Creates an empty file with each name. Separate several names with commas. Some apps look for these files to change how they run."
 msgstr "Crea un archivo vacío con cada nombre. Separa varios nombres con comas. Algunas apps buscan estos archivos para cambiar cómo funcionan."
 
+#. Menu from a right-click on the library's banners: opens View options at Banners
+#: ../../apps/launcher/src/library.tsx
+msgid "Customise banners"
+msgstr ""
+
 #. Settings: short description under the Discover cards look heading
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Customise Discover's cards"
 msgstr ""
 
+#. Shown beside the View options button in the library as the pointer is over it
+#: ../../apps/launcher/src/library.tsx
+msgid "Customise library"
+msgstr ""
+
 #. Settings: short description under the Sounds heading
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Customise Quiver's sounds"
+msgstr ""
+
+#. Menu from a right-click on the library's search bar: opens View options at Search bar
+#: ../../apps/launcher/src/library.tsx
+msgid "Customise search bar"
 msgstr ""
 
 #. Settings: short description under the Top Bar heading
@@ -2966,6 +3020,11 @@ msgstr ""
 msgid "Customise your library's backdrop"
 msgstr ""
 
+#. Settings: short description under the Library look heading
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Customise your library's banners, search bar and playlists"
+msgstr ""
+
 #. Settings: short description under the Library cards look heading
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Customise your library's cards"
@@ -2975,6 +3034,16 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Dark"
 msgstr "Oscuro"
+
+#. Library view option, Main button: dark and frosted
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Dark button"
+msgstr ""
+
+#. Library view option: how much a card's picture darkens when the pointer is over it (4 steps)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Darken on hover"
+msgstr ""
 
 #. The apps folder new apps install in
 #: ../../apps/launcher/src/App.tsx
@@ -3035,8 +3104,6 @@ msgid "Desktop shortcut"
 msgstr "Acceso directo en el escritorio"
 
 #. Controller hint: what Options does on an app card, opening its page
-#. Library View options: above a box for each detail the cards can show
-#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Details"
 msgstr "Detalles"
@@ -3511,6 +3578,11 @@ msgstr "Corregido en una actualización ({0})"
 msgid "flagged"
 msgstr "marcado"
 
+#. Top bar colour setting: its usual solid colour
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Flat"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Folder"
 msgstr "Carpeta"
@@ -3537,6 +3609,12 @@ msgstr ""
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Following"
 msgstr "Siguiendo"
+
+#. Library view option: the font of the cards' names
+#. Library view option: the font of the cards' names
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Font"
+msgstr ""
 
 #: ../../apps/launcher/src/own-copy-settings.tsx
 msgid "For a folder with games for many consoles in it."
@@ -3753,6 +3831,11 @@ msgstr "Ya no está donde se publicó"
 msgid "Good copy"
 msgstr "Copia buena"
 
+#. Top bar colour setting: its usual colour, fading out towards its bottom
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Gradient"
+msgstr ""
+
 #. A colour for a library group's background
 #: ../../apps/launcher/src/group.ts
 msgid "Green"
@@ -3803,15 +3886,30 @@ msgstr "Agrupar por juego"
 msgid "Group by letter"
 msgstr ""
 
+#. Library Group by: Has updates, Installed and Not installed
+#: ../../apps/launcher/src/group.ts
+msgid "Group by status"
+msgstr ""
+
 #. Menu from a right-click on a library group: a colour for its background
 #: ../../apps/launcher/src/library.tsx
 msgid "Group colour"
+msgstr ""
+
+#. Title at the top of a library group's right-click menu
+#: ../../apps/launcher/src/library.tsx
+msgid "Group options"
 msgstr ""
 
 #: ../../apps/launcher/src/feedback.tsx
 #: ../ui/src/index.tsx
 msgid "Has issues"
 msgstr "Tiene problemas"
+
+#. Library section, Group by status: installed apps with an update waiting
+#: ../../apps/launcher/src/group.ts
+msgid "Has updates"
+msgstr ""
 
 #: ../../apps/launcher/src/telemetry-ui.tsx
 msgid "Helps improve Quiver Launcher: which screens and features get used, and errors. Never your files or folders."
@@ -3853,8 +3951,12 @@ msgid "Hidden from your library"
 msgstr "Oculta en tu biblioteca"
 
 #. Hides a post from everyone
+#. Right-click menu on the library's playlists: hides them (View options, Playlists: Hide)
+#. Where the library's playlists go: hidden, the library shows none
 #: ../../apps/launcher/src/discussions.tsx
 #: ../../apps/launcher/src/feedback.tsx
+#: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/view.ts
 msgid "Hide"
 msgstr "Ocultar"
 
@@ -3951,11 +4053,6 @@ msgstr "Ocultar tu opinión sobre {name}"
 msgid "Hoarder"
 msgstr "Acumulador"
 
-#. Settings → Top Bar: the group of the home button, Quiver's logo
-#: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Home"
-msgstr ""
-
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
 #: ../../apps/launcher/src/top-bar-buttons.tsx
@@ -3991,6 +4088,11 @@ msgstr "Cómo funcionó"
 #. Heading beside an app's README: what players said of how it runs
 #: ../../apps/launcher/src/feedback.tsx
 msgid "HOW IT RUNS"
+msgstr ""
+
+#. Tooltip in the library's Group by menu: Show number of titles
+#: ../../apps/launcher/src/library-view.tsx
+msgid "How many apps each group has, in a circle after its name."
 msgstr ""
 
 #. Tooltip in the library's View options: Slides
@@ -4260,6 +4362,8 @@ msgstr "Instalar actualizaciones automáticamente"
 #. A mod that's installed
 #. Filter by whether an app is installed
 #. Filter by whether an app is installed
+#. Library section, Group by status: apps installed on this computer
+#: ../../apps/launcher/src/group.ts
 #: ../../apps/launcher/src/library-tile.tsx
 #: ../../apps/launcher/src/library.tsx
 #: ../../apps/launcher/src/mods.tsx
@@ -4675,6 +4779,8 @@ msgid "Language"
 msgstr "Idioma"
 
 #. Library card size
+#. Library view option, Search bar size
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Large"
 msgstr "Grande"
@@ -4764,6 +4870,11 @@ msgstr "Dejarlas"
 msgid "Leave TV mode"
 msgstr "Salir del modo TV"
 
+#. Library view option, Search bar place: at the left, the playlists in the middle
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Left"
+msgstr ""
+
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Left out"
 msgstr "Excluido"
@@ -4803,6 +4914,11 @@ msgstr ""
 #: ../../apps/launcher/src/library.tsx
 msgid "Library filters"
 msgstr "Filtros de la biblioteca"
+
+#. Settings section: the library's banners, search bar and playlists, as the library's View options have them
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Library look"
+msgstr ""
 
 #: ../../apps/launcher/src/recovery.tsx
 msgid "Library problem"
@@ -4927,6 +5043,11 @@ msgstr "Logo"
 msgid "Logo address"
 msgstr "Dirección del logo"
 
+#. Settings → Top Bar: the group of how the top bar looks, its home button (Quiver's logo) and its style
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Look"
+msgstr ""
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Look in another folder…"
 msgstr "Buscar en otra carpeta…"
@@ -4974,6 +5095,11 @@ msgstr "Creado por"
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Made by you"
 msgstr "Hecho por ti"
+
+#. Library view option: the look of a card's Play or Install button
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Main button"
+msgstr ""
 
 #. Which releases an app gets: only the ones its developer didn't mark as pre-releases
 #: ../../apps/launcher/src/App.tsx
@@ -5045,6 +5171,11 @@ msgstr "Administrado por Quiver"
 msgid "Manually managed"
 msgstr "Administrado manualmente"
 
+#. Top bar colour setting: the same colour as the page behind it, with no line under it
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Match"
+msgstr ""
+
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Matches"
 msgstr "Coincide"
@@ -5065,6 +5196,8 @@ msgid "Media"
 msgstr "Multimedia"
 
 #. Library card size
+#. Library view option, Search bar size
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Medium"
 msgstr "Mediano"
@@ -5075,8 +5208,15 @@ msgid "Menu"
 msgstr "Menú"
 
 #. Library view option, Banners: under the search, over the library
+#. Library view option, Search bar place: in the middle
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Middle"
+msgstr ""
+
+#. Tooltip in the library's View options: Search bar place
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Middle: the search bar in the middle. Left: at the left, with the playlists in the middle beside it."
 msgstr ""
 
 #. Window button
@@ -5629,10 +5769,8 @@ msgstr "Nadie ha compartido todavía cómo funciona"
 
 #. Home button setting: no home button
 #. No game's artwork and consoles
-#. Where the library's playlists go: nowhere, the library shows none
 #: ../../apps/launcher/src/own.tsx
 #: ../../apps/launcher/src/top-bar-buttons.tsx
-#: ../../apps/launcher/src/view.ts
 msgid "None"
 msgstr "Ninguno"
 
@@ -5729,6 +5867,8 @@ msgstr "En ninguna playlist"
 msgid "Not in your library"
 msgstr "No está en tu biblioteca"
 
+#. Library section, Group by status: apps in the library but not on this computer
+#: ../../apps/launcher/src/group.ts
 #: ../../apps/launcher/src/library-tile.tsx
 #: ../../apps/launcher/src/library.tsx
 msgid "Not installed"
@@ -6288,6 +6428,11 @@ msgstr ""
 msgid "Playlist name"
 msgstr "Nombre de la playlist"
 
+#. Title at the top of the library playlists' right-click menu
+#: ../../apps/launcher/src/library.tsx
+msgid "Playlist options"
+msgstr ""
+
 #. Button over the selected apps: puts them on playlists
 #. Button over the selected apps: puts them on playlists
 #. Filter by whether an app is on any of the player's playlists
@@ -6382,6 +6527,7 @@ msgstr "Presiona una tecla…"
 msgid "Press what you want to use, or Esc to cancel."
 msgstr "Presiona lo que quieras usar, o Esc para cancelar."
 
+#. Above a sample card, showing how the options picked look
 #. Above a sample card, showing how the options picked look
 #. Above a sample card, showing how the options picked look
 #: ../../apps/launcher/src/library-view.tsx
@@ -7317,9 +7463,21 @@ msgstr "Desplazar {title} hacia atrás"
 msgid "Scroll {title} on"
 msgstr "Desplazar {title} hacia adelante"
 
+#. Library view option, Banners: the mouse wheel over them scrolls the page, as anywhere else
 #: ../../apps/launcher/src/spatial.ts
+#: ../../apps/launcher/src/view.ts
 msgid "Scroll down"
 msgstr "Desplazar hacia abajo"
+
+#. Tooltip in the library's View options: Banners scroll
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Scroll down: the mouse wheel over the banners scrolls the page down, as anywhere else. Scroll tabs: it goes to the next or previous banner. It needs Banners."
+msgstr ""
+
+#. Library view option, Banners: the mouse wheel over them goes to the next or previous slide
+#: ../../apps/launcher/src/view.ts
+msgid "Scroll tabs"
+msgstr ""
 
 #: ../../apps/launcher/src/tab-scroller.tsx
 msgid "Scroll the tabs back"
@@ -7340,8 +7498,25 @@ msgid "Search"
 msgstr "Buscar"
 
 #. Library View options: heading over the options for the library's search bar
+#. Menu from a right-click on the library's search bar
 #: ../../apps/launcher/src/library-view.tsx
+#: ../../apps/launcher/src/library.tsx
 msgid "Search bar"
+msgstr ""
+
+#. Title at the top of the search bar's right-click menu
+#: ../../apps/launcher/src/library.tsx
+msgid "Search bar options"
+msgstr ""
+
+#. Library view option: the search bar in the middle or at the left
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Search bar place"
+msgstr ""
+
+#. Library view option: the search bar small, medium or large
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Search bar size"
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -7657,6 +7832,11 @@ msgstr "acceso directo big picture modo de juego game mode steam deck no steam"
 msgid "Shortcuts"
 msgstr "Accesos directos"
 
+#. Library Group by menu: consoles' groups under their short names (DS, N64, PS2)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Shorten names"
+msgstr ""
+
 #. Controller hint: what Confirm does, scrolling the focused control into view
 #. Makes a hidden post visible again
 #. Picks which library tab or playlist the library shows, where the tabs don't fit
@@ -7739,6 +7919,11 @@ msgstr "Mostrar descartados ({count})"
 msgid "Show group icons"
 msgstr ""
 
+#. Menu from a right-click on a library group: opens the Group by menu
+#: ../../apps/launcher/src/library.tsx
+msgid "Show group options"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library.tsx
 msgid "Show hidden apps"
@@ -7756,9 +7941,10 @@ msgstr "Mostrar en Descubrir"
 msgid "Show in library"
 msgstr "Mostrar en la biblioteca"
 
+#. Library view option: a small tick beside the name of an app installed on this computer
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Show installed and update icons"
-msgstr "Mostrar íconos de instalado y de actualización"
+msgid "Show installed"
+msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Show less"
@@ -7777,6 +7963,11 @@ msgstr "Mostrar más"
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Show my PC specs to other players"
 msgstr "Mostrar las especificaciones de mi PC a otros jugadores"
+
+#. Library Group by menu: how many apps each group has, in a circle after its name
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Show number of titles"
+msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Show older releases"
@@ -7830,6 +8021,11 @@ msgstr "Mostrarlas"
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "Show these"
 msgstr "Mostrar estas"
+
+#. Library view option: a small mark beside the name of an app with an update waiting
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Show updates"
+msgstr ""
 
 #: ../../apps/launcher/src/media.tsx
 msgid "Show videos"
@@ -7947,14 +8143,11 @@ msgid "Slides"
 msgstr ""
 
 #. Library card size
+#. Library view option, Search bar size
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Small"
 msgstr "Pequeño"
-
-#. Tooltip in the library's View options: Show installed and update icons
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Small marks on a card: one for apps installed on this computer, another for apps with an update waiting."
-msgstr ""
 
 #. Setting: the mouse wheel and a controller's steps ease the page there, rather than jumping
 #: ../../apps/launcher/src/settings-page.tsx
@@ -8213,6 +8406,12 @@ msgstr ""
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage limit"
 msgstr "Límite de almacenamiento"
+
+#. Setting: the top bar's look: flat, matching the page, or fading out
+#. Setting: the top bar's look: flat, matching the page, or fading out
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Style"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Submit a correction for a release file's platform"
@@ -8535,6 +8734,11 @@ msgstr "El juego la pide al iniciar. Quiver puede revisar la tuya antes."
 msgid "The game's developer can tell what went wrong from these lines. Copy them to send with your question."
 msgstr ""
 
+#. Tooltip in the library's View options: Main button
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The look of a card's Play or Install button: dark and frosted, or blue."
+msgstr ""
+
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "the newest 5 of each app are kept"
 msgstr ""
@@ -8580,9 +8784,14 @@ msgstr "Los demás archivos de la versión. Puede que no funcionen en tu disposi
 msgid "The same options as Discover's View menu: the card style, long names, and what each card shows, with a preview."
 msgstr ""
 
+#. Settings: description under the Library look heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "The same options as the library's View menu: the banners, the search bar and where the playlists go, with a preview."
+msgstr ""
+
 #. Settings: description under the Library cards look heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
-msgid "The same options as the library's View menu: the card picture and size, names and what shows under them, layout, sections and the marks on each card, with a preview."
+msgid "The same options as the library's View menu: the card layout, names, details and options, and the library's sections, with a preview."
 msgstr ""
 
 #: ../../apps/launcher/src/settings-page.tsx
@@ -8612,6 +8821,11 @@ msgstr ""
 #. Tooltip in the library's View options: Sticky search bar
 #: ../../apps/launcher/src/library-view.tsx
 msgid "The search bar and its filters stay at the top as you scroll down the library, over a dark shade."
+msgstr ""
+
+#. Tooltip in the library's View options: Search bar size
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The search bar small, medium or large, with a little less or more room above and below it."
 msgstr ""
 
 #: ../../apps/launcher/src/library.tsx
@@ -8950,6 +9164,11 @@ msgstr "Arriba"
 #. Settings section: which of the top bar's buttons show, and their order
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Top Bar"
+msgstr ""
+
+#. Title at the top of the top bar's right-click menu
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Top bar menu"
 msgstr ""
 
 #. Menu item: opens Settings at the Top Bar section
@@ -9721,7 +9940,7 @@ msgstr "Dónde están las partidas guardadas"
 
 #. Tooltip in the library's View options: Playlists
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Where your playlists show: as tabs along the top, in a panel at the side, or nowhere. None hides the tabs, All included, and the library shows all your apps."
+msgid "Where your playlists show: as tabs along the top, in a panel at the side, or nowhere. Hide hides the tabs, All included, and the library shows all your apps."
 msgstr ""
 
 #: ../../apps/launcher/src/settings-page.tsx

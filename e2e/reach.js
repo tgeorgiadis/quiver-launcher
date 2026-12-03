@@ -195,11 +195,11 @@ export function install(app) {
       const missed = [...shown].filter((el) => visible(el) && !seen.has(el));
       return { start: describe(start), reached: seen.size, shown: shown.size, missed: missed.map(describe), cut, outOfSight: [...outOfSight], unmarked: [...unmarked], capped: seen.size >= max };
     }
-    /** Moves to a control the last explore reached (so the d-pad gets there) and presses `key` on it. */
+    /** Moves to a control the last explore reached (so the d-pad gets there) and presses `key` on it. `text`: in what it shows, or its name where it shows an icon alone. */
     async function pressOn(selector, key = "South", { text } = {}) {
       const find = () => {
         const now = candidates();
-        return [...seen].find((el) => now.includes(el) && el.matches(selector) && (!text || el.innerText.includes(text)));
+        return [...seen].find((el) => now.includes(el) && el.matches(selector) && (!text || el.innerText.includes(text) || (el.getAttribute("aria-label") ?? "").includes(text)));
       };
       // The last explore's, unless it was of another screen.
       let el = find();
