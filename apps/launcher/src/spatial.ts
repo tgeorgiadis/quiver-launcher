@@ -303,8 +303,7 @@ const topBar = () => document.querySelector<HTMLElement>(".topbar");
 export const pageArea = () => document.querySelector<HTMLElement>(".shell > main") ?? document.documentElement;
 
 /** The control in that direction from `current`, of `among`. */
-function ahead(direction: Direction, current: HTMLElement, among: HTMLElement[]) {
-  const from = current.getBoundingClientRect();
+function ahead(direction: Direction, current: HTMLElement, among: HTMLElement[], from = current.getBoundingClientRect()) {
   let best: HTMLElement | undefined;
   let bestScore = Infinity;
   for (const el of among) {
@@ -437,7 +436,25 @@ export function move(direction: Direction) {
   // control above, still scrolled away.
   const bar = topBar();
   const inBar = !!bar && bar.contains(current);
-  const allowed = !bar || inBar ? all : all.filter((el) => !bar.contains(el));
+  let allowed = !bar || inBar ? all : all.filter((el) => !bar.contains(el));
+  // The library's search bar while it's stuck at the top over the cards: not a stop on the way up the library, which
+  // goes on to the cards scrolled under it (Ctrl+F reaches the bar, or Back to top and Up). From it, its own controls,
+  // down to the cards that show below it, or up to the top bar; not the cards hidden under it.
+  const stuck = inBar ? undefined : stuckBar();
+  const inStuck = !!stuck?.bar.contains(current);
+  if (stuck)
+    allowed = !inStuck
+      ? allowed.filter((el) => !stuck.bar.contains(el))
+      : direction === "down"
+        ? allowed.filter((el) => {
+            if (stuck.bar.contains(el)) return true;
+            // Most of it below the bar: the row half under it too, which the step then brings out.
+            const r = el.getBoundingClientRect();
+            return r.top + r.height / 2 >= stuck.bottom;
+          })
+        : direction === "up"
+          ? allowed.filter((el) => stuck.bar.contains(el) && el.getBoundingClientRect().bottom <= current.getBoundingClientRect().top + 1)
+          : allowed.filter((el) => stuck.bar.contains(el));
   const area = current.closest(AREAS);
   const vertical = direction === "up" || direction === "down";
   // Sideways, what's level with it, or no more than a line or so above or below (a link's Evidence under its line): not
@@ -458,12 +475,17 @@ export function move(direction: Direction) {
     const r = el.getBoundingClientRect();
     return r.bottom > from.top && r.top < from.bottom;
   });
-  let best = land((level.length ? ahead(direction, current, level) : undefined) ?? ahead(direction, current, among));
+  // Down from the stuck search bar: the cards that show under it, from their top row, as if from above them all (the
+  // row half under the bar starts above the bar's foot, so isn't "down" from it).
+  // Within the bar first, where it has a row below (the search under the playlists): wholly below, not a button a few
+  // pixels lower on the same row (Group by, in the search).
+  const fromBar = stuck && inStuck && direction === "down" ? (ahead(direction, current, among.filter((el) => stuck.bar.contains(el) && el.getBoundingClientRect().top >= from.bottom - 1)) ?? ahead(direction, current, among, new DOMRect(from.left, -1e5, from.width, 1))) : undefined;
+  let best = land(fromBar ?? (level.length ? ahead(direction, current, level) : undefined) ?? ahead(direction, current, among));
   // Past more than a step of what's between (a README's text, a release's notes), a step's
   // scroll instead, until the next control is near: so the d-pad reads through it. Not past a dropdown's
   // list's last option, which would scroll the page from under it.
-  if (vertical && !inBar && !pickerPanel() && step(current, direction === "down" ? 1 : -1, best)) return;
-  if (!best && vertical) best = land(ahead(direction, current, all));
+  if (vertical && !inBar && !inStuck && !pickerPanel() && step(current, direction === "down" ? 1 : -1, best)) return;
+  if (!best && vertical) best = land(ahead(direction, current, inStuck ? all.filter((el) => bar?.contains(el)) : all));
   const intoBar = !inBar && best !== undefined && !!bar?.contains(best);
   if (best) {
     // Not with the focus's own scroll, which jumps it into view: eased there instead. Measured for that before the
@@ -597,10 +619,13 @@ function reveal(el: HTMLElement) {
   if (area === undefined || el.closest(".changelog-foot")) return;
   const zoom = boxZoom();
   const r = el.getBoundingClientRect();
+  // The library's search bar stuck at the top hides what's under it: below it, unless it's the bar's own.
+  const stuck = el.closest(".library-sticky") ? undefined : stuckBarBottom();
   for (const scroller of new Set([scrolling(area), pageArea()])) {
     const style = getComputedStyle(scroller);
-    const top = scroller.getBoundingClientRect().top + (scroller.clientTop + (parseFloat(style.scrollPaddingTop) || 0)) * zoom;
-    const bottom = top + (scroller.clientHeight - (parseFloat(style.scrollPaddingTop) || 0) - (parseFloat(style.scrollPaddingBottom) || 0)) * zoom;
+    const edge = scroller.getBoundingClientRect().top + (scroller.clientTop + (parseFloat(style.scrollPaddingTop) || 0)) * zoom;
+    const bottom = edge + (scroller.clientHeight - (parseFloat(style.scrollPaddingTop) || 0) - (parseFloat(style.scrollPaddingBottom) || 0)) * zoom;
+    const top = scroller === pageArea() && stuck !== undefined ? Math.max(edge, stuck) : edge;
     // Taller than what shows: its top.
     const by = r.top < top || r.height > bottom - top ? r.top - top : r.bottom > bottom ? r.bottom - bottom : 0;
     // From where it is, which its place on the screen is of, though an eased scroll be on its way elsewhere.
@@ -648,7 +673,7 @@ const hintsBar = () => document.querySelector<HTMLElement>(".pad-hints");
  * the hints, for what's under them (`r`, when it's given: the hints are only
  * beside the library's sidebar, which runs on under them).
  */
-function viewOf(area: Element | null, r?: DOMRect) {
+function viewOf(area: Element | null, r?: DOMRect, el?: Element) {
   const zoom = boxZoom();
   if (area) {
     const top = area.getBoundingClientRect().top + area.clientTop * zoom;
@@ -656,8 +681,32 @@ function viewOf(area: Element | null, r?: DOMRect) {
   }
   const hints = hintsBar()?.getBoundingClientRect();
   const over = hints && (!r || (r.right > hints.left && r.left < hints.right));
-  return { top: topBar()?.getBoundingClientRect().bottom ?? 0, bottom: over ? hints.top : document.documentElement.clientHeight * zoom };
+  // Below the library's search bar too, while it's stuck at the top over the cards (but not for the bar's own controls).
+  const stuck = el?.closest(".library-sticky") ? undefined : stuckBarBottom();
+  return { top: Math.max(topBar()?.getBoundingClientRect().bottom ?? 0, stuck ?? 0), bottom: over ? hints.top : document.documentElement.clientHeight * zoom };
 }
+
+/**
+ * The bottom on the screen of the library's search bar while it's stuck at the page's top (View options' Sticky
+ * search bar, app.css's .library-sticky), with the backing it has there: the cards scrolled under it don't show.
+ * Undefined while it's in its place, under what's above it, or not on the page.
+ */
+function stuckBar() {
+  const bar = everywhere(".library-sticky")[0];
+  if (!bar) return undefined;
+  const r = bar.getBoundingClientRect();
+  // Not drawn: the library is kept behind another page.
+  if (!r.height) return undefined;
+  const page = pageArea().getBoundingClientRect();
+  // Held at the page's top (a bar that doesn't stick, on a short screen, app.css, scrolls on past it).
+  if (Math.abs(r.top - page.top) > 1) return undefined;
+  // Its backing's edge, which what's under it is cut off at; and a little room past that for what's brought into view.
+  const edge = r.bottom + STUCK_BACKING * boxZoom();
+  return { bar, edge, bottom: edge + 8 * boxZoom() };
+}
+const stuckBarBottom = () => stuckBar()?.bottom;
+/** How far the stuck bar's backing reaches below it (app.css, .library-sticky-shade's inset). */
+const STUCK_BACKING = 10;
 
 const scrolling = (area: Element | null) => area ?? pageArea();
 const canScroll = (area: Element | null, way: number) => {
@@ -674,16 +723,16 @@ const scrollBy = (area: Element | null, top: number, behavior: ScrollBehavior) =
 function keepInView(area: Element | null, delta = 0) {
   const current = document.activeElement as HTMLElement | null;
   if (!current || current === document.body) return;
-  const shows = (r: DOMRect) => {
-    const box = viewOf(area, r);
+  const shows = (r: DOMRect, el: Element) => {
+    const box = viewOf(area, r, el);
     return r.bottom - delta > box.top && r.top - delta < box.bottom;
   };
   const from = current.getBoundingClientRect();
-  if (shows(from)) return;
+  if (shows(from, current)) return;
   const bar = topBar();
   // Nearest in its column, and all of it showing if one is: not one about to go too, a frame or two of the stick on.
-  const whole = (r: DOMRect) => {
-    const box = viewOf(area, r);
+  const whole = (r: DOMRect, el: Element) => {
+    const box = viewOf(area, r, el);
     return r.top - delta >= box.top && r.bottom - delta <= box.bottom;
   };
   let to: HTMLElement | undefined;
@@ -696,12 +745,12 @@ function keepInView(area: Element | null, delta = 0) {
     if (el === current || el.checkVisibility?.({ contentVisibilityAuto: true }) === false) return false;
     const r = el.getBoundingClientRect();
     boxes.set(el, r);
-    return shows(r) && r.right > from.left && r.left < from.right;
+    return shows(r, el) && r.right > from.left && r.left < from.right;
   };
   for (const el of candidates(near)) {
     if (bar?.contains(el) || takesText(el)) continue;
     const r = boxes.get(el)!;
-    const score = Math.abs(r.top - from.top) + (whole(r) ? 0 : 1e6);
+    const score = Math.abs(r.top - from.top) + (whole(r, el) ? 0 : 1e6);
     if (score >= rank) continue;
     // Last, for the few left: what it's in, which takes asking each of its ancestors' styles (each frame of the stick).
     if (scrollArea(el) !== area) continue;
@@ -720,7 +769,7 @@ function step(current: HTMLElement, way: 1 | -1, target: HTMLElement | undefined
   // press that only scrolls with the focus left where it is.
   if (!target && way < 0 && !area && topBar() && scrolling(area).scrollTop * boxZoom() <= by) return false;
   const r = target?.getBoundingClientRect();
-  const there = r && viewOf(area, r);
+  const there = r && viewOf(area, r, target);
   const past = !r || !there ? Infinity : way > 0 ? r.top - there.bottom : there.top - r.bottom;
   if (past <= by) return false;
   // Before the scroll moves what it measures.
@@ -796,7 +845,7 @@ function showing(el: Element) {
   const area = scrollArea(el);
   if (area === undefined || topBar()?.contains(el)) return true;
   const r = el.getBoundingClientRect();
-  const box = viewOf(area, r);
+  const box = viewOf(area, r, el);
   return r.bottom > box.top && r.top < box.bottom;
 }
 
@@ -966,6 +1015,9 @@ function placeHalo() {
     low = Math.min(low, r.top / zoom + clip.clientTop + clip.clientHeight);
     far = Math.min(far, r.left / zoom + clip.clientLeft + clip.clientWidth);
   }
+  // A card scrolled partly under the library's search bar stuck at the top: cut off at the bar, as the card is.
+  const stuck = el.closest(".library-sticky") ? undefined : stuckBar();
+  if (stuck) top = Math.max(top, stuck.edge / zoom);
   // Its control showing whole, close to what clips it (a pill in a row that scrolls): the box drawn in to fit there,
   // rather than its rounded frame cut square across.
   if (rect.top / zoom >= top && rect.left / zoom >= left && rect.bottom / zoom <= low && rect.right / zoom <= far) {
@@ -1159,7 +1211,9 @@ export function toTop(from: Element | null) {
   if (at) {
     const page = area === pageArea();
     const within = page ? document.querySelector("main") : area;
-    const all = candidates().filter((el) => within?.contains(el));
+    // Not the library's search bar stuck at the top, which doesn't move with the rest.
+    const stuck = page && stuckBarBottom() !== undefined;
+    const all = candidates().filter((el) => within?.contains(el) && !(stuck && el.closest(".library-sticky")));
     const was = within?.contains(at) ? at.getBoundingClientRect() : null;
     const column = was ? all.filter((el) => { const r = el.getBoundingClientRect(); return r.left < was.right && r.right > was.left; }) : [];
     // Scrolling moves every control in the area by as much, so the top one now is the top one then.
