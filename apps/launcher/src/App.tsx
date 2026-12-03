@@ -1,4 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { abbreviatedConsole } from "./group";
 import { isDivider, isPageButton, TopBarMenu, topBarLabel, topBarOrder, topBarShows, type TopBarButton } from "./top-bar-buttons";
 import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Palette, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
 import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
@@ -6,14 +7,14 @@ import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
 import type { MessageDescriptor } from "@lingui/core";
-import { Artwork, OS_NAMES, PlatformIcons, ReleaseBadge, SourcedImage, cardSources, tagLabel, warmImage } from "@quiverlauncher/ui";
+import { Artwork, OS_NAMES, PlatformIcons, ReleaseBadge, SourcedImage, cardSources, warmImage } from "@quiverlauncher/ui";
 import { PORTABLE_FILE, availableOn, canGet, catalogOs, declinedUpdate, earlyGetOffer, earlyOffer, filesAddable, folderNameOf, hasUpdate, locatable, movable, noProgram, pulledVerified, renamable, rootOf, samePath, setupBatch, skipped, stillWaiting, tvModeOn, updateFor, updatesByItself, updatesOf, useJob, useLauncher, KeptLauncher, versionKnown, type AppMove, type Choice, type SetupAsking } from "./store";
 import { TabPrompt } from "./pad-hints";
 import { TabScroller } from "./tab-scroller";
 import { Dialog, FilterPill, LibraryPage, MultiPill, Popover, consoleOptions, filterLabel, pickedLabel, projectTypeOptions, withOverrides, type MultiOption } from "./library";
 import { BrowseCardOptions, browseCardSource, useBrowseCards, useLibraryView, useSidebarFits } from "./library-view";
 import { DownloadsButton, DownloadsPage, DownloadsStrip, SidebarDownloads } from "./downloads-page";
-import { VersionsDialog, PanelFormHead, ProjectDetails, isFeatureTag, Readme, ReleasesTab, RepositoryLink, Shortcuts, Consoles, Tags, Versions, checkingOf, foldersOn, hoursFrom, prefetchHistory, scanText, useAppDetail, useListed, useReleaseHistory, useReleases } from "./detail";
+import { VersionsDialog, PanelFormHead, ProjectDetails, Readme, ReleasesTab, RepositoryLink, Shortcuts, Consoles, Tags, Versions, checkingOf, foldersOn, hoursFrom, prefetchHistory, scanText, useAppDetail, useListed, useReleaseHistory, useReleases } from "./detail";
 import { UpdateBanner, useUpdateCheck } from "./update";
 import { useAnnouncementsCheck } from "./announcements";
 import { AnnouncementBanner, AnnouncementsButton, AnnouncementsDialog, useTidyDismissals } from "./announcements-ui";
@@ -24,7 +25,7 @@ import { FeedbackBox, FeedbackTab, HowItRuns, useOwnFeedback, type Intent } from
 import { CommunityButton, CommunityPage, DiscussionNavProvider, DiscussionsTab, ThreadDetails, useDiscussionCount, useDiscussionsAhead, useThread } from "./discussions";
 import { useWiderThan } from "./wide";
 import { CorrectionStatusPanel, useReportProblem } from "./correction";
-import { GamePage, GamesSection, gameVersionLabel, type GameLink } from "./game";
+import { GamePage, GamesSection, type GameLink } from "./game";
 import { WaysToPlay, prefetchWaysToPlay } from "./ways-to-play";
 import { Discover, MoreLikeThis, launcherHero, prefetchBrowse, prefetchMoreLikeThis, type SeeAll } from "./discover";
 import { prefetchApp, prefetchGame, prefetchReviews } from "./app-memory";
@@ -541,7 +542,7 @@ export function App() {
               <KeptLauncher shown={i === stack.length - 1}>
                 <ErrorBoundary fallback={(error) => <PageProblem error={error} back={backFrom(i)} onBack={goBack} />}>
                   {view.kind === "app" ? (
-                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
+                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1]} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
                   ) : view.kind === "downloads" ? (
                     <DownloadsPage back={backFrom(i)} onBack={goBack} onOpen={openApp} action={downloadAction} />
                   ) : view.kind === "settings" ? (
@@ -652,6 +653,16 @@ function BackToTop() {
     <button className="back-to-top" aria-label={t`Back to top`} title={t`Back to top`} onMouseDown={(e) => e.preventDefault()} onClick={() => toTop(document.activeElement)}>
       <ArrowUp size={20} />
     </button>
+  );
+}
+
+/** An app's description on its page: two lines, and a click opens the rest of it downward (and folds it again). */
+function Tagline({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <p className="app-tagline" data-open={open || undefined} onClick={() => setOpen(!open)}>
+      {text}
+    </p>
   );
 }
 
@@ -1494,6 +1505,7 @@ type PageTab = readonly [keyof typeof TAB_ICONS, string, string | undefined];
 function AppPage({
   entry: opened,
   back,
+  toLibrary,
   at,
   tv = false,
   onClose,
@@ -1504,6 +1516,8 @@ function AppPage({
   entry: Entry;
   /** What Back goes to; none beside the library's sidebar. */
   back?: string;
+  /** The way back goes to the library: a Library icon before its name. */
+  toLibrary?: boolean;
   /** Opened at its Releases, with that version's notes open, at its feedback, or at its README, rather than at the top of its Overview. */
   at?: PageAt;
   /**
@@ -1627,24 +1641,24 @@ function AppPage({
     ...savesTab,
   ];
   const tabs = site ? siteTabs : ownTabs.length > 1 ? ownTabs : [];
+  // A new tab's content fades in from the side it's on: from the right for a tab further right, from the left for one further left.
+  const shownTab = useRef(tab);
+  useLayoutEffect(() => {
+    const from = tabs.findIndex(([key]) => key === shownTab.current);
+    const to = tabs.findIndex(([key]) => key === tab);
+    shownTab.current = tab;
+    const el = content.current;
+    if (from < 0 || to < 0 || from === to || !el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const side = to > from ? 40 : -40;
+    el.animate([{ opacity: 0, translate: `${side}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const hero = entry.libraryArt?.hero || entry.libraryArt?.header;
   const [problem, setProblem] = useState<string | null>(null);
   // The installed release was withdrawn: why, over the way off it.
   const pulled = install && catalog[entry.id]?.withdrawn?.find((w) => w.version === install.version);
-  const eyebrow = [...new Set((entry.consoles ?? []).map((c) => consoleNames[c] ?? c.toUpperCase()))].join(", ");
-  // Its tags that say something the header doesn't already, quietly after what it's based on: not a console (the
-  // eyebrow names those), not what kind of project it is (the eyebrow again), not a port's features (App details lists
-  // them), none the player hid, each once.
-  const named = new Set([...(entry.consoles ?? []).map((c) => (consoleNames[c] ?? c).toLowerCase()), ...KIND_TAGS]);
-  const heroTags = withShownTags(entry).tags.flatMap((tag) => {
-    if (Object.hasOwn(consoleNames, tag) || named.has(tag.toLowerCase()) || (entry.projectType === "port" && isFeatureTag(tag))) return [];
-    const label = tagLabel(tag);
-    if (named.has(label.toLowerCase())) return [];
-    named.add(label.toLowerCase());
-    return [label];
-  });
-  // With the version it's based on, as one: "Arcade version · Street Fighter", wrapping as a whole.
-  const notes = [entry.basedOn ? gameVersionLabel(entry.basedOn, consoleNames) : "", ...heroTags].filter(Boolean).join(" · ");
+  // The header's console names, a long one's maker cut short (Nintendo Switch 2 is N Switch 2).
+  const headerNames = Object.fromEntries(Object.entries(consoleNames).map(([id, name]) => [id, abbreviatedConsole(name)]));
+  const eyebrow = [...new Set((entry.consoles ?? []).map((c) => headerNames[c] ?? c.toUpperCase()))].join(", ");
   // Put in the sentences below by name.
   const verifiedVersion = versionLabel(entry.verified?.version);
   // The release this computer could update to, which may not be the verified one: that may be for another system.
@@ -1654,7 +1668,9 @@ function AppPage({
   // Waiting 48 hours for updates: the newest release, which the player can take early for this app.
   // Not installed: the same release, to install in the offered one's place.
   const early = jobs[entry.id] ? undefined : (earlyOffer(known, install) ?? (canGet(known, config.os) ? earlyGetOffer(known, install) : undefined));
-  const earlyVersion = versionLabel(early?.version);
+  // In the version box at the top right, a long name (a nightly's) cut short, so the box stays small.
+  const boxVersion = (v: string) => (v.length > 14 ? `${v.slice(0, 11)}…` : v);
+  const earlyVersion = boxVersion(versionLabel(early?.version));
   const installedVersion = versionLabel(install?.version);
   const pulledVersion = versionLabel(pulled ? pulled.version : undefined);
   const blockedWhy = install?.blocked ?? "";
@@ -1791,15 +1807,34 @@ function AppPage({
       <div className={`app-backdrop${hero ? " has-art" : ""}`}>
         {hero && <SourcedImage key={hero} className="backdrop-art" sources={launcherHero(hero)} alt="" priority onFail={() => {}} />}
         <div className="backdrop-inner">
-          {onClose && !tv && (
-            <button className="back-link" onClick={onClose}>
-              <ArrowLeft size={15} /> {back}
-            </button>
-          )}
+          {/* The way back, and beside it where the app is: its console and kind. */}
+          <div className="app-path">
+            {onClose && !tv && (
+              <button className="back-link" onClick={onClose}>
+                <ArrowLeft size={15} />
+                {toLibrary && <Library size={13} aria-hidden="true" />}
+                {back}
+              </button>
+            )}
+            <div className="eyebrow">{[eyebrow, entry.games.length === 0 && PROJECT_TYPES[entry.projectType] && i18n._(PROJECT_TYPES[entry.projectType])].filter(Boolean).join(" / ").toLocaleUpperCase(i18n.locale)}</div>
+            {/* The games it's based on, in place of its kind: each opens the game's page; one game also lists the other ways to play it. */}
+            {entry.games.length > 0 && (
+              <div className="app-path-games">
+                {site && entry.games.length === 1 ? (
+                  <WaysToPlay entry={entry} onOpenApp={onOpenApp} onOpenGame={onOpenGame} />
+                ) : (
+                  entry.games.map((g) => (
+                    <button key={g.id} type="button" className="game-chip" data-game={g.slug} onClick={() => onOpenGame(g)}>
+                      {g.title}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
           <div className="app-hero">
             <Artwork src={entry.artwork ?? entry.libraryArt?.logo} name={entry.projectName} />
             <div className="app-heading">
-              <div className="eyebrow">{[eyebrow, PROJECT_TYPES[entry.projectType] && i18n._(PROJECT_TYPES[entry.projectType])].filter(Boolean).join(" / ").toLocaleUpperCase(i18n.locale)}</div>
               {/* In the library: a double click on its name, or the pencil beside it, renames it. */}
               <div className="app-title">
                 <h1 onDoubleClick={item && !tv ? () => askName(item.id) : undefined}>{entry.projectName}</h1>
@@ -1821,32 +1856,9 @@ function AppPage({
                   </button>
                 )}
               </div>
-              {/* What it is under its name, then the games it's based on, in the website's order. */}
-              {entry.description && <p className="app-tagline">{entry.description}</p>}
-              {entry.games.length > 0 && (
-                <div className="based-on">
-                  <span className="based-on-label">
-                    <Trans>Based on</Trans>
-                  </span>
-                  {/* As on the website, each opens the original game's page. */}
-                  {entry.games.map((g) => (
-                    <button key={g.id} type="button" className="game-chip" data-game={g.slug} onClick={() => onOpenGame(g)}>
-                      {g.title}
-                    </button>
-                  ))}
-                  {notes && <span className="based-on-version">{notes}</span>}
-                  {/* The other apps that play its game, best first: which is best is easy to miss on the game's page alone. */}
-                  {site && <WaysToPlay entry={entry} onOpenApp={onOpenApp} onOpenGame={onOpenGame} />}
-                </div>
-              )}
-              {entry.games.length === 0 && heroTags.length > 0 && (
-                <div className="based-on">
-                  <span className="based-on-version">{heroTags.join(" · ")}</span>
-                </div>
-              )}
             </div>
             {/* The version, apart from the rest at the top right. */}
-            {(entry.verified || install) && (
+            {(entry.verified || install || early) && (
               <div className="app-version">
                 {/* A withdrawn one says so, never "verified" (the site should have moved verified back). */}
                 {entry.verified && pulledVerified(catalog[entry.id]) ? (
@@ -1867,7 +1879,10 @@ function AppPage({
                 {install && !install.local && (
                   <span className="muted">
                     {/* Not 3.x's 0.0.0, which every release is newer than: the update line asks which it is. */}
-                    {versionKnown(install) ? <Trans>Installed {installedVersion}</Trans> : <Trans>Installed, version unknown</Trans>}
+                    {versionKnown(install) ? (() => {
+                      const installedVersion = boxVersion(versionLabel(install.version));
+                      return <Trans>Installed {installedVersion}</Trans>;
+                    })() : <Trans>Installed, version unknown</Trans>}
                   </span>
                 )}
                 {install?.unverified &&
@@ -1876,6 +1891,21 @@ function AppPage({
                   ) : (
                     <ReleaseBadge state="unverified" title={t`Installed before Quiver offered it`} />
                   ))}
+                {/* A newer release Quiver isn't offering yet: with the version, at the top right. */}
+                {early && (
+                  <p className="release-pinned-line early-line">
+                    <span>
+                      {stillWaiting(early.releasedAt) ? (
+                        <Trans>{earlyVersion} is less than 48 hours old, so Quiver Launcher isn't offering it yet.</Trans>
+                      ) : (
+                        <Trans>{earlyVersion} is out, but Quiver Launcher isn't offering it yet.</Trans>
+                      )}
+                    </span>
+                    <button type="button" className="link-button" onClick={() => void get(known, undefined, { early: true })}>
+                      {install ? <Trans>Update early…</Trans> : <Trans>Install latest…</Trans>}
+                    </button>
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -1900,14 +1930,21 @@ function AppPage({
                 </button>
               )}
               {install && foldersOn(config.os) && !tv && (
-                <button onClick={() => (setProblem(null), native.openFolder(entry.id).catch((e) => setProblem(String(e))))}>
-                  <FolderOpen size={17} /> <Trans>Open folder</Trans>
+                // A square with its icon; its name opens out under the pointer (app.css).
+                <button className="grow-label" aria-label={t`Open folder`} onClick={() => (setProblem(null), native.openFolder(entry.id).catch((e) => setProblem(String(e))))}>
+                  <FolderOpen size={17} />
+                  <span className="grow-text" aria-hidden="true">
+                    <Trans>Open folder</Trans>
+                  </span>
                 </button>
               )}
               {/* Its files go; the app stays in the library to get again. Taking it out is under Manage. */}
               {install && !install.local && !(job && !("error" in job)) && !tv && (
-                <button className="danger" onClick={() => confirmUninstall({ entry })}>
-                  <Trash2 size={17} /> <Trans>Uninstall</Trans>
+                <button className="danger grow-label" aria-label={t`Uninstall`} onClick={() => confirmUninstall({ entry })}>
+                  <Trash2 size={17} />
+                  <span className="grow-text" aria-hidden="true">
+                    <Trans>Uninstall</Trans>
+                  </span>
                 </button>
               )}
               {/* What's seldom wanted, in a menu at the end so the buttons stay few: hiding it from Discover, as its card's menu has it, and telling the maintainers something on the page is wrong or missing. */}
@@ -2006,20 +2043,6 @@ function AppPage({
                 </button>
               </p>
             )}
-            {early && (
-              <p className="release-pinned-line">
-                <span>
-                  {stillWaiting(early.releasedAt) ? (
-                    <Trans>{earlyVersion} is less than 48 hours old, so Quiver Launcher isn't offering it yet.</Trans>
-                  ) : (
-                    <Trans>{earlyVersion} is out, but Quiver Launcher isn't offering it yet.</Trans>
-                  )}
-                </span>
-                <button type="button" className="link-button" onClick={() => void get(known, undefined, { early: true })}>
-                  {install ? <Trans>Update early…</Trans> : <Trans>Install latest…</Trans>}
-                </button>
-              </p>
-            )}
             {update && install?.updates !== "pinned" && declinedUpdate(known, install) && (
               <p className="release-pinned-line">
                 <span>
@@ -2047,6 +2070,7 @@ function AppPage({
               <FeedbackBox entry={entry} count={said} own={own} onShare={share} />
             </div>
           )}
+          {entry.description && <Tagline text={entry.description} />}
         </div>
       </div>
       <div className="detail-bar">
@@ -2158,8 +2182,6 @@ function Rail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // Names put in the language when shown, not here, where the module loads before any is picked.
-/** Tags that only say what kind of project an app is, which its page's eyebrow says already. */
-const KIND_TAGS = ["port", "ports", "pc-port", "native-port", "source-port", "recomp", "recompilation", "static-recompilation", "decomp", "decompilation", "remake", "tool", "emulator", "game"];
 const PROJECT_TYPES: Record<string, MessageDescriptor> = {
   port: msg({ message: "Port", comment: "A kind of project: a game brought to other platforms" }),
   tool: msg({ message: "Tool", comment: "A kind of project" }),

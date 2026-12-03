@@ -5,15 +5,19 @@
  * The window itself doesn't scroll: the page does, in main, under the top bar, so its scrollbar starts below the bar
  * and the window's buttons are in its corner. It ends above the controller's hints, when they show (pad-hints.tsx).
  */
+/* The window itself never scrolls: the page does, in its own area (.shell > main). Something reaching past the window's foot (a panel on Player feedback) gave it a second, unstyled scrollbar. */
+html, body { overflow: hidden; }
 .shell {
   --gutter: clamp(24px, 3.5vw, 56px); position: fixed; inset: 0; display: flex; flex-direction: column;
   padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--pad-hints, 0px));
   /* A top bar too wide for the window, even compacted (top-bar-fit.ts), scrolls sideways to its last buttons. */
-  overflow-x: auto;
+  /* Never up and down: the page does that, in its own area, with its own scrollbar. */
+  overflow-x: auto; overflow-y: hidden;
   /* Behind the page, which scrolls over it: drawn once, not with each step of a scroll. */
   background: var(--bg);
 }
 /* A control moved to (spatial.ts) keeps room for its focus ring at the page's top and bottom. */
+/* Its scrollbar's room kept whether or not the page is long enough to scroll, so nothing shifts sideways from tab to tab. */
 .shell > main { flex: 1; min-height: 0; overflow-y: auto; scroll-padding-block: 8px; }
 /* The page's scrollbar: no track or arrows, the slider in a dark blue, lighter under the pointer and a brighter blue while it's held. */
 .shell > main::-webkit-scrollbar { width: 12px; background: transparent; }
@@ -403,16 +407,29 @@ main.app-main { padding: 0 0 40px; }
 /* Not clipped (its art and shade fill it exactly): the rating box's drop-down hangs out of it, over the tabs. */
 .app-backdrop { position: relative; z-index: 2; isolation: isolate; background: radial-gradient(120% 90% at 20% 0%, var(--backdrop-1) 0%, var(--backdrop-2) 55%, var(--bg) 100%); }
 .app-backdrop .backdrop-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; opacity: var(--backdrop-art); }
-.app-backdrop::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 35%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 45%, var(--bg) 100%), linear-gradient(90deg, color-mix(in srgb, var(--bg) 75%, transparent) 0%, transparent 65%); }
+/* The picture as it is, only blended into the page at its foot (the sides' dark fades are ::before). */
+.app-backdrop::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 0%, transparent 65%, var(--bg) 100%); }
+/* Darker at the left, fading out, and a little at the right. */
+.app-backdrop::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / 0.9) 0%, rgb(0 0 0 / 0.6) 36%, rgb(0 0 0 / 0.2) 58%, transparent 75%, transparent 75%, rgb(0 0 0 / 0.22) 100%); }
 .backdrop-inner { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 20px var(--gutter) 32px; }
 .app-backdrop.has-art .backdrop-inner { min-height: 360px; }
+/* The way back, and beside it the app's console and kind. */
+.app-path { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; align-self: flex-start; }
+.app-path .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1.8px; color: var(--muted); }
+/* A slash before it, as a path: Library / its console / its kind. */
+.app-path .eyebrow::before { content: "/"; margin-right: 10px; }
+.app-hero .hero-tags-icon { flex: none; color: var(--muted); }
 .back-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 13px; background: none; padding: 4px 0; }
 .back-link:hover, .back-link:focus-visible { color: var(--strong); }
 .app-hero { display: flex; align-items: flex-start; gap: 26px; }
-.app-hero > .artwork { flex-shrink: 0; width: 104px; height: 104px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 16px; background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: 0 10px 30px var(--shadow); }
+.app-hero > .artwork { flex-shrink: 0; width: 72px; height: 72px; padding: 9px; border: 1px solid var(--line-strong); border-radius: 16px; background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: 0 10px 30px var(--shadow); }
 .app-hero .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1.8px; color: var(--muted); }
 .app-hero h1 { font-size: 38px; font-weight: 600; margin: 6px 0 8px; text-shadow: var(--hero-shadow); }
 .app-tagline { max-width: 720px; color: var(--text-2); font-size: 14px; line-height: 1.6; margin: 0 0 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* A click opens the rest of it, downward, and folds it again. */
+.app-tagline { cursor: pointer; }
+.app-tagline[data-open] { display: block; -webkit-line-clamp: unset; overflow: hidden; animation: tagline-open 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes tagline-open { from { max-height: 3.2em; } to { max-height: 40em; } }
 /* Room inside its clipping for a chip's focus ring (3px out, 2px wide). */
 .app-hero .based-on { flex-wrap: wrap; overflow: hidden; padding: 5px; margin: -5px -5px 5px; }
 .app-hero .based-on > * { flex-shrink: 0; }
@@ -455,16 +472,27 @@ main.app-main { padding: 0 0 40px; }
     padding: 14px var(--gutter) 22px;
   }
   .page-layer > .app-page:not(.game-page, [data-tv]) .app-backdrop.has-art .backdrop-inner { min-height: 0; }
-  .page-layer > .app-page:not(.game-page, [data-tv]) .back-link { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-path { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
   .page-layer > .app-page:not(.game-page, [data-tv]) .app-hero { display: contents; }
-  .page-layer > .app-page:not(.game-page, [data-tv]) .app-hero > .artwork { grid-column: 1; grid-row: 2 / span 2; width: 92px; height: 92px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-hero > .artwork { grid-column: 1; grid-row: 2; align-self: center; width: 64px; height: 64px; padding: 8px; }
   .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading { grid-column: 2; grid-row: 2; }
   .page-layer > .app-page:not(.game-page, [data-tv]) .app-hero h1 { font-size: 38px; margin: 4px 0 6px; }
   .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > :last-child { margin-bottom: 0; }
   .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .based-on:last-child { margin-bottom: 3px; }
-  .page-layer > .app-page:not(.game-page, [data-tv]) .app-version { grid-column: 3; grid-row: 2; justify-self: end; max-width: none; }
-  .page-layer > .app-page:not(.game-page, [data-tv]) .app-main-actions { grid-column: 2; grid-row: 3; gap: 12px; }
-  .page-layer > .app-page:not(.game-page, [data-tv]) .app-feedback-spot { position: static; grid-column: 3; grid-row: 3; justify-self: end; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-version { grid-column: 3; grid-row: 2 / span 3; align-self: start; justify-self: end; max-width: 320px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-main-actions { grid-column: 1 / 3; grid-row: 6; gap: 12px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-feedback-spot { position: static; grid-column: 3; grid-row: 6; justify-self: end; }
+  /* What it is: under the icon, from its left edge. */
+  .page-layer > .app-page:not(.game-page, [data-tv]) .backdrop-inner > .app-tagline { grid-column: 1 / -1; grid-row: 5; max-width: 560px; margin: 0 0 88px; }
+  /* The buttons on one line, under the rest. */
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-main-actions .app-actions { flex-wrap: nowrap; }
+  /* The name beside the icon, level with it; under the icon, from its left edge: what it's based on, then its console. */
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading { display: contents; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .app-title { grid-column: 2; grid-row: 2; align-self: center; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .app-title h1 { margin: 0; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .based-on { grid-column: 1 / 3; grid-row: 3; margin: -10px -5px -5px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .based-on.hero-tags { grid-row: 4; margin: -10px -5px -5px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .based-on.hero-tags:first-child, .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .app-title + .based-on.hero-tags { grid-row: 3; }
   .page-layer > .app-page:not(.game-page, [data-tv]) .feedback-box { padding: 7px 7px 7px 14px; }
 }
 @media (min-width: 1400px) {
@@ -473,16 +501,26 @@ main.app-main { padding: 0 0 40px; }
     padding: 14px var(--gutter) 22px;
   }
   .library-pane .app-page:not(.game-page) .app-backdrop.has-art .backdrop-inner { min-height: 0; }
-  .library-pane .app-page:not(.game-page) .back-link { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
+  .library-pane .app-page:not(.game-page) .app-path { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
   .library-pane .app-page:not(.game-page) .app-hero { display: contents; }
-  .library-pane .app-page:not(.game-page) .app-hero > .artwork { grid-column: 1; grid-row: 2 / span 2; width: 92px; height: 92px; }
+  .library-pane .app-page:not(.game-page) .app-hero > .artwork { grid-column: 1; grid-row: 2; align-self: center; width: 64px; height: 64px; padding: 8px; }
   .library-pane .app-page:not(.game-page) .app-heading { grid-column: 2; grid-row: 2; }
   .library-pane .app-page:not(.game-page) .app-hero h1 { font-size: 38px; margin: 4px 0 6px; }
   .library-pane .app-page:not(.game-page) .app-heading > :last-child { margin-bottom: 0; }
   .library-pane .app-page:not(.game-page) .app-heading > .based-on:last-child { margin-bottom: 3px; }
-  .library-pane .app-page:not(.game-page) .app-version { grid-column: 3; grid-row: 2; justify-self: end; max-width: none; }
-  .library-pane .app-page:not(.game-page) .app-main-actions { grid-column: 2; grid-row: 3; gap: 12px; }
-  .library-pane .app-page:not(.game-page) .app-feedback-spot { position: static; grid-column: 3; grid-row: 3; justify-self: end; }
+  .library-pane .app-page:not(.game-page) .app-version { grid-column: 3; grid-row: 2 / span 3; align-self: start; justify-self: end; max-width: 320px; }
+  .library-pane .app-page:not(.game-page) .app-main-actions { grid-column: 1 / 3; grid-row: 6; gap: 12px; }
+  .library-pane .app-page:not(.game-page) .app-feedback-spot { position: static; grid-column: 3; grid-row: 6; justify-self: end; }
+  .library-pane .app-page:not(.game-page) .backdrop-inner > .app-tagline { grid-column: 1 / -1; grid-row: 5; max-width: 560px; margin: 0 0 88px; }
+  /* The buttons on one line, under the rest. */
+  .library-pane .app-page:not(.game-page) .app-main-actions .app-actions { flex-wrap: nowrap; }
+  /* The name beside the icon, level with it; under the icon, from its left edge: what it's based on, then its console. */
+  .library-pane .app-page:not(.game-page) .app-heading { display: contents; }
+  .library-pane .app-page:not(.game-page) .app-heading > .app-title { grid-column: 2; grid-row: 2; align-self: center; }
+  .library-pane .app-page:not(.game-page) .app-heading > .app-title h1 { margin: 0; }
+  .library-pane .app-page:not(.game-page) .app-heading > .based-on { grid-column: 1 / 3; grid-row: 3; margin: -10px -5px -5px; }
+  .library-pane .app-page:not(.game-page) .app-heading > .based-on.hero-tags { grid-row: 4; margin: -10px -5px -5px; }
+  .library-pane .app-page:not(.game-page) .app-heading > .based-on.hero-tags:first-child, .library-pane .app-page:not(.game-page) .app-heading > .app-title + .based-on.hero-tags { grid-row: 3; }
   .library-pane .app-page:not(.game-page) .feedback-box { padding: 7px 7px 7px 14px; }
 }
 .feedback-box { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(6px); }
@@ -518,8 +556,20 @@ main.app-main { padding: 0 0 40px; }
 .app-page[data-tv] .app-actions > button.more-actions { width: 54px; padding: 0; }
 .app-actions > button.danger { color: var(--danger); }
 .app-actions > button.danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--red-strong); }
+/* The buttons on one line each, side by side. */
+.app-actions button { white-space: nowrap; }
+/* Open folder and Uninstall: a square with the icon; the name opens out under the pointer. */
+.app-actions > button.grow-label { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; padding: 0 14px; gap: 0; overflow: hidden; }
+.app-actions > button.grow-label .grow-text { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; transition: max-width 0.25s ease, margin-left 0.25s ease, opacity 0.2s ease; }
+.app-actions > button.grow-label:is(:hover, :focus-visible) .grow-text { max-width: 180px; margin-left: 8px; opacity: 1; }
+/* Bigger: the squares and their icons. */
+.app-actions > :is(button.grow-label, button.more-actions) { min-width: 54px; min-height: 54px; }
+.app-actions > button.grow-label { padding: 0 17px; }
+.app-actions > :is(button.grow-label, button.more-actions) svg { width: 21px; height: 21px; }
 .app-actions .row { gap: 12px; flex-wrap: nowrap; }
 .app-actions .row > button { flex: none; }
+/* On an app's page, the shield (and pin) before Play rather than after it. */
+.app-actions .pinned-action > :is(.blocked-mark, .unverified-mark, .pin-mark) { order: -1; }
 .app-actions .primary, .app-actions .wide { width: auto; min-width: 200px; }
 .app-actions .get-split { width: auto; }
 .app-actions .get-split > .get-more { width: 46px; min-width: 0; padding: 0; }
@@ -1308,6 +1358,8 @@ button.download { width: 100%; text-align: left; }
 .release-pinned-line.differs svg { color: var(--unverified); }
 .release-pinned-line.blocked { color: var(--red-text); }
 .release-pinned-line.blocked svg { color: var(--danger); }
+/* In the version box at the top right: its own line there, at the right. */
+.app-version .release-pinned-line.early-line { flex-basis: 100%; justify-content: flex-end; margin: 0; font-size: 12px; text-align: right; }
 
 /* Library: playlist tabs with a menu, the Filters panel and its chips, and adding apps to playlists. */
 .playlist-tab { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
@@ -2267,6 +2319,18 @@ body:has(.overlay) .shell > main { overflow: hidden; scrollbar-gutter: stable; }
 .app-hero .ways-pill:hover, .app-hero .ways-pill:focus-visible { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--strong); }
 .app-hero .ways-pill[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
 .app-hero .ways-pill[aria-expanded="true"] .ways-chevron { transform: rotate(180deg); }
+/* Short: its icon and how many. Under the pointer (or open), the whole of it, opening out. */
+.app-hero .ways-pill .ways-full { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: max-width 0.25s ease, opacity 0.2s ease; }
+.app-hero .ways-pill:is(:hover, :focus-visible, [aria-expanded="true"]) .ways-short { display: none; }
+.app-hero .ways-pill:is(:hover, :focus-visible, [aria-expanded="true"]) .ways-full { max-width: 200px; opacity: 1; }
+/* Dark and frosted, as a library card's ports button. */
+/* The game's name and, after it, the stack's icon and how many ways to play it, in one button. */
+.app-hero .ways-chip { display: inline-flex; align-items: center; gap: 8px; }
+.app-hero .ways-chip .ways-count { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 700; }
+.app-hero .ways-chip:is(:hover, :focus-visible, [aria-expanded="true"]) .ways-count { color: inherit; }
+.ways-panel .ways-all .port-open { justify-content: space-between; }
+.app-hero .ways-pill { height: 30px; padding: 0 9px; gap: 5px; border: 0; border-radius: 8px; color: #fff; background: rgb(0 0 0 / 0.38); backdrop-filter: blur(5px); font-size: 13px; font-weight: 700; }
+.app-hero .ways-pill:is(:hover, :focus-visible), .app-hero .ways-pill[aria-expanded="true"] { color: #fff; background: rgb(0 0 0 / 0.65); }
 .menu.ways-panel { width: 560px; padding: 8px; }
 .way-row[data-current] { background: var(--field); }
 .way-row[data-top] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); }
@@ -3833,6 +3897,10 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* The buttons on every card (the library's and Discover's) ease to their hover colours, rather than changing at once. */
 :is(.library-grid .library-tile, .catalog-grid .entry-card) :is(button, a[href], .menu-button):not(.card-open) { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.14s, transform 0.16s !important; }
 @media (prefers-reduced-motion: reduce) { :is(.library-grid .library-tile, .catalog-grid .entry-card) :is(button, a[href], .menu-button) { transition: none !important; } }
+/* An app page's main buttons the same: easing to their hover colours; Open folder's and Uninstall's names opening out on the same curve. */
+.app-page .app-actions :is(button, .menu-button) { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.14s, transform 0.16s; }
+.app-page .app-actions > button.grow-label .grow-text { transition: max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1), margin-left 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+@media (prefers-reduced-motion: reduce) { .app-page .app-actions :is(button, .menu-button), .app-page .app-actions > button.grow-label .grow-text { transition: none; } }
 
 /* A combined card's ports list fades in, centred on the card. */
 @keyframes port-choice-in { from { opacity: 0; } }
@@ -4334,3 +4402,64 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane .settings-section > .view-options { width: 100%; max-width: none; }
 .settings-pane .settings-section > .view-options > :is(.look-sample, .library-card-sample) { justify-self: stretch; }
 .settings-pane .settings-section > .view-options > :is(.look-sample, .library-card-sample) > .view-label { justify-self: center; }
+
+/* App page tabs: unselected ones fainter, the selected line grows in (like the Settings side list) */
+.detail-tabs > button { padding-top: 22px; transition: opacity 0.18s ease, color 0.18s ease; }
+.detail-tabs > button:not([aria-selected="true"]) { opacity: 0.55; }
+.detail-tabs > button:not([aria-selected="true"]):hover { opacity: 1; }
+.detail-tabs > button::after { background: var(--accent); transform: scaleX(0); opacity: 0; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+.detail-tabs > button[aria-selected="true"]::after { transform: scaleX(1); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .detail-tabs > button, .detail-tabs > button::after { transition: none; } }
+
+/* The games an app is based on, at the end of its path line in place of its kind */
+.app-path-games { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.app-path-games::before { content: "/"; margin-right: 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+
+/* Game name pills on the path line: no border, a soft fill that brightens on hover, with the cards' easing */
+.app-path-games .game-chip { border: 0; padding: 4px 11px; background: color-mix(in srgb, var(--strong) 9%, transparent); color: var(--fg); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+.app-path-games .game-chip:is(:hover, :focus-visible, [aria-expanded="true"]) { background: color-mix(in srgb, var(--strong) 17%, transparent); color: var(--strong); }
+.app-path-games .ways-chip { display: inline-flex; align-items: center; gap: 8px; }
+.app-path-games .ways-chip .ways-count { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 700; transition: color 0.15s ease; }
+.app-path-games .ways-chip:is(:hover, :focus-visible, [aria-expanded="true"]) .ways-count { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .app-path-games .game-chip, .app-path-games .ways-chip .ways-count { transition: none; } }
+
+/* An app page coming in: the big cover fades in, then the path, then the icon and what it is, then the buttons */
+@keyframes app-cover-in { from { opacity: 0; } }
+@keyframes app-part-in { from { opacity: 0; translate: 0 12px; } }
+.app-page .app-backdrop .backdrop-art { animation: app-cover-in 0.9s ease both; }
+.app-page .backdrop-inner > .app-path { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both; }
+.app-page .backdrop-inner > .app-hero > .artwork,
+.app-page .backdrop-inner > .app-hero > .app-heading > *,
+.app-page .backdrop-inner > .app-hero > .app-version { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both; }
+.app-page .backdrop-inner > .app-tagline { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
+.app-page .backdrop-inner > :is(.app-main-actions, .app-feedback-spot) { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both; }
+@media (prefers-reduced-motion: reduce) {
+  .app-page .app-backdrop .backdrop-art,
+  .app-page .backdrop-inner > :is(.app-path, .app-tagline, .app-main-actions, .app-feedback-spot),
+  .app-page .backdrop-inner > .app-hero > :is(.artwork, .app-version),
+  .app-page .backdrop-inner > .app-hero > .app-heading > * { animation: none; }
+}
+.app-page .backdrop-inner > .app-tagline[data-open] { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both, tagline-open 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+/* After the cover area: the tabs, then what the tab shows */
+.app-page .detail-bar { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both; }
+.app-page .app-columns { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1s both; }
+@media (prefers-reduced-motion: reduce) { .app-page :is(.detail-bar, .app-columns) { animation: none; } }
+/* The app icon on its own: no box behind it, just a soft shadow under its shape */
+.app-page:not(.game-page) .app-hero > .artwork { border: 0; background: none; box-shadow: none; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.45)); }
+/* Library banners: the app icon before its name, the size of the name, with a soft shadow */
+.continue-title > .continue-icon { flex-shrink: 0; align-self: center; width: 1.15em; height: 1.15em; overflow: visible; filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.45)); }
+.continue-title > .continue-icon :is(.artwork, img) { width: 100%; height: 100%; object-fit: contain; }
+.continue-title > .continue-icon[data-square] img { border-radius: 22%; }
+/* The way back on an app page: small capitals like the console beside it */
+.app-path .back-link { gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.8px; text-transform: uppercase; }
+/* Its hover: the colour brightens smoothly and the arrow nudges left */
+.app-path .back-link { transition: color 0.15s ease; }
+.app-path .back-link > .lucide-arrow-left { transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.app-path .back-link:is(:hover, :focus-visible) > .lucide-arrow-left { translate: -4px 0; }
+@media (prefers-reduced-motion: reduce) { .app-path .back-link, .app-path .back-link > .lucide-arrow-left { transition: none; } }
+/* The description: brightens smoothly on hover, like the way back */
+.app-tagline { transition: color 0.15s ease; }
+.app-tagline:hover { color: var(--strong); }
+@media (prefers-reduced-motion: reduce) { .app-tagline { transition: none; } }
+/* Its scrollbar's room kept only where there's a mouse: a phone's scrollbar is drawn over the page and takes none. */
+@media (hover: hover) and (pointer: fine) { .shell > main { scrollbar-gutter: stable; } }

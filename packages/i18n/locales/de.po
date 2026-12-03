@@ -1918,7 +1918,6 @@ msgstr ""
 
 #. Before the game(s) an app is made from
 #. Before the game(s) an app is made from
-#: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/browse-cards.ts
 #: ../ui/src/index.tsx
 msgid "Based on"
@@ -7610,10 +7609,6 @@ msgstr "Downloads ansehen"
 msgid "See it in the catalog"
 msgstr "Im Katalog ansehen"
 
-#: ../../apps/launcher/src/ways-to-play.tsx
-msgid "See the game's page"
-msgstr "Zur Seite des Spiels"
-
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/detail.tsx
 msgid "See the report"
@@ -7881,6 +7876,11 @@ msgstr "Alle Apps anzeigen"
 #: ../../apps/launcher/src/App.tsx
 msgid "Show all files"
 msgstr "Alle Dateien anzeigen"
+
+#. First line of an app page's list of the apps that play its game: opens the game's page, with all of them
+#: ../../apps/launcher/src/ways-to-play.tsx
+msgid "Show all ports"
+msgstr ""
 
 #. Above a box for each platform (Windows, macOS, Linux, Android): the library lists apps for the ones ticked
 #: ../../apps/launcher/src/library-view.tsx

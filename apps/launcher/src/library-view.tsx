@@ -646,7 +646,7 @@ function ViewSection({ id, icon, title, children }: { id: string; icon: ReactNod
     }
   };
   return (
-    <div className="view-section" data-open={open || undefined}>
+    <div className="view-section" data-section={id} data-open={open || undefined}>
       <button type="button" className="view-section-head" aria-expanded={open} onClick={toggle} onPointerEnter={one?.setHover && (() => one.setHover?.(id))} onPointerLeave={one?.setHover && (() => one.setHover?.(null))}>
         {icon}
         <span className="view-section-title">{title}</span>

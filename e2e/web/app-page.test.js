@@ -50,11 +50,14 @@ test("an app's page and its dialogs", async () => {
   await everything("Mods");
   assert.equal(await back(), "page: Test Port");
   await section("Overview");
-  assert.equal(await open("button", { text: "Uninstall" }), "dialog: Uninstall Test Port");
+  // Its name shows only under the pointer: its label has it.
+  assert.equal(await open('.app-actions button[aria-label="Uninstall"]'), "dialog: Uninstall Test Port");
   assert.match(await reach.focused(app), /Cancel/, "Uninstall opens on Cancel");
   await everything("Uninstall");
   assert.equal(await back(), "page: Test Port");
-  assert.equal(await open("button", { text: "Test Port (original)" }), "page: Test Port (original)");
+  // The game's name, on the path at the top, lists the ways to play it; the first opens the game's page.
+  await reach.pressOn(app, ".app-path-games .ways-chip", "South");
+  assert.equal(await open(".ways-all .port-open"), "page: Test Port (original)");
   await everything("the game's page");
   assert.equal(await back(), "page: Test Port");
   assert.equal(await back(), "main");
@@ -72,7 +75,8 @@ test("Up goes through a long page to its top before the top bar", async () => {
     ups.push(await reach.focused(app));
     if (await app.execute(() => Boolean(document.activeElement?.closest(".topbar")))) break;
   }
-  assert.ok(ups.includes('button "Library" in Test Port'), `up gets to the page's Library link: ${ups.join(", ")}`);
+  // The page's top line: the way back to the Library, and beside it the game's name.
+  assert.ok(ups.some((u) => /^button "(LIBRARY|[0-9]+ ways to play)" in Test Port$/.test(u)), `up gets to the page's top line: ${ups.join(", ")}`);
   assert.ok(await app.execute(() => Boolean(document.activeElement?.closest(".topbar"))), "and then the top bar");
   await s.until(async () => (await app.execute(() => document.querySelector(".shell > main").scrollTop)) === 0);
   await section("Releases");
@@ -81,7 +85,7 @@ test("Up goes through a long page to its top before the top bar", async () => {
 
 test("a page opened with A has the focus in it, and a button that changes as it's pressed keeps it near", async () => {
   assert.equal(await appPage(), "page: Test Port");
-  assert.equal(await reach.focused(app), 'button "Library" in Test Port');
+  assert.equal(await reach.focused(app), 'button "LIBRARY" in Test Port');
   // The app's setup is on its Manage tab.
   await page.locator("[aria-label=\"App sections\"] button", { hasText: "Manage" }).click();
   await open("button", { text: "Change version" });

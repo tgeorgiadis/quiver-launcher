@@ -134,12 +134,14 @@ test("Downloads' Quiver Launcher row has See changelog, the same notes as the ba
 test("Add an app, in the library, which B closes, and B on a dialog puts the focus back on what opened it", async () => {
   await home();
   await open("button", { text: "Library" });
-  assert.equal(await open("button", { text: "Add an app" }), "dialog: Add an app");
+  // Its name shows only under the pointer: its label has it.
+  const addApp = 'button[aria-label="Add an app"]';
+  assert.equal(await open(addApp), "dialog: Add an app");
   await everything("Add an app");
   assert.equal(await back(), "main");
   // The account's button is its icon alone until the player asks for names (Settings → Top Bar).
-  for (const [opener, dialog, selector] of [["Add an app", "dialog: Add an app", "button"], ["Sign in", "dialog: Sign in", ".account-sign-in"]]) {
-    assert.equal(await open(selector, selector === "button" ? { text: opener } : {}), dialog);
+  for (const [opener, dialog, selector] of [["Add an app", "dialog: Add an app", addApp], ["Sign in", "dialog: Sign in", ".account-sign-in"]]) {
+    assert.equal(await open(selector), dialog);
     await reach.press(app, "DPadDown");
     assert.equal(await back(), "main");
     assert.match(await reach.focused(app), new RegExp(`"${opener}"`));
