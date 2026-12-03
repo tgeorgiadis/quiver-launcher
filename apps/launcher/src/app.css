@@ -3770,6 +3770,9 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 
 /* Name lines: Two lines, a card's name (and the line under it) wrapping, but cut short with … after its second. */
 .layout-grid.two-lines .card-body :is(.card-title, .card-subtitle) .scrolling-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* With the app's icon, the name and its icon are cut together, so the icon stays at the start of the first line (as in Full), not on a line of its own. */
+.layout-grid.two-lines .card-body .card-title.with-icon { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.layout-grid.two-lines .card-body .card-title.with-icon .scrolling-text { display: inline; }
 
 .card-preview-details { display: grid; gap: 6px; min-width: 0; }
 
