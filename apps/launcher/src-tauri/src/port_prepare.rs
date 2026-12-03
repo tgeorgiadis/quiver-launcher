@@ -4,6 +4,7 @@
 //! prints `progress 0.4 Unpacking menu art` lines as it goes, and exits with 0 when it worked; anything else is a
 //! failed setup, shown with the last lines it printed. Quiver keeps which release it ran for, and from which copies,
 //! in `port-prepared.json` in its data folder.
+use crate::port_inputs::{self, Ask, Wrong};
 use crate::port_setup::{self, Manifest};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -132,15 +133,11 @@ fn named_inputs(text: &str) -> Vec<String> {
 }
 
 /// Whether the step can't do its work without input `id`: the game itself, or a copy of it the file lists as a game or
-/// a disc (one with no role is a game) and doesn't call optional. Not the rest, such as Switch keys (`"role": "key"`),
-/// which the catalog has nowhere to keep: a step that uses them runs without them, as it always has, and finds them
-/// itself or says what it's missing.
+/// a disc (one with no role is a game) and doesn't call optional. Not the rest, such as Switch keys: Play asks for
+/// those first (`missing`), and a player who plays without them gets the port's own word on what's missing.
 fn needs(m: &Manifest, id: &str) -> bool {
-    let listed = m.inputs.as_array().into_iter().flatten().find(|i| i.get("id").and_then(Value::as_str) == Some(id));
-    let Some(input) = listed else { return id == "game" };
-    let optional = input.get("optional").and_then(Value::as_bool) == Some(true);
-    let copy = matches!(input.get("role").and_then(Value::as_str), None | Some("game" | "disc"));
-    !optional && copy
+    let Some(input) = port_inputs::list(m).into_iter().find(|i| i.id == id) else { return id == "game" };
+    !input.optional && matches!(input.role.as_str(), "game" | "disc")
 }
 
 /// Every input the step is given.
@@ -189,6 +186,22 @@ pub fn words(step: &Step, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>, wi
     (args, env)
 }
 
+// ---- What it still needs ----
+
+/// The files the player must give before the step can do its work. Empty when it has run or left its files (`done`),
+/// when it isn't known how to tell (no `done`: the player may have set the port up in its own window), or when
+/// nothing is missing. Files the port calls optional aren't asked for, nor ones it downloads (`runtime`).
+pub fn missing(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Vec<Ask> {
+    let Some(step) = step(m) else { return Vec::new() };
+    let done = done(m);
+    let all_there = done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()));
+    // One that keeps its copy builds again without it, once it has had it.
+    if done.is_empty() || all_there || (step.keeps_copy && ran_before(data_dir, app_dir)) {
+        return Vec::new();
+    }
+    port_inputs::missing(m, &inputs_used(&step), inputs)
+}
+
 // ---- When it runs ----
 
 #[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
@@ -234,22 +247,22 @@ fn key(app_dir: &Path) -> String {
     app_dir.to_string_lossy().into_owned()
 }
 
-/// Whether Quiver ran the step for the release installed (from any copies).
-pub fn ran(data_dir: &Path, m: &Manifest, app_dir: &Path) -> bool {
-    let Some(step) = step(m) else { return false };
-    all_ran(data_dir).get(&key(app_dir)).is_some_and(|r| r.release == release_key(m, &step, app_dir))
+/// Whether the step ever worked here, for any release.
+fn ran_before(data_dir: &Path, app_dir: &Path) -> bool {
+    all_ran(data_dir).contains_key(&key(app_dir))
 }
 
 /// The step, when Play should run it before the game starts: it hasn't run for this release, or ran from other copies
 /// than the player's now, or a file it leaves is gone. Not when it builds from copies of the player's and one it needs
 /// (`needs`: a disc, not a DLC or keys) isn't given: it couldn't do its work, and would
-/// only stop with its usage (Lost Odyssey Recompiled's `--disc1` left out). Play then starts the port as it is, whose
+/// only stop with its usage, as would one that keeps its copy and hasn't had it yet (Lost Odyssey Recompiled's `--disc1` left out). Play then starts the port as it is, whose
 /// own window takes the player through it. One set up another way (its files are all there, and Quiver never ran it)
 /// is left as it is.
 pub fn needed(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Option<Step> {
     let step = step(m)?;
     let used = inputs_used(&step);
-    if used.iter().any(|id| !inputs.contains_key(id) && needs(m, id)) && !step.keeps_copy {
+    let kept = step.keeps_copy && ran_before(data_dir, app_dir);
+    if used.iter().any(|id| !inputs.contains_key(id) && needs(m, id)) && !kept {
         return None;
     }
     let before = all_ran(data_dir).remove(&key(app_dir));
@@ -306,6 +319,8 @@ pub struct Failed {
     pub hint: Option<String>,
     /// It never started: why.
     pub problem: Option<String>,
+    /// The file it says is wrong.
+    pub wrong: Option<Wrong>,
 }
 
 impl Failed {
@@ -396,6 +411,7 @@ fn run_with(command: &mut Command, log: &Path, stop: &AtomicBool, stuck_after: D
         lines_of(err, tx);
     }
     let mut last: VecDeque<String> = VecDeque::new();
+    let mut wrong = None;
     let mut heard = Instant::now();
     let (mut stuck, mut stopped) = (false, false);
     loop {
@@ -409,6 +425,7 @@ fn run_with(command: &mut Command, log: &Path, stop: &AtomicBool, stuck_after: D
                 if let Some(p) = progress(&line) {
                     on_progress(p);
                 } else if !line.trim().is_empty() {
+                    wrong = port_inputs::wrong(&line).or(wrong);
                     last.push_back(line.chars().take(400).collect());
                     if last.len() > SHOWN {
                         last.pop_front();
@@ -433,7 +450,7 @@ fn run_with(command: &mut Command, log: &Path, stop: &AtomicBool, stuck_after: D
         return Ok(());
     }
     let lines: Vec<String> = last.into_iter().collect();
-    Err(Failed { code: if stopped || stuck { None } else { status.code() }, hint: hint(&lines), lines, stuck, stopped, problem: None })
+    Err(Failed { code: if stopped || stuck { None } else { status.code() }, hint: hint(&lines), lines, stuck, stopped, problem: None, wrong: wrong.filter(|_| !stopped && !stuck) })
 }
 
 #[cfg(test)]
@@ -509,14 +526,11 @@ mod tests {
         // Not without the copy it builds from.
         assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
         assert!(needed(data.path(), &m, app, &iso).is_some());
-        assert!(!ran(data.path(), &m, app));
         record(data.path(), &m, app, &iso);
-        assert!(ran(data.path(), &m, app));
         assert!(needed(data.path(), &m, app, &iso).is_none());
         assert!(needed(data.path(), &m, app, &inputs(&[("game", "/roms/b.iso")])).is_some());
         // A new release.
         std::fs::write(app.join("game.exe"), "v2 is bigger").unwrap();
-        assert!(!ran(data.path(), &m, app));
         assert!(needed(data.path(), &m, app, &iso).is_some());
 
         // With `done`: what it leaves says, and one set up another way is left alone.
@@ -524,7 +538,9 @@ mod tests {
         let app = other.path();
         std::fs::write(app.join("game.exe"), "v1").unwrap();
         let m = manifest(r#"{"format":1,"prepare":{"program":"game.exe","args":["--game={input:game}"],"done":["{install}/build/game.pak"],"keeps_copy":true}}"#);
-        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_some());
+        // It keeps its copy, but has never had one: not without it.
+        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
+        assert!(needed(data.path(), &m, app, &iso).is_some());
         std::fs::create_dir_all(app.join("build")).unwrap();
         std::fs::write(app.join("build/game.pak"), "").unwrap();
         assert!(needed(data.path(), &m, app, &iso).is_none());
@@ -565,7 +581,48 @@ mod tests {
     }
 
     #[test]
-    fn runs_without_keys_the_catalog_cant_give() {
+    fn names_the_files_a_step_still_needs() {
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path();
+        std::fs::write(app.join("game.exe"), "v1").unwrap();
+        let ids = |m: &Manifest, given: &[(&str, &str)]| missing(data.path(), m, app, &inputs(given)).into_iter().map(|f| f.id).collect::<Vec<_>>();
+        // As SkywardRecomp's: a folder needs no keys, an .nsp does, and it keeps its copy.
+        let m = manifest(
+            r#"{"format":1,"inputs":[
+              {"id":"game","label":"Your base game","role":"game","formats":[{"type":"folder"},{"type":"file","extensions":[".NSP","xci"],"requires":["keys"]}]},
+              {"id":"keys","role":"key"}],
+            "prepare":{"program":"game.exe","args":["--game={input:game}","--keys={input:keys}"],"done":["{data}/main"],"keeps_copy":true}}"#,
+        );
+        assert_eq!(missing(data.path(), &m, app, &BTreeMap::new()), [Ask { id: "game".into(), label: "Your base game".into(), or_folder: true, extensions: vec!["nsp".into(), "xci".into()], ..Default::default() }]);
+        assert_eq!(ids(&m, &[("game", "/d/g.nsp")]), ["keys"]);
+        assert!(ids(&m, &[("game", "/d/extracted")]).is_empty());
+        assert!(ids(&m, &[("game", "/d/g.nsp"), ("keys", "/d/prod.keys")]).is_empty());
+        // Once it has had its copy, it asks for nothing; nor when its files are there.
+        record(data.path(), &m, app, &inputs(&[("game", "/d/g.nsp")]));
+        assert!(ids(&m, &[]).is_empty());
+        std::fs::remove_file(data.path().join(RAN_FILE)).unwrap();
+        std::fs::create_dir_all(app.join(port_setup::DATA)).unwrap();
+        std::fs::write(app.join(port_setup::DATA).join("main"), "").unwrap();
+        assert!(ids(&m, &[]).is_empty());
+
+        // As PokiNative's: the update is needed, the DLC isn't, a runtime is the port's own business.
+        let poki = |done: &str| {
+            manifest(&format!(
+                r#"{{"format":1,"inputs":[{{"id":"game","role":"game"}},{{"id":"update","role":"update"}},{{"id":"dlc","role":"dlc","optional":true}},{{"id":"rt","role":"runtime"}},{{"id":"keys","role":"key"}},{{"id":"unused"}}],
+                "prepare":{{"program":"game.exe","args":["{{input:game}}","{{input:update}}","{{input:dlc}}","{{input:rt}}","{{input:keys}}"]{done}}}}}"#
+            ))
+        };
+        assert_eq!(ids(&poki(r#","done":["{install}/ready"]"#), &[]), ["game", "update", "keys"]);
+        // No way to tell it's done: the player may have set it up in its own window.
+        assert!(ids(&poki(""), &[]).is_empty());
+        // Only a folder will do.
+        let m = manifest(r#"{"format":1,"inputs":[{"id":"game","formats":[{"type":"folder"}]}],"prepare":{"program":"game.exe","args":["{input:game}"],"done":["{install}/ready"]}}"#);
+        assert!(missing(data.path(), &m, app, &BTreeMap::new())[0].folder);
+    }
+
+    #[test]
+    fn runs_without_keys_the_player_played_without() {
         let data = tempfile::tempdir().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let app = dir.path();
@@ -585,6 +642,25 @@ mod tests {
         let m = manifest(r#"{"format":1,"inputs":[{"id":"rom"}],"prepare":{"program":["BrothershipRecomp.exe"],"args":["{input:rom}","{input:extra}"]}}"#);
         assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
         assert!(needed(data.path(), &m, app, &inputs(&[("rom", "/d/rom.bin")])).is_some());
+    }
+
+    #[test]
+    fn a_failed_run_says_which_file_was_wrong() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("setup.log");
+        let says = |code: u8| {
+            let lines = ["wrong-input game no", "Checking", "wrong-input update bad file"];
+            let mut command = if cfg!(windows) { Command::new("cmd") } else { Command::new("sh") };
+            let script: String = lines.iter().map(|l| if cfg!(windows) { format!("echo {l}& ") } else { format!("echo {l}; ") }).collect();
+            command.args(if cfg!(windows) { ["/d", "/c"].as_slice() } else { ["-c"].as_slice() }).arg(format!("{script}exit {code}"));
+            run_with(&mut command, &log, &AtomicBool::new(false), STUCK, &mut |_| {})
+        };
+        let failed = says(3).unwrap_err();
+        // The last it named. Its lines stay, to show when the name means nothing.
+        assert_eq!(failed.wrong, Some(Wrong { id: "update".into(), reason: "bad file".into(), input: None }));
+        assert_eq!(failed.lines.len(), 3);
+        // A step that worked is set up, whatever it printed.
+        assert_eq!(says(0), Ok(()));
     }
 
     #[cfg(unix)]
