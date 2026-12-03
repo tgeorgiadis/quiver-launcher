@@ -2,24 +2,34 @@
  * What an app's page asks the catalog (its page on the site, its README, its newest releases), kept while the
  * launcher runs: the page opens whole, drawn in place at once, rather than a part at a time as each answer comes and
  * pushes the rest down. Asked ahead while the pointer or the focus is on a card (prefetchApp), and all at once as the
- * page opens, not the README after the page's answer. Each answer is kept for FRESH_FOR (browse-memory.ts), as Browse's
- * are; a failed one isn't kept, so the page asks again.
+ * page opens, not the README after the page's answer. Each answer is kept for APP_FRESH_FOR; a failed one isn't kept,
+ * so the page asks again.
+ *
+ * What's asked ahead is only what the site keeps a copy of for every launcher (the details, the README, every
+ * release's first page, a game): a card rested on then costs the site's database nothing. The newest releases and the
+ * developer's profile have no such copy, and asked for with every card they were most of what the site paid for, so
+ * the page no longer needs them to open: the details carry the developer's badges and the discussion count.
  */
 import type { Client } from "@quiverlauncher/api";
 import { warmImage } from "@quiverlauncher/ui";
-import { FRESH_FOR } from "./browse-memory";
+
+/**
+ * How long an answer is kept: half an hour, where Browse's shelves are kept five minutes (browse-memory.ts). An app's
+ * page changes a few times a week, and going back to one looked at ten minutes ago should still open at once.
+ */
+export const APP_FRESH_FOR = 30 * 60_000;
 
 type Kept = { at: number; promise: Promise<unknown>; value?: unknown; came: boolean };
 const kept = new Map<string, Kept>();
-const fresh = (k: Kept | undefined) => (k && Date.now() - k.at < FRESH_FOR ? k : undefined);
+const fresh = (k: Kept | undefined) => (k && Date.now() - k.at < APP_FRESH_FOR ? k : undefined);
 
 /** The questions an app's page asks, by its slug. */
 export const appKey = {
   detail: (slug: string) => `detail|${slug}`,
   readme: (slug: string) => `readme|${slug}`,
-  /** The newest few, as the page lists them first (useReleases). */
+  /** The newest few, which the feedback form lists (useReleases). */
   releases: (slug: string) => `releases|${slug}`,
-  /** Who made it: their profile on the site (detail.tsx's DeveloperLink), by their key. */
+  /** Who made it: their profile on a site whose details don't carry their badges (detail.tsx's DeveloperLink), by their key. */
   developer: (key: string) => `developer|${key}`,
   /** "More like this" under the page (discover.tsx's MoreLikeThis): its console's best rated, for this computer. */
   likeThis: (console: string, os: string | undefined) => `like-this|${console}|${os}`,
@@ -32,7 +42,7 @@ export const appKey = {
 };
 /** How much player feedback the Feedback tab lists first. */
 export const FIRST_REVIEWS = 10;
-/** How many releases the page lists first. */
+/** How many releases the feedback form lists. */
 export const FIRST_RELEASES = 5;
 
 /** `key`'s answer, when it came and is fresh: what the page draws as it opens. */
@@ -61,16 +71,14 @@ export function answer<T>(key: string, ask: () => Promise<T>): Promise<T> {
   return asked.promise as Promise<T>;
 }
 
-/** Asks for what an app's page shows first, all at once, so it's there (or on its way) when the page opens. */
+/**
+ * Asks for what an app's page shows first, all at once, so it's there (or on its way) when the page opens: its
+ * details, which say who made it and how many discussions it has, and its README.
+ */
 export function prefetchApp(client: Client, slug: string): void {
   const quiet = () => {};
-  // Who made it once the page says (its link and badges beside "Made by").
-  answer(appKey.detail(slug), () => client.app(slug)).then((detail) => {
-    const key = detail?.entry.developer?.key;
-    if (key) answer(appKey.developer(key), () => client.developer(key)).catch(quiet);
-  }, quiet);
+  answer(appKey.detail(slug), () => client.app(slug)).catch(quiet);
   answer(appKey.readme(slug), () => client.readme(slug)).catch(quiet);
-  answer(appKey.releases(slug), () => client.releases(slug, FIRST_RELEASES, null)).catch(quiet);
 }
 
 /**

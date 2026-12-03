@@ -53,7 +53,7 @@ export function useAppDetail(entry: Entry): { source: Source | null | undefined;
   useEffect(() => {
     if (own) return;
     let live = true;
-    // The README and releases with it, not after it.
+    // The README with it, not after it.
     prefetchApp(client, entry.slug);
     answer(appKey.detail(entry.slug), () => client.app(entry.slug)).then(
       (d) => live && setDetail(d),
@@ -106,7 +106,10 @@ export function PrereleaseTag() {
   );
 }
 
-/** The releases the site approved, newest first: 5, then 10 more at a time. */
+/**
+ * The releases the site approved, newest first: 5, then 10 more at a time. Asked for once `on`: only the feedback
+ * form lists them, and the site keeps no copy of this answer, so asked with every page it was the site's biggest read.
+ */
 export function useReleases(entry: Entry, on: boolean) {
   const { client } = useLauncher();
   const first = () => keptAnswer<Page<Release>>(appKey.releases(entry.slug));
@@ -130,7 +133,11 @@ export function useReleases(entry: Entry, on: boolean) {
     );
   }
   useEffect(() => {
-    if (on) load(null, FIRST_RELEASES);
+    if (on) return load(null, FIRST_RELEASES);
+    // Not wanted yet: none of another app's, should the page have gone on to this one.
+    const page = first();
+    setItems(page?.items);
+    setNext(page && !page.isDone ? page.nextCursor : null);
   }, [client, entry.slug, on]); // eslint-disable-line react-hooks/exhaustive-deps
   return { items, more: Boolean(next), loading, loadMore: () => load(next, 10) };
 }
@@ -416,8 +423,11 @@ export function CheckingStatus({ checking }: { checking: Checking }) {
     : plural(hours, { one: "not offered yet · available in about # hour", other: "not offered yet · available in about # hours" });
 }
 
-/** The newer release being checked, shown only when the app has an approved one to install meanwhile. */
-export const checkingOf = (detail: Detail | null | undefined, releases: Releases) => (releases.items?.length ? detail?.checking : undefined);
+/**
+ * The newer release being checked, shown only when the app has an approved one to install meanwhile: the one its
+ * entry says the launcher installs (`verified`), which is there exactly when its list of approved releases isn't empty.
+ */
+export const checkingOf = (detail: Detail | null | undefined, entry: Pick<Entry, "verified">) => ((detail?.entry.verified ?? entry.verified) ? detail?.checking : undefined);
 
 /**
  * One release, in release order with the others, as on the website: a
@@ -1039,21 +1049,25 @@ function AiEvidence({ ai }: { ai: AiUse }) {
 
 /**
  * Who made it: a link to their profile on the website, with the badges it gives them (Trusted creator, Verified
- * developer). An older site, or an app the player added, has no profile, and the name is plain.
+ * developer). The app's details say which (`badges`), so they show with the page. A site whose details don't yet is
+ * asked for the profile, as before; an older site still, or an app the player added, has no profile, and the name is
+ * plain.
  */
-function DeveloperLink({ developer, name, own }: { developer: { key: string; name: string }; name: string; own: boolean }) {
+function DeveloperLink({ developer, name, own, badges }: { developer: { key: string; name: string }; name: string; own: boolean; badges?: Detail["developerBadges"] }) {
   const { client } = useLauncher();
-  // One asked ahead with the page (app-memory.ts) shows with it, not a moment after.
-  const [profile, setProfile] = useState<DeveloperProfile | null | undefined>(() => (own ? undefined : keptAnswer<DeveloperProfile | null>(appKey.developer(developer.key))));
+  const ask = !own && !badges;
+  // One asked for before (app-memory.ts) shows with the page, not a moment after.
+  const [asked, setAsked] = useState<DeveloperProfile | null | undefined>(() => (ask ? keptAnswer<DeveloperProfile | null>(appKey.developer(developer.key)) : undefined));
   useEffect(() => {
-    if (own) return;
+    if (!ask) return;
     let live = true;
     answer(appKey.developer(developer.key), () => client.developer(developer.key)).then(
-      (p) => live && setProfile(p),
-      () => live && setProfile(null),
+      (p) => live && setAsked(p),
+      () => live && setAsked(null),
     );
     return () => void (live = false);
-  }, [client, developer.key, own]);
+  }, [client, developer.key, ask]);
+  const profile = own ? undefined : badges ? { name, trusted: badges.trusted, verified: badges.verified } : asked;
   if (!profile) return <>{name}</>;
   return (
     <>
@@ -1104,7 +1118,7 @@ export function ProjectDetails({ entry, detail, source }: { entry: Entry; detail
                 <Trans>Made by</Trans>
               </dt>
               <dd>
-                <DeveloperLink developer={developer} name={detail?.project.author || developer.name} own={!detail} />
+                <DeveloperLink developer={developer} name={detail?.project.author || developer.name} own={!detail} badges={detail?.developerBadges} />
               </dd>
             </div>
           )}
