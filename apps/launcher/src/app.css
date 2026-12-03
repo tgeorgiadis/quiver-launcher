@@ -3985,9 +3985,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .search-row .search button.search-filters:not(.filled, .fold-all, :hover) > svg { color: color-mix(in srgb, var(--text-3) 60%, transparent); }
 /* The search shortens as the window narrows, not only once it runs out of room; never under about one and a half times its "Search your library". */
 .library-bar:not(.stacked, .with-panel) > .search-row > .search { flex: 0 1 clamp(210px, 60cqw - 120px, 720px); min-width: 210px; }
-/* A search bar is tinted blue only while you type in it or it has text: not after a click on one of its buttons (Groups, Filters…). */
-.search:focus-within:not(:has(input:focus, input[placeholder]:not(:placeholder-shown))) { background: var(--field); }
-.search:focus-within:not(:has(input:focus, input[placeholder]:not(:placeholder-shown))):hover { background: var(--field-hover); }
+/* A search bar with text in it stays tinted blue, typed in or not. (A click on one of its buttons doesn't take the focus: library.tsx.) */
 .search:has(input[placeholder]:not(:placeholder-shown)), .search:has(input[placeholder]:not(:placeholder-shown)):hover { background: color-mix(in srgb, var(--accent) 12%, var(--field)); }
 /* Two rows too (the tools on a row of their own, in a narrower window): the search and Sort stay centred together, and the search keeps shortening as the window narrows rather than growing back. */
 .library-bar:not(.with-panel) > .search-row, .library-bar:not(.with-panel) > .search-row:has(> .search-sort) { display: flex; justify-content: center; }
@@ -4026,23 +4024,23 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane[data-side-mode] > * { grid-column: 1; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) + .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) { margin: 0 0 0 -18px; padding: 12px 18px; border-top: 0; background: transparent; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; overflow: visible; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 { display: grid; grid-template-columns: 20px auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; grid-column: 1; grid-row: 1; margin: 0; padding: 0; border-bottom: 0; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 > svg, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 > svg { grid-column: 1; grid-row: 1; margin: 0; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-text, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-text { display: contents; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-title, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-title { grid-column: 2; grid-row: 1; line-height: 26px; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-summary { display: block; grid-column: 1 / -1; grid-row: 2; margin: 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-details, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-details { display: none; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::after, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]::after { grid-column: 3; grid-row: 1; align-self: center; margin: 0 0 0 2px; translate: none; transform: rotate(-45deg); transition: none; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]::before { inset: -12px -18px; border-radius: 10px; background: transparent; transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 { display: grid; grid-template-columns: 20px auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; grid-column: 1; grid-row: 1; margin: 0; padding: 0; border-bottom: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 > svg, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 > svg { grid-column: 1; grid-row: 1; margin: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-text, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-text { display: contents; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-title, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-title { grid-column: 2; grid-row: 1; line-height: 26px; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-summary { display: block; grid-column: 1 / -1; grid-row: 2; margin: 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-details, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-details { display: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::after, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::after { grid-column: 3; grid-row: 1; align-self: center; margin: 0 0 0 2px; translate: none; transform: rotate(-45deg); transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::before { inset: -12px -18px; border-radius: 10px; background: transparent; transition: none; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 5%, transparent); }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 8%, transparent); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 8%, transparent); }
 .settings-pane[data-side-mode] .settings-section > :not(h3), .settings-pane[data-side-mode] .settings-section > h3 { transition: none; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { grid-column: 2; position: relative; top: var(--side-shift, 0px); }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 + * { margin-top: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { grid-column: 2; position: relative; top: var(--side-shift, 0px); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 + * { margin-top: 0; }
 /* The list only as wide as its headings' names and chevrons (a description wraps under them, not widening it); every heading the same width, lit or not, so nothing in it moves. */
 .settings-pane[data-side-mode] { grid-template-columns: max-content minmax(320px, 1fr); }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) + .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) { margin: 0 -18px; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-summary { width: 0; min-width: 100%; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-summary { width: 0; min-width: 100%; }
 .settings-pane[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, 1fr); }
 /* Beside the list: the open part's settings on one rounded grey box, as in one column, and at most twice the list's width. */
 .settings-pane:not(.settings-results)[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, var(--side-max, 600px)); justify-content: start; }
@@ -4081,13 +4079,13 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane:not(.settings-results)[data-side-mode] { column-gap: 36px; }
 .settings-pane:not(.settings-results)[data-side-mode][data-side-box]::before { content: none; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { border-radius: 12px; background: color-mix(in srgb, var(--strong) 8%, transparent); }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { top: 0; left: calc(-1 * var(--side-pull, 0px)); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { top: 0; left: calc(-1 * var(--side-pull, 0px)); }
 /* The grey box ending level with its open button: its bottom left corner square, the two's bottom one line. */
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open][data-side-flush]:has(> h3) { border-bottom-left-radius: 0; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open][data-side-flush-top]:has(> h3) { border-top-left-radius: 0; }
 /* The open part's settings spaced as in one column (its 12px gaps, which their -12px margins count on): no option's light over the one above. */
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { grid-column: 1; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { grid-column: 1; }
 /* The list's grey and the open part's grey box fade in and out together (0.18s): every part in the settings column's one place, so one fading out as the next fades in. */
 .settings-pane .settings-side-list > button.settings-side-item { transition: background-color 0.18s ease, color 0.18s ease; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3[role="button"]) { grid-column: 2; grid-row: 1; transition: background-color 0.18s ease; }
@@ -4095,12 +4093,12 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @media (prefers-reduced-motion: reduce) { .settings-pane .settings-side-list > button.settings-side-item, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3[role="button"]) { transition: none; } }
 /* Put away by a click: the grey box and its settings fade out, its button to the pointer's lighter grey, before it closes. Moving from one part to another, the box stays. */
 .settings-pane:not(.settings-results)[data-side-mode][data-side-closing] > .settings-section[data-side-open]:has(> h3) { background-color: transparent; }
-.settings-pane:not(.settings-results)[data-side-mode][data-side-closing] > .settings-section[data-side-open]:has(> h3) > :not(h3) { opacity: 0; transition: opacity 0.18s ease; }
+.settings-pane:not(.settings-results)[data-side-mode][data-side-closing] > .settings-section[data-side-open]:is(section) > :not(h3) { opacity: 0; transition: opacity 0.18s ease; }
 .settings-pane[data-side-mode][data-side-closing] .settings-side-list > button.settings-side-item[data-open] { background: color-mix(in srgb, var(--strong) 5%, transparent); }
 /* The open part's settings fade in as it opens (and out as it closes, above), with the grey. */
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { transition: opacity 0.18s ease 0.08s; }
-@starting-style { .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { transition: none; } }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { transition: opacity 0.18s ease 0.08s; }
+@starting-style { .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { transition: none; } }
 /* The list's buttons apart from the grey box (18px), each rounded all round; the box rounded all round too. */
 .settings-pane .settings-side-list > button.settings-side-item { margin-right: 0; border-radius: 10px; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is([data-side-flush], [data-side-flush-top]):has(> h3) { border-radius: 12px; }

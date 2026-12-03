@@ -1029,7 +1029,8 @@ export function LibraryPage({
           </div>
           {/* The search under the tabs, centred and larger, so it's seen first; the tools on its row, at its right (app.css). */}
           <div className="search-row">
-            <label className="search library-search">
+            {/* A click on one of its buttons (Groups, Filters…) leaves the focus where it was: the search tinted only while you type in it (app.css). */}
+            <label className="search library-search" onPointerDown={(e) => void ((e.target as Element).closest("button") && e.preventDefault())}>
               <Search size={17} />
               <input aria-label={t`Search your library`} placeholder={t`Search your library`} value={search} onChange={(e) => setSearch(e.target.value)} />
               {search && (
