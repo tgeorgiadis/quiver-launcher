@@ -2048,8 +2048,8 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .layout-grid:is(.image-box, .image-icon) .library-tile .card-body { padding: 9px 12px 10px; }
 /* Icon cards: the icon whole above the names, which have their own space under it, rather than over its foot. */
 .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-open { display: flex; flex-direction: column; flex: 1; background: var(--field); transition: background 0.15s; }
-.layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-cover { aspect-ratio: 4 / 3; }
-.layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-art.icon img { width: 76%; height: 76%; min-height: 0; }
+/* The icon fills its square, edge to edge, rather than sitting small in a frame of the card's colour (issue 593). */
+.layout-grid.image-icon .library-tile .card-art.icon img { width: 100%; height: 100%; min-height: 0; filter: none; }
 .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-body { position: static; flex: 1; align-content: start; }
 /* Dims with the icon on hover, as brightness(0.42) does to it. */
 :where(:root:not([data-navigating])) .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile:hover .card-open, .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile[data-focus] .card-open { background: color-mix(in srgb, var(--field) 42%, #000); }
@@ -2131,33 +2131,39 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
 /* The names make room for Play beside them. */
 :where(:root:not([data-navigating])) .library-tile[data-round]:hover .card-body, .library-tile[data-round][data-focus] .card-body { padding-right: 76px; }
 :where(:root:not([data-navigating])) .size-small .library-tile[data-round]:hover .card-body, .size-small .library-tile[data-round][data-focus] .card-body { padding-right: 62px; }
-/* An icon card's round Play says its word to a screen reader only; Update is with the small buttons at its top. */
+/*
+ * Icon cards with their names under the icon: what hover shows (Play as a bar at its foot, as on box art and cover
+ * cards) on the icon alone, which is square, as tall as the card is wide; so the names keep their width, and a cut
+ * name scrolls in it.
+ */
+.layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .tile-overlay { bottom: auto; height: 100cqi; }
+/* A round Play says its word to a screen reader only; Update is with the small buttons at its top. */
 .tile-play .tile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tile-main .tile-update { display: none; }
 /*
- * Box art and Cover cards: Play (or Get) as a bar along the foot of the art, with its word, and Update to its version
+ * Box art, Cover and Icon cards: Play (or Get) as a bar along the foot of the art, with its word, and Update to its version
  * under it when there's one, as TV mode's cards have them, in place of the small Update button at the top. On a narrow
  * card, Update's word alone.
  */
-.layout-grid:not(.image-icon) .library-tile .tile-icon-update { display: none; }
-.layout-grid:not(.image-icon) .library-tile:not([data-busy], [data-withdrawn]) .tile-main { left: 10px; display: grid; gap: 8px; }
-.layout-grid:not(.image-icon) .library-tile :is(.tile-play, .tile-main .tile-update) {
+.layout-grid .library-tile .tile-icon-update { display: none; }
+.layout-grid .library-tile:not([data-busy], [data-withdrawn]) .tile-main { left: 10px; display: grid; gap: 8px; }
+.layout-grid .library-tile :is(.tile-play, .tile-main .tile-update) {
   display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-width: 0; height: 40px; padding: 0 12px; border-radius: 8px;
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.45); font-size: 14px; font-weight: 600;
 }
-.layout-grid:not(.image-icon) .library-tile .tile-play svg { width: 16px; height: 16px; margin: 0; flex-shrink: 0; fill: none; }
-.layout-grid:not(.image-icon) .library-tile :is(.tile-play, .tile-update) .tile-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; white-space: nowrap; text-overflow: ellipsis; }
-.layout-grid:not(.image-icon) .library-tile .tile-main .tile-update { padding: 0 10px; color: var(--strong); background: var(--field); font-size: 13px; }
-.layout-grid:not(.image-icon) .library-tile .tile-main .tile-update:is(:hover, :focus-visible) { background: var(--field-hover); }
+.layout-grid .library-tile .tile-play svg { width: 16px; height: 16px; margin: 0; flex-shrink: 0; fill: none; }
+.layout-grid .library-tile :is(.tile-play, .tile-update) .tile-label { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; white-space: nowrap; text-overflow: ellipsis; }
+.layout-grid .library-tile .tile-main .tile-update { padding: 0 10px; color: var(--strong); background: var(--field); font-size: 13px; }
+.layout-grid .library-tile .tile-main .tile-update:is(:hover, :focus-visible) { background: var(--field-hover); }
 .tile-update .tile-label-short { display: none; }
-.layout-grid.size-small:not(.image-icon) .library-tile :is(.tile-play, .tile-update) { height: 36px; font-size: 13px; }
+.layout-grid.size-small .library-tile :is(.tile-play, .tile-update) { height: 36px; font-size: 13px; }
 @container library-tile (max-width: 160px) {
-  .layout-grid:not(.image-icon) .library-tile .tile-update .tile-label-long { display: none; }
-  .layout-grid:not(.image-icon) .library-tile .tile-update .tile-label-short { display: inline; }
+  .layout-grid .library-tile .tile-update .tile-label-long { display: none; }
+  .layout-grid .library-tile .tile-update .tile-label-short { display: inline; }
 }
 /* What's installed and verified stops above both. */
-.layout-grid:not(.image-icon) .library-tile[data-copy="update"] .tile-overlay { padding-bottom: 106px; }
-:where(:root:not([data-navigating])) .layout-grid:not(.image-icon) .library-tile[data-round]:hover .card-body, .layout-grid:not(.image-icon) .library-tile[data-round][data-focus] .card-body { padding-right: 12px; }
+.layout-grid .library-tile[data-copy="update"] .tile-overlay { padding-bottom: 106px; }
+:where(:root:not([data-navigating])) .layout-grid .library-tile[data-round]:hover .card-body, .layout-grid .library-tile[data-round][data-focus] .card-body { padding-right: 12px; }
 /* A withdrawn release: hover or focus says why, with the way off it and Play anyway in place of Play. */
 .tile-mark[data-copy="withdrawn"] { color: #ff8a80; }
 /* Withdrawn: the badge has the top left, so why goes under the buttons, and the way off it fills the foot in place of the names. */
@@ -2191,9 +2197,9 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
  */
 .tile-get-split { position: relative; display: block; }
 .tile-get-split > .tile-get-more { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--raised); }
-.layout-grid:not(.image-icon) .tile-get-split { display: flex; min-width: 0; border-radius: 8px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.45); }
-.layout-grid:not(.image-icon) .library-tile .tile-get-split > .tile-get { flex: 1; border-radius: 8px 0 0 8px; box-shadow: none; }
-.layout-grid:not(.image-icon) .tile-get-split > .tile-get-more { position: static; width: 34px; height: auto; border: 0; border-left: 1px solid rgb(0 0 0 / 0.25); border-radius: 0 8px 8px 0; }
+.layout-grid .tile-get-split { display: flex; min-width: 0; border-radius: 8px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.45); }
+.layout-grid .library-tile .tile-get-split > .tile-get { flex: 1; border-radius: 8px 0 0 8px; box-shadow: none; }
+.layout-grid .tile-get-split > .tile-get-more { position: static; width: 34px; height: auto; border: 0; border-left: 1px solid rgb(0 0 0 / 0.25); border-radius: 0 8px 8px 0; }
 /* Get's own choices, over the other versions: which build, and Get's button for the newest verified of it. */
 .get-choices { display: grid; gap: 12px; margin-bottom: 16px; }
 .get-choices .segmented button {
@@ -3815,8 +3821,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .tile-split > :first-child { flex: 1; min-width: 0; }
 .tile-port-arrow { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; color: var(--strong); background: var(--field); box-shadow: 0 6px 16px rgb(0 0 0 / 0.45); cursor: pointer; }
 .tile-port-arrow:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--field-hover); }
-.layout-grid.image-icon .tile-port-arrow { width: 32px; height: 32px; border-radius: 50%; }
-.layout-grid.size-small:not(.image-icon) .tile-port-arrow { height: 36px; width: 36px; }
+.layout-grid.size-small .tile-port-arrow { height: 36px; width: 36px; }
 .port-choice-panel { min-width: 240px; padding: 6px; }
 .port-choice-panel button.port-choice { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 8px; text-align: left; }
 .port-choice-panel .port-choice > :first-child { flex: none; width: 32px; height: 32px; border-radius: 6px; overflow: hidden; }
@@ -3854,7 +3859,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* A combined card's chosen port: the stack button short and wide above its Play or Install. */
 .tile-split { flex-direction: column; align-items: stretch; }
 .tile-split > .tile-port-arrow { width: 100%; height: 30px; flex: none; }
-.layout-grid.image-icon .tile-split > .tile-port-arrow, .layout-grid.size-small:not(.image-icon) .tile-split > .tile-port-arrow { width: 100%; height: 26px; border-radius: 8px; }
+.layout-grid.size-small .tile-split > .tile-port-arrow { width: 100%; height: 26px; border-radius: 8px; }
 
 /* Hovered, a game card's port count leaves its corner (the stack button says it). The stack button: its icon and how many. */
 :where(:root:not([data-navigating])) .library-tile:hover .tile-count, .library-tile[data-focus] .tile-count { visibility: hidden; }

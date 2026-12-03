@@ -113,7 +113,7 @@ export function PadHints() {
     const { quickGlyph, confirmGlyph } = glyphs.current;
     const play = confirmGlyph ? confirmButton(document.activeElement) : null;
     const quick = !play && quickGlyph ? quickButton(document.activeElement) : null;
-    const button = quick ?? (play && !play.closest(".image-icon") ? play : null);
+    const button = quick ?? play;
     const glyph = quick ? quickGlyph : confirmGlyph;
     if (marked.current !== button) marked.current?.removeAttribute("data-pad-glyph");
     if (button && button.getAttribute("data-pad-glyph") !== glyph) button.setAttribute("data-pad-glyph", glyph);
