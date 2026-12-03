@@ -452,7 +452,9 @@ export function move(direction: Direction) {
             const r = el.getBoundingClientRect();
             return r.top + r.height / 2 >= stuck.bottom;
           })
-        : allowed.filter((el) => stuck.bar.contains(el));
+        : direction === "up"
+          ? allowed.filter((el) => stuck.bar.contains(el) && el.getBoundingClientRect().bottom <= current.getBoundingClientRect().top + 1)
+          : allowed.filter((el) => stuck.bar.contains(el));
   const area = current.closest(AREAS);
   const vertical = direction === "up" || direction === "down";
   // Sideways, what's level with it, or no more than a line or so above or below (a link's Evidence under its line): not
@@ -475,8 +477,9 @@ export function move(direction: Direction) {
   });
   // Down from the stuck search bar: the cards that show under it, from their top row, as if from above them all (the
   // row half under the bar starts above the bar's foot, so isn't "down" from it).
-  // Within the bar first, where it has a row below (the search under the playlists).
-  const fromBar = stuck && inStuck && direction === "down" ? (ahead(direction, current, among.filter((el) => stuck.bar.contains(el))) ?? ahead(direction, current, among, new DOMRect(from.left, -1e5, from.width, 1))) : undefined;
+  // Within the bar first, where it has a row below (the search under the playlists): wholly below, not a button a few
+  // pixels lower on the same row (Group by, in the search).
+  const fromBar = stuck && inStuck && direction === "down" ? (ahead(direction, current, among.filter((el) => stuck.bar.contains(el) && el.getBoundingClientRect().top >= from.bottom - 1)) ?? ahead(direction, current, among, new DOMRect(from.left, -1e5, from.width, 1))) : undefined;
   let best = land(fromBar ?? (level.length ? ahead(direction, current, level) : undefined) ?? ahead(direction, current, among));
   // Past more than a step of what's between (a README's text, a release's notes), a step's
   // scroll instead, until the next control is near: so the d-pad reads through it. Not past a dropdown's
@@ -695,7 +698,8 @@ function stuckBar() {
   // Not drawn: the library is kept behind another page.
   if (!r.height) return undefined;
   const page = pageArea().getBoundingClientRect();
-  if (r.top > page.top + 1) return undefined;
+  // Held at the page's top (a bar that doesn't stick, on a short screen, app.css, scrolls on past it).
+  if (Math.abs(r.top - page.top) > 1) return undefined;
   // Its backing's edge, which what's under it is cut off at; and a little room past that for what's brought into view.
   const edge = r.bottom + STUCK_BACKING * boxZoom();
   return { bar, edge, bottom: edge + 8 * boxZoom() };
