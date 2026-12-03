@@ -84,7 +84,8 @@ doesn't change a shortcut without being asked. Pick **Launch through Quiver** or
 again to change one; picking the kind it already has leaves Steam's files as they are and says "That shortcut
 already exists." The change keeps the shortcut's name, artwork, collections and play time. While Steam is open,
 Quiver writes it once Steam closes, so it takes effect the next time Steam starts; a change an earlier version left
-waiting is discarded when Quiver starts.
+waiting is discarded when Quiver starts. Selecting several apps and picking **Add selected to Steam** does the same
+for each installed one, saying together what happened to them.
 
 A Quiver a shortcut started quits once the saves are sent, unless the player opened its window. Each step is noted in
 `quiver.log` ("shortcut: …"). Quiver listens for

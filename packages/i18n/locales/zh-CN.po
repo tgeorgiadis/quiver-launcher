@@ -1290,6 +1290,11 @@ msgstr "为主机添加文件夹"
 msgid "Add folders…"
 msgstr "添加文件夹…"
 
+#. Heading in the menu over several selected apps: adds the installed ones to Steam
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Add selected to Steam"
+msgstr "将所选添加到 Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -1981,6 +1986,7 @@ msgstr "按名称"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Bypass Quiver (no cloud saves)"
 msgstr "绕过 Quiver（无云存档）"
 
@@ -4603,6 +4609,7 @@ msgstr "启动选项"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Launch through Quiver"
 msgstr "通过 Quiver 启动"
 
