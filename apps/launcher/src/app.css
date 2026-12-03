@@ -766,6 +766,34 @@ main.app-main { padding: 0 0 40px; }
   .app-hero { flex-direction: column; align-items: flex-start; gap: 14px; }
   .app-hero h1 { font-size: 28px; }
 }
+/*
+ * An app's page on a phone, where its top took most of the first screen: the icon small beside the name, not over it;
+ * what it is and what it's based on across the screen under them; its version one quiet line, not a box; and its
+ * buttons one row, the main one as wide as the room left, so More doesn't take a row to itself.
+ */
+@media (max-width: 600px) {
+  .app-page:not(.game-page, [data-tv]) .backdrop-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 8px; align-items: center; padding-top: 10px; padding-bottom: 14px; }
+  .app-page:not(.game-page, [data-tv]) .backdrop-inner > * { grid-column: 1 / -1; }
+  .app-page:not(.game-page, [data-tv]) .back-link { justify-self: start; }
+  .app-page:not(.game-page, [data-tv]) :is(.app-hero, .app-heading) { display: contents; }
+  .app-page:not(.game-page, [data-tv]) .app-hero > .artwork { grid-column: 1; grid-row: 2 / span 2; width: 60px; height: 60px; padding: 6px; border-radius: 12px; }
+  .app-page:not(.game-page, [data-tv]) .app-heading > .eyebrow { grid-column: 2; grid-row: 2; align-self: end; font-size: 10px; letter-spacing: 1.4px; }
+  .app-page:not(.game-page, [data-tv]) .app-heading > .app-title { grid-column: 2; grid-row: 3; align-self: start; margin-top: -6px; }
+  .app-page:not(.game-page, [data-tv]) .app-hero h1 { font-size: 24px; line-height: 1.2; margin: 0; }
+  .app-page:not(.game-page, [data-tv]) .app-heading > :is(.app-tagline, .based-on) { grid-column: 1 / -1; }
+  .app-page:not(.game-page, [data-tv]) .app-tagline { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; }
+  .app-page:not(.game-page, [data-tv]) .app-hero .based-on { margin: -3px -5px; }
+  .app-page:not(.game-page, [data-tv]) .app-version { grid-column: 1 / -1; gap: 4px 14px; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; font-size: 13px; }
+  .app-page:not(.game-page, [data-tv]) .app-version .muted { font-size: 13px; }
+  .app-page:not(.game-page, [data-tv]) .app-main-actions { align-items: stretch; gap: 10px; margin-top: 4px; }
+  .app-page:not(.game-page, [data-tv]) .app-actions { gap: 8px; }
+  .app-page:not(.game-page, [data-tv]) .app-actions button, .app-page:not(.game-page, [data-tv]) .app-actions .row > button { min-height: 44px; font-size: 15px; }
+  .app-page:not(.game-page, [data-tv]) .app-actions > :is(.primary, .wide, .get-split, .row, .progress-row) { flex: 1 1 150px; min-width: 0; }
+  .app-page:not(.game-page, [data-tv]) .app-actions > button:not(.primary, .own-copy-chip, .more-actions) { padding: 0 12px; }
+  .app-page:not(.game-page, [data-tv]) .app-actions > button.more-actions { width: 44px; }
+  .app-page:not(.game-page, [data-tv]) .app-actions .progress { flex: 1; width: auto; min-width: 0; height: 44px; }
+  .app-page:not(.game-page, [data-tv]) .app-feedback-spot { margin-top: 2px; }
+}
 
 /* Search: the results line, and the games that match above the apps (the website's CatalogPage). */
 .results-bar { margin: -6px 0 18px; font-size: 11px; color: var(--muted); }
