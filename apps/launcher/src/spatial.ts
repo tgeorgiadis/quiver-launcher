@@ -342,7 +342,8 @@ function landing(direction: Direction, current: HTMLElement, best: HTMLElement, 
   if (!vertical) return best;
   // Up from the library's search, on its row under the tabs and tools: the sort, the tools' first, rather than
   // whichever tab is over the search. Not while a search orders by relevance, when the sort waits.
-  if (direction === "up" && current.closest(".library-bar .search-row")) {
+  // From the sort itself, now on the search's row too: on up, past it.
+  if (direction === "up" && current.closest(".library-bar .search-row") && !current.closest(".library-sort")) {
     const sort = among(document.querySelector<HTMLElement>(".library-sort select"));
     if (sort) return sort;
   }

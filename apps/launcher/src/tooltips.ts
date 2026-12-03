@@ -47,11 +47,17 @@ export function startTooltips() {
 
   // On the library (and the menus that open over it), a plain title becomes one of these: its text moves to data-tip,
   // the browser's own square one no longer showing. What it named stays named, as its label where it had none.
-  const library = () => Boolean(document.querySelector("main .library-bar"));
+  // The library showing: kept mounted under a page (App.tsx), it's hidden then, and that page's titles stay its own.
+  const library = () => {
+    const bar = document.querySelector("main .library-bar");
+    return Boolean(bar && !bar.closest("[hidden]"));
+  };
   const adopt = (target: EventTarget | null) => {
     if (!(target instanceof Element) || !library()) return;
     const el = target.closest<HTMLElement>("[title]");
-    if (!el || !(el.closest("main") || el.closest(".menu, [role='menu'], [role='dialog']"))) return;
+    // Not a page over it, nor a field, whose title is a hint (a path…) rather than its name.
+    if (!el || el.closest(".page-layer") || el.matches("input, select, textarea")) return;
+    if (!(el.closest("main") || el.closest(".menu, [role='menu'], [role='dialog']"))) return;
     const text = el.getAttribute("title");
     el.removeAttribute("title");
     if (!text) return;

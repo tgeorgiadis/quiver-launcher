@@ -3662,6 +3662,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
  * whatever's beside it, and Sort at the start of the right one, next to it; the filters' pills centred under it.
  */
 .search-row:has(> .search-sort) { display: grid; grid-template-columns: 1fr minmax(0, 720px) 1fr; align-items: center; column-gap: 10px; }
+/* The library's: room on the right for the sort and the tools beside it (View options, Add an app), which share its line; the search gives way first. */
+.library-bar:not(.stacked, .with-panel) > .search-row:has(> .search-sort) { grid-template-columns: 1fr minmax(0, 720px) minmax(360px, 1fr); }
 .search-row:has(> .search-sort) > .search { grid-column: 2; width: 100%; max-width: none; }
 .search-row:has(> .search-sort) > .search-sort { grid-column: 3; justify-self: start; }
 :is(#library-filters, #browse-filters):not(.sidebar-filters) > .filter-pills { justify-self: center; }
@@ -3751,7 +3753,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* Hover: the icons at a card's top fall into place, and its Play or Install slides up into place. Not with a d-pad's focus, nor less motion. */
 @keyframes tile-fall { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes tile-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-:where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus]) .tile-overlay > :not(.tile-main) { animation: tile-fall 0.22s ease-out both; }
+:where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus]) .tile-overlay > :is(.tile-icon, .tile-icons, .tile-facts) { animation: tile-fall 0.22s ease-out both; }
 :where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus], [data-busy]) .tile-overlay > .tile-main { animation: tile-rise 0.38s ease-out 0.08s both; }
 @media (prefers-reduced-motion: reduce) { .library-grid .library-tile .tile-overlay > * { animation: none !important; } }
 /* And the shade that darkens its picture fades in. */
@@ -3806,8 +3808,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .tile-split > .tile-port-arrow { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; }
 
 /* The buttons on every card (the library's and Discover's) ease to their hover colours, rather than changing at once. */
-:is(.library-grid .library-tile, .entry-card) :is(button, a[href], .menu-button):not(.card-open) { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.14s, transform 0.16s !important; }
-@media (prefers-reduced-motion: reduce) { :is(.library-grid .library-tile, .entry-card) :is(button, a[href], .menu-button) { transition: none !important; } }
+:is(.library-grid .library-tile, .catalog-grid .entry-card) :is(button, a[href], .menu-button):not(.card-open) { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.14s, transform 0.16s !important; }
+@media (prefers-reduced-motion: reduce) { :is(.library-grid .library-tile, .catalog-grid .entry-card) :is(button, a[href], .menu-button) { transition: none !important; } }
 
 /* A combined card's ports list fades in, centred on the card. */
 @keyframes port-choice-in { from { opacity: 0; } }
@@ -3858,8 +3860,9 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 
 /* Banners: what it is (CONTINUE PLAYING) and its details (Played today) in the top left corner; the type in white capitals, the details fainter. */
 .continue-inner { position: relative; }
-.continue-inner > .continue-label { position: absolute; top: 22px; left: 26px; right: 26px; margin: 0; color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.continue-inner > .continue-label .continue-meta { color: #fff; opacity: 0.55; font-size: 13px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+/* In the title's colour, over the same shade: white in dark, dark in light, where white was lost on the light wash. */
+.continue-inner > .continue-label { position: absolute; top: 22px; left: 26px; right: 26px; margin: 0; color: var(--strong); text-shadow: var(--hero-shadow); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.continue-inner > .continue-label .continue-meta { color: var(--strong); opacity: 0.6; font-size: 13px; font-weight: 500; letter-spacing: normal; text-transform: none; }
 @media (max-width: 600px) { .continue-inner > .continue-label { top: 16px; left: 18px; right: 18px; } }
 /* A banner's buttons all one height: Play (or Install, Update) and the catalog one beside it. */
 .continue-action > button, .continue-action > * > button, .continue-action .wide { box-sizing: border-box; height: 42px; min-height: 42px; padding-block: 0; }

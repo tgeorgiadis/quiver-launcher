@@ -642,8 +642,9 @@ export function GameTile(props: GameTileProps) {
   const mine = ports.filter((p) => props.inLibrary(p.id)).map((p) => p.id);
   const { ticking, ticked } = useTicked(mine);
   const hidden = mine.length > 0 && mine.every((id) => settings.hidden?.includes(id));
-  // Of several ports, the one the player chose for its Play; until then, its button is Choose….
-  const chosen = ports.length > 1 ? ports.find((p) => p.id === settings.gamePorts?.[props.stack.game.id]) : undefined;
+  // Of several ports, the one the player chose for its Play, else the one installed and played last (as before there
+  // was a choice); with neither, its button is Choose….
+  const chosen = ports.length > 1 ? (ports.find((p) => p.id === settings.gamePorts?.[props.stack.game.id]) ?? ready) : undefined;
   const chosenReady = Boolean(chosen && installs[chosen.id] && copies[ports.indexOf(chosen)] !== "withdrawn");
   return <Game {...props} chosen={chosen} chosenReady={chosenReady} tick={mine.join(" ")} ticking={ticking && mine.length > 0} ticked={ticked} hidden={hidden} copy={copy} gettable={gettable} ready={ready} busy={busy} installed={installed} version={version} update={update} state={state} consoleNames={consoleNames} />;
 }
