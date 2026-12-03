@@ -142,6 +142,8 @@ export function standInForRust({ api, state = {}, config: more = {}, maximized =
     find_copies: () => files.foundCopies ?? [],
     copy_present: () => true,
     copy_in_place: () => files.copyInPlace ?? null,
+    // The files a port's own setup step needs and the player hasn't given (port_prepare.rs): none.
+    port_prepare_missing: () => [],
     "plugin:event|listen": ({ event, handler }) => {
       const id = ++next;
       if (!listeners.has(event)) listeners.set(event, new Map());
