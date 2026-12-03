@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node build.js",
     "live": "node --test live.test.js",
+    "perf": "node --test --test-force-exit perf.test.js",
     "phone": "node --test --test-force-exit phone.test.js",
     "web": "node web/warm.js && node --test --test-force-exit --test-concurrency=4 \"web/*.test.js\""
   },

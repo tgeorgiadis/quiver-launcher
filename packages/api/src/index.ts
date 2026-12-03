@@ -82,6 +82,10 @@ export type SetupFile = {
    * doesn't refuse it. Sites from before it leave it out.
    */
   crc32?: { value: string; size?: number; label?: string }[];
+  /** A folder will do as well as a file. Set by the launcher, from a port's own setup file, as is `asGiven`. */
+  orFolder?: boolean;
+  /** Handed to the port as the player chose it: never unpacked, and only its kind checked. */
+  asGiven?: boolean;
 };
 
 /** The setup file a port's repository keeps for other launchers (format 1 JSON), as the site last read it. */

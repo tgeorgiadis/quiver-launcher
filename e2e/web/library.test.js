@@ -35,6 +35,29 @@ test("the first press lands on Continue playing's Play, else on the library's fi
   }
 });
 
+test("what has a controller's or the keys' focus is marked for its blue border, and what a click left it on isn't", async () => {
+  // app.css goes by this mark, not :has(:focus-visible), which had the webview restyle the whole page with each step
+  // (docs/ui-performance.md).
+  const mark = (selector) => app.execute((selector) => document.querySelector(selector)?.getAttribute("data-focus") ?? null, selector);
+  await reach.press(app, "DPadDown");
+  assert.equal(await focusedSelector(app), "play");
+  assert.equal(await mark(".continue"), "keys", "the banner, its Play focused by the d-pad");
+  // On down, past the search, to a card.
+  const onCard = () => app.execute(() => !!document.activeElement?.closest("article[data-slug]"));
+  for (let i = 0; i < 4 && !(await onCard()); i++) {
+    await reach.press(app, "DPadDown");
+    await pause(200);
+  }
+  assert.equal(await mark("article[data-slug][data-focus]"), "keys", "the card the d-pad is on");
+  assert.equal(await mark(".continue"), null, "and the banner no longer");
+  // The mouse: a click on a card's ⋯ menu leaves the focus there, with no ring.
+  const card = page.locator("article[data-slug]").first();
+  await card.hover();
+  await card.locator(".menu-button").first().click();
+  assert.notEqual(await card.getAttribute("data-focus"), "keys");
+  assert.equal(await app.execute(() => document.querySelectorAll('[data-focus="keys"]').length), 0, "nothing marked as the keys' after a click");
+});
+
 test("with a controller there as the library comes, Play has the focus at once", async () => {
   await s.emit("pads", ["Test pad"]);
   await s.until(async () => (await focusedSelector(app)) === "play");

@@ -184,6 +184,10 @@ export type LaunchOptions = {
 export type LaunchCopy = { flag?: string; positional?: boolean; env?: string; portInput?: string; path: string };
 /** The port's own setup step (port_prepare.rs), when Play runs it first: what it makes, as the port says. */
 export type PrepareAsk = { label: string | null };
+/** A file the port's own setup step needs that the player hasn't given (port_prepare.rs). */
+export type MissingInput = { id: string; label: string; help: string | null; folder: boolean; orFolder: boolean; asGiven: boolean; extensions: string[] };
+/** A file the setup step says is wrong, why (in the port's words, or empty), and what to ask for again. */
+export type WrongInput = { id: string; reason: string; input: MissingInput };
 /** How far the setup step has got: 0 to 1 when it said, and what it's doing. */
 export type PrepareProgress = { id: string; fraction: number | null; text: string };
 /** Why the setup step didn't finish. */
@@ -198,6 +202,8 @@ export type PrepareFailed = {
   hint: string | null;
   /** It never started: why. */
   problem: string | null;
+  /** The file it says is wrong, when it's one the player chooses. */
+  wrong?: WrongInput | null;
 };
 /** What checking the player's copy found (own_copy.rs). */
 export type CheckedCopy = {
@@ -392,6 +398,7 @@ export const native = {
   /** Starts an app; `id` names it in `onAppClosed` once it closes. `presence` is what Discord shows the player playing while it runs. */
   launch: (id: string | undefined, folder: string, dir: string | undefined, preferred: string[], wine: boolean, program?: string, launch?: LaunchOptions, presence?: DiscordGame) =>
     invoke<void>("launch", { id, folder, dir, preferred, wine, program, launch, presence }),
+  portPrepareMissing: (folder: string, dir: string | undefined, launch: LaunchOptions) => invoke<MissingInput[]>("port_prepare_missing", { folder, dir, launch }),
   /** The port's own setup step, when Play should run it before the game (port_prepare.rs). */
   portPrepareNeeded: (folder: string, dir: string | undefined, launch: LaunchOptions) => invoke<PrepareAsk | null>("port_prepare_needed", { folder, dir, launch }),
   /** Runs it, as Play would run the game; fails with a PrepareFailed. */
@@ -572,6 +579,8 @@ export const native = {
   /** `bypass` names the game itself in the shortcut instead of starting it through Quiver (no cloud saves). */
   addToSteam: (request: ShortcutRequest, bypass = false) => invoke<string>("add_to_steam", { request, bypass }),
   addSelectedToSteam: (requests: ShortcutRequest[], bypass = false) => invoke<string>("add_selected_to_steam", { requests, bypass }),
+  /** How far Add selected to Steam has got: games ready of the selection's. */
+  onSteamProgress: (handler: (p: { done: number; total: number }) => void) => listen<{ done: number; total: number }>("steam-progress", (e) => handler(e.payload)),
   /** Quiver Launcher itself as a non-Steam game, with its own artwork; says what happened. */
   addQuiverToSteam: () => invoke<string>("add_quiver_to_steam"),
   openUrl: (url: string) => invoke<void>("open_url", { url }),

@@ -159,6 +159,44 @@ const finish = (binding: string | null) => {
   capture = null;
 };
 
+/**
+ * A lookup over the whole document, kept from one step to the next while the page is as it was. Each step asked the
+ * document anew for every control on it, every dialog and every page: in a large library, about half of what a step
+ * took, for lists that had rarely changed (docs/ui-performance.md).
+ *
+ * Kept only while nothing that could change an answer has changed: an element added or taken away anywhere, or one of
+ * the attributes the lookups go by. The observer's records are read here as they stand (takeRecords), not when the
+ * browser gets round to its callback, so a lookup right after a change is never a stale one. Only for the selectors
+ * that go by tags, those attributes and WATCHED_CLASSES: one that goes by anything else must ask the document itself.
+ */
+const WATCHED_ATTRIBUTES = ["class", "disabled", "tabindex", "href", "role"];
+const WATCHED_CLASSES = /(^|\s)(clip-fold|page-layer)(\s|$)/;
+const kept = new Map<string, HTMLElement[]>();
+/** The card whose overlay a control is in (hiddenOnCard), or null: where an element is doesn't change while the page is as it was, either. */
+let overlayCards = new WeakMap<Element, Element | null>();
+const forget = () => (kept.clear(), (overlayCards = new WeakMap()));
+let watching: MutationObserver | null = null;
+const changes = (records: MutationRecord[]) =>
+  records.some(
+    (r) =>
+      r.type !== "attributes" ||
+      r.attributeName !== "class" ||
+      WATCHED_CLASSES.test(r.oldValue ?? "") ||
+      WATCHED_CLASSES.test((r.target as Element).getAttribute("class") ?? ""),
+  );
+export function everywhere(selector: string): HTMLElement[] {
+  if (typeof MutationObserver === "undefined") return [...document.querySelectorAll<HTMLElement>(selector)];
+  if (!watching) {
+    watching = new MutationObserver((records) => changes(records) && forget());
+    watching.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: WATCHED_ATTRIBUTES, attributeOldValue: true });
+  }
+  if (changes(watching.takeRecords())) forget();
+  let found = kept.get(selector);
+  if (!found) kept.set(selector, (found = [...document.querySelectorAll<HTMLElement>(selector)]));
+  return found;
+}
+const DIALOGS = '[role="dialog"]';
+
 // Not one that's disabled, which can't take the focus: the d-pad stopped at a platform's box that must stay ticked.
 // A fold's summary too (Settings' lists of system folders and of apps that stay), which Confirm opens and closes.
 const FOCUSABLE = ":is(button, input, select, textarea):not(:disabled), a[href], [tabindex]:not([tabindex='-1']), .clip-fold, details > summary";
@@ -215,15 +253,16 @@ function pressedByCard(el: HTMLElement) {
  * dialog when one is open, else on the page. Not the
  * sidebar's edge (unless it has the focus): a stop on the way from the sidebar
  * to the page, it's for a mouse or Tab, and the View menu has its widths. Nor
- * a card's only button, which the card's Confirm presses.
+ * a card's only button, which the card's Confirm presses. Only those `near`
+ * passes, if given, which is asked first: the rest is the costly part.
  */
-function candidates() {
-  const dialogs = document.querySelectorAll('[role="dialog"]');
-  const scope = pickerPanel() ?? dialogs[dialogs.length - 1] ?? document;
+function candidates(near?: (el: HTMLElement) => boolean) {
+  const scope = pickerPanel() ?? everywhere(DIALOGS).at(-1);
   // Not a mouse's helper either, kept out of the keys' order (tabindex -1): a shelf's arrows, the letters beside a
   // library, a download's name; the d-pad has its own way to each.
-  return [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+  return (scope ? [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)] : everywhere(FOCUSABLE)).filter(
     (el) =>
+      (!near || near(el)) &&
       !hiddenOnCard(el) &&
       shown(el) &&
       !foldedAway(el) &&
@@ -242,7 +281,8 @@ function foldedAway(el: Element) {
  * without measuring them, which for a large library was most of the time a step took to find where to go.
  */
 function hiddenOnCard(el: Element) {
-  const card = el.closest(".tile-overlay")?.parentElement;
+  let card = overlayCards.get(el);
+  if (card === undefined) overlayCards.set(el, (card = el.closest(".tile-overlay")?.parentElement ?? null));
   return !!card && !card.matches(":hover, [data-focus], [data-busy]");
 }
 
@@ -597,7 +637,7 @@ function scrollArea(el: Element | null): Element | null | undefined {
   for (let p = el?.parentElement; p && p !== document.body && p !== page; p = p.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p;
   }
-  return document.querySelector('[role="dialog"]') ? undefined : null;
+  return everywhere(DIALOGS).length ? undefined : null;
 }
 
 /** The controller's hints along the bottom (pad-hints.tsx), when they show: over the page, as the top bar is. */
@@ -648,10 +688,19 @@ function keepInView(area: Element | null, delta = 0) {
   };
   let to: HTMLElement | undefined;
   let rank = Infinity;
-  for (const el of candidates()) {
-    if (el === current || bar?.contains(el) || takesText(el)) continue;
+  // Where it is asked first, and the rest of what makes a candidate only of the few in its column on the screen: asked
+  // of every control on Browse's front page, each time the stick moved the focus on, it held the scrolling still. Not
+  // what content-visibility leaves undrawn (its shelves away from the screen), which a box asked of would lay out.
+  const boxes = new Map<HTMLElement, DOMRect>();
+  const near = (el: HTMLElement) => {
+    if (el === current || el.checkVisibility?.({ contentVisibilityAuto: true }) === false) return false;
     const r = el.getBoundingClientRect();
-    if (!shows(r) || r.right <= from.left || r.left >= from.right) continue;
+    boxes.set(el, r);
+    return shows(r) && r.right > from.left && r.left < from.right;
+  };
+  for (const el of candidates(near)) {
+    if (bar?.contains(el) || takesText(el)) continue;
+    const r = boxes.get(el)!;
     const score = Math.abs(r.top - from.top) + (whole(r) ? 0 : 1e6);
     if (score >= rank) continue;
     // Last, for the few left: what it's in, which takes asking each of its ancestors' styles (each frame of the stick).
@@ -752,6 +801,8 @@ function showing(el: Element) {
 }
 
 let gliding = 0;
+/** How long a held stick waits at the end of what it scrolls for more to come, in ms. */
+const GLIDE_WAITS = 3000;
 /**
  * The right stick: a smooth scroll of what the focus is in for as long as it's
  * held, faster the longer it is (about 10 to 33 pixels a frame), with the focus
@@ -765,12 +816,18 @@ function glide(way: -1 | 0 | 1) {
   stopEasing(scrolling(area));
   const since = performance.now();
   let last = since;
+  let moved = since;
   const frame = (now: number) => {
     const speed = Math.min(2000, 600 + (now - since) * 1.4);
-    scrollBy(area, (way * speed * (now - last)) / 1000, "instant");
+    if (canScroll(area, way)) {
+      scrollBy(area, (way * speed * (now - last)) / 1000, "instant");
+      keepInView(area);
+      moved = now;
+    }
     last = now;
-    keepInView(area);
-    gliding = canScroll(area, way) ? requestAnimationFrame(frame) : 0;
+    // At the end, on while it's held for a while: a page that's still coming (Browse's next) goes on from there, rather
+    // than leaving the stick still until it's let go of and pushed again.
+    gliding = now - moved < GLIDE_WAITS ? requestAnimationFrame(frame) : 0;
   };
   gliding = requestAnimationFrame(frame);
 }
@@ -784,21 +841,28 @@ let last: { el: HTMLElement; dialog: Element | null; page: Element | null; x: nu
 /** What had the focus before each dialog took it. */
 const openers = new WeakMap<Element, HTMLElement>();
 /** The page showing: the top one in App.tsx's stack, or none (the library or the catalog). */
-const pageShowing = () => [...document.querySelectorAll<HTMLElement>(".page-layer")].find((l) => !l.hidden) ?? null;
+const pageShowing = () => everywhere(".page-layer").find((l) => !l.hidden) ?? null;
 const usable = (el: Element) => shown(el) && !(el as HTMLButtonElement).disabled;
 
 /**
- * The card the focus is in, marked [data-focus] for app.css in place of :focus-within, which WebKit clears and sets
- * on every ancestor of what has the focus as it moves: a rule with it ahead of a card's parts had it restyle the
- * whole page with each step, most of a tenth of a second a step on a Steam Deck in a large library.
+ * The card (or the library's banner) the focus is in, marked [data-focus] for app.css in place of :focus-within, which
+ * WebKit clears and sets on every ancestor of what has the focus as it moves: a rule with it ahead of a card's parts
+ * had it restyle the whole page with each step, most of a tenth of a second a step on a Steam Deck in a large library.
+ * Marked "keys" while the focus shows its ring (a controller's or the keys', not a click's), in place of
+ * :has(:focus-visible): a :has() with a focus state in it has Chromium and WebView2 restyle everything under each
+ * ancestor that has a :has() rule of its own, the shell and so the whole page, with each step
+ * (docs/ui-performance.md).
  */
 let focusCard: Element | null = null;
+let focusKeys = false;
 function markCard(el: EventTarget | null) {
-  const card = el instanceof Element ? el.closest(".entry-card") : null;
-  if (card === focusCard) return;
-  focusCard?.removeAttribute("data-focus");
-  card?.setAttribute("data-focus", "");
+  const card = el instanceof Element ? el.closest(".entry-card, .continue") : null;
+  const keys = !!card && (el as Element).matches(":focus-visible");
+  if (card === focusCard && keys === focusKeys) return;
+  if (card !== focusCard) focusCard?.removeAttribute("data-focus");
+  card?.setAttribute("data-focus", keys ? "keys" : "");
   focusCard = card;
+  focusKeys = keys;
 }
 
 /**
@@ -1363,6 +1427,8 @@ export function startSpatialNavigation() {
   // (not just the window left, which keeps it where it was), no card has it.
   document.addEventListener("focusin", (e) => (markCard(e.target), markSide(e.target)), true);
   document.addEventListener("focusout", (e) => e.relatedTarget === null && document.activeElement !== e.target && markCard(null), true);
+  // A key pressed with the focus where a click left it: its ring shows from then on, without the focus moving.
+  document.addEventListener("keyup", () => focusCard && markCard(document.activeElement), true);
   // The focus put back when what had it goes, once the page has changed.
   document.addEventListener("focusin", noteFocus, true);
   let pending = 0;

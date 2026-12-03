@@ -1399,6 +1399,11 @@ msgstr "正在添加应用"
 msgid "Adding them moves nothing: your installed apps stay where Quiver Launcher 3 put them, and play from there. Next, you choose whether to move them into Quiver Launcher 4's folder now or later."
 msgstr "添加不会移动任何内容：已安装的应用留在 Quiver Launcher 3 放置它们的位置，并从那里运行。下一步你可以选择现在还是以后把它们移到 Quiver Launcher 4 的文件夹。"
 
+#. Shown while adding the selected apps to Steam, counting up
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Adding to Steam: {done} of {total}…"
+msgstr "正在添加到 Steam：{done}/{total}…"
+
 #. Why a save backup was made
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "After playing"
@@ -7628,6 +7633,10 @@ msgstr "设置分区"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Setup"
 msgstr "应用配置"
+
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "Setup couldn't use the one you chose."
+msgstr ""
 
 #. Follows “VirusTotal:”
 #: ../../apps/launcher/src/detail.tsx

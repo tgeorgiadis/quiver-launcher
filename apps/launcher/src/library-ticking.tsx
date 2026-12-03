@@ -12,7 +12,7 @@
  * Cards and rows say which apps they are with `data-tick` (a game's card: its ports in the library, space apart);
  * the page takes their clicks first, so they need nothing more than `useTicked` to show a tick.
  */
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, EyeOff, ListPlus, Minus, MoreHorizontal, Tag, Trash2, X } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -93,11 +93,14 @@ export function SelectArea({ shown, keep, bar, children }: { shown: readonly str
   // The card clicked last, which Shift+click selects from.
   const anchor = useRef<string>(undefined);
   const menu = useRef<((x: number, y: number) => void) | null>(null);
-  const toggle = (ids: string[]) => {
+  const toggle = useCallback((ids: string[]) => {
     setTicked((t) => tickToggled(t, ids));
     anchor.current = ids[0];
-  };
-  const tick: Tick = { ticked, toggle, select: (ids) => setTicked(new Set(ids)) };
+  }, []);
+  const select = useCallback((ids: string[]) => setTicked(new Set(ids)), []);
+  // The same while the selection is: every card on the page asks for it, and a new one each time the page was drawn (a
+  // page of Browse's cards coming, its spinner) drew every card again, which held a scrolling stick still.
+  const tick = useMemo<Tick>(() => ({ ticked, toggle, select }), [ticked, toggle, select]);
   // Said on the page, for its looks (app.css) and a controller's buttons (spatial.ts); the cards stay where they are,
   // with no box around them that the layouts' rules would have to step over.
   useEffect(() => {
@@ -358,9 +361,16 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
   const steamable = ids.filter((id) => installs[id]);
   const addAllToSteam = (bypass: boolean) => {
     const requests = steamable.map((id) => shortcutRequest(withOverrides(catalog[id], library.find((i) => i.id === id)?.overrides), installs[id], settings));
+    // Fetching every game's artwork takes a while for many games: a notice counts them up until the answer replaces it,
+    // so the player doesn't take it as done at once.
+    const counting = (done: number, total: number) =>
+      setNotice(t({ message: `Adding to Steam: ${done} of ${total}…`, comment: "Shown while adding the selected apps to Steam, counting up" }), { busy: done / total });
+    counting(0, requests.length);
+    const progress = native.onSteamProgress(({ done, total }) => counting(done, total));
+    const stop = () => void progress.then((unlisten) => unlisten());
     void native.addSelectedToSteam(requests, bypass).then(
-      (text) => setNotice(text),
-      (e) => setNotice(String(e), { stays: true }),
+      (text) => (stop(), setNotice(text)),
+      (e) => (stop(), setNotice(String(e), { stays: true })),
     );
     did(bypass ? "steam_bypass" : "steam", requests.length);
     onDone();
