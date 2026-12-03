@@ -4476,8 +4476,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 :root[data-theme="light"] .app-backdrop.has-art .app-path-games .game-chip { background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text-2); }
 :root[data-theme="light"] .app-backdrop.has-art .app-path-games .game-chip:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--bg); color: var(--strong); }
 :root[data-theme="light"] .app-backdrop.has-art .app-path-games .ways-chip .ways-count { color: var(--text-3); }
-/* Light: the sides fade into the page's white, not into black, which the name and the description (dark there) couldn't be read on. */
-:root[data-theme="light"] .app-backdrop::before { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 36%, color-mix(in srgb, var(--bg) 22%, transparent) 58%, transparent 75%, transparent 75%, color-mix(in srgb, var(--bg) 24%, transparent) 100%); }
+/* Light: the picture at full colour, as in dark, and the same fades at its sides in the page's white, not black, which the name and the description (dark there) couldn't be read on. Nothing lies over the whole picture: that washed it out. */
+:root[data-theme="light"] .app-backdrop::before { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 60%, transparent) 36%, color-mix(in srgb, var(--bg) 20%, transparent) 58%, transparent 75%, transparent 75%, color-mix(in srgb, var(--bg) 22%, transparent) 100%); }
 
 /* An app page coming in: the big cover fades in, then the path, then the icon and what it is, then the buttons */
 @keyframes app-cover-in { from { opacity: 0; } }
@@ -4522,3 +4522,6 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @media (hover: hover) and (pointer: fine) { .shell > main { scrollbar-gutter: stable; } }
 /* Light: the app icon's shadow fainter, which showed as a grey box around it on the pale cover. */
 :root[data-theme="light"] .app-page:not(.game-page) .app-hero > .artwork { filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.18)); }
+/* Light, over a cover picture at full colour: a soft halo of the page's white behind the words on it, so they read where the picture is dark or busy behind them (a phone's description runs right across it). */
+:root[data-theme="light"] .app-backdrop.has-art :is(.app-hero h1, .app-tagline, .app-path .eyebrow, .app-path .back-link, .app-path-games::before) { text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg), 0 0 16px var(--bg); }
+:root[data-theme="light"] .app-backdrop.has-art .app-tagline { color: var(--text); }

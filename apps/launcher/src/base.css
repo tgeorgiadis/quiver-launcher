@@ -94,7 +94,7 @@
   --cover-4: radial-gradient(ellipse at 40% 90%, #8363912b, transparent 70%), #ebe6ef;
   --backdrop-1: #dbe7f2;
   --backdrop-2: #eceef2;
-  --backdrop-art: 0.35;
+  --backdrop-art: 1;
   --hero-shadow: none;
 }
 * { box-sizing: border-box; }
