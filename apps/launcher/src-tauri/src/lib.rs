@@ -2369,20 +2369,22 @@ fn asset_url(name: &str, release: &update::Release) -> Option<String> {
 /// it's inside, else its full path (one a setup script installed). None when
 /// there's none, or it isn't a file Quiver picks (a Windows installer's or a
 /// Flatpak's).
-#[tauri::command]
-fn found_program(data: State<'_, Data>, folder: String, dir: Option<String>, preferred: Vec<String>, wine: bool) -> Option<String> {
-    let dir = app_dir(&data, &folder, dir).ok().filter(|d| d.is_dir())?;
+/// Off the window's thread, as the commands below that look through an app's folder are: a big one takes a while.
+#[tauri::command(async)]
+fn found_program(data: State<'_, Data>, folder: String, dir: Option<String>, preferred: Vec<String>, wine: bool) -> Result<Option<String>, String> {
+    let Some(dir) = app_dir(&data, &folder, dir).ok().filter(|d| d.is_dir()) else { return Ok(None) };
     if msi::installed(&dir) || setup::elsewhere(&dir) || flatpak::installed(&dir).is_some() {
-        return None;
+        return Ok(None);
     }
-    let exe = install::find_executable(&dir, &preferred, if wine { "windows" } else { OS }).or_else(|| (OS == "linux" && !wine).then(|| install::find_executable(&dir, &preferred, "windows")).flatten())?;
+    let found = install::find_executable(&dir, &preferred, if wine { "windows" } else { OS }).or_else(|| (OS == "linux" && !wine).then(|| install::find_executable(&dir, &preferred, "windows")).flatten());
+    let Some(exe) = found else { return Ok(None) };
     let exe = if cfg!(windows) && script::installs(&dir, &exe) { script::installed(&dir).unwrap_or(exe) } else { exe };
-    Some(exe.strip_prefix(&dir).unwrap_or(&exe).to_string_lossy().into_owned())
+    Ok(Some(exe.strip_prefix(&dir).unwrap_or(&exe).to_string_lossy().into_owned()))
 }
 
 /// The programs in an installed app's folder, relative to it, for the player
 /// to pick which ones Play starts.
-#[tauri::command]
+#[tauri::command(async)]
 fn list_programs(data: State<'_, Data>, folder: String, dir: Option<String>) -> Result<Vec<String>, String> {
     let root = app_dir(&data, &folder, dir)?;
     Ok(install::programs(&root, OS)
@@ -2393,7 +2395,7 @@ fn list_programs(data: State<'_, Data>, folder: String, dir: Option<String>) -> 
 }
 
 /// The kinds of file in an installed app's folder, for an error report (`install::file_kinds`).
-#[tauri::command]
+#[tauri::command(async)]
 fn file_kinds(data: State<'_, Data>, folder: String, dir: Option<String>) -> Result<Vec<String>, String> {
     Ok(install::file_kinds(&app_dir(&data, &folder, dir)?))
 }
@@ -2401,7 +2403,7 @@ fn file_kinds(data: State<'_, Data>, folder: String, dir: Option<String>) -> Res
 /// The programs in an installed app's folder when none is one the catalog prefers, for the catalog to learn which
 /// starts it (`install::preferred_missed`); None when the catalog prefers none, or one is there. A Windows build run
 /// through Wine is looked at as Windows'.
-#[tauri::command]
+#[tauri::command(async)]
 fn missed_programs(data: State<'_, Data>, folder: String, dir: Option<String>, preferred: Vec<String>, wine: bool) -> Result<Option<Vec<String>>, String> {
     let os = if wine { "windows" } else { OS };
     Ok(install::preferred_missed(&app_dir(&data, &folder, dir)?, &preferred, os))
