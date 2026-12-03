@@ -40,7 +40,8 @@ const savesAre = (info, fails = {}) =>
 const calls = (cmd) => page.evaluate((cmd) => window.__calls.filter((c) => c.cmd === cmd).map((c) => c.args), cmd);
 
 async function openSaves() {
-  await page.locator("article[data-slug] .card-open").first().click();
+  await page.locator("article[data-slug]").first().hover();
+  await page.locator("article[data-slug] .tile-info").first().click();
   await page.getByRole("tab", { name: "Saves" }).click();
   const panel = page.locator(".saves-panel");
   await panel.waitFor();
@@ -143,7 +144,8 @@ test("the player can choose the folder, and go back to Quiver's choice", async (
 
 test("playing notes the save places first, and closing backs the saves up", async () => {
   await savesAre({ places: [place], from: "found", backups: [backup(2000, "played")] });
-  await page.locator("article[data-slug] .card-open").first().click();
+  await page.locator("article[data-slug]").first().hover();
+  await page.locator("article[data-slug] .tile-info").first().click();
   await page.getByRole("button", { name: "Play", exact: true }).first().click();
   await page.waitForFunction(() => window.__calls.some((c) => c.cmd === "launch"));
   const order = await page.evaluate(() => window.__calls.map((c) => c.cmd).filter((c) => c === "saves_watch" || c === "launch"));

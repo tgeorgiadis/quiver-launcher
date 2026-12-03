@@ -103,20 +103,24 @@ test("TV mode's library has Group by and View options, for what TV mode leaves t
     await p.locator(".library-grid").waitFor();
     await reach.install(a);
     const tools = p.locator(".library-tools");
-    await tools.locator(".group-by-button").waitFor();
+    await p.locator(".library-search .search-groups").waitFor();
     const rows = await tools.evaluate((t) => new Set([...t.children].map((c) => Math.round(c.getBoundingClientRect().y))).size);
     assert.equal(rows, 1, "the tools on one row, at a Deck's size");
 
     assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="View options"]', "South"), /^not reached/);
     const panel = p.locator(".view-panel");
     await panel.waitFor();
-    for (const name of ["Combine same game", "Show Continue playing", "Card customisation options"]) await panel.getByText(name).waitFor();
+    // Its sections open folded.
+    // One at a time: each opened, the folded ones left are fewer.
+    const folded = panel.locator('.view-section-head[aria-expanded="false"]');
+    while (await folded.count()) await folded.first().click();
+    for (const name of ["Combine same game", "Banners", "Card names", "Card details"]) await panel.getByText(name).waitFor();
     for (const name of ["Layout", "Card image", "Card size"]) assert.equal(await panel.getByText(name, { exact: true }).count(), 0, `${name} is TV mode's`);
 
-    // How a card looks is a side menu of its own.
-    await panel.getByText("Card customisation options").click();
-    for (const name of ["Show names on cards", "Show installed and update icons"]) await panel.getByText(name).waitFor();
-    await panel.getByText("Show names on cards").click();
+    // How a card looks: Card names and Card details, sections of the menu.
+    await panel.getByRole("group", { name: "Names", exact: true }).waitFor();
+    await panel.getByText("Show installed and update icons").waitFor();
+    await panel.getByRole("group", { name: "Names", exact: true }).getByRole("button", { name: "Off" }).click();
     await p.locator(".layout-grid.no-names.size-large").waitFor();
     assert.deepEqual(await a.execute(() => window.__files.settings.library.layout ?? "grid"), "grid");
   } finally {

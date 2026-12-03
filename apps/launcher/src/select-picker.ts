@@ -51,6 +51,9 @@ export function openPicker(select: HTMLSelectElement, pointer = false) {
   panel.setAttribute("aria-label", select.getAttribute("aria-label") ?? select.labels?.[0]?.textContent?.trim() ?? "");
   panel.tabIndex = -1;
   let chosen: HTMLButtonElement | undefined;
+  // Icons for the options, where the dropdown has them: an element beside it with data-option-icons, one child per
+  // option with its value as data-for, holding the icon.
+  const icons = select.parentElement?.querySelector<HTMLElement>("[data-option-icons]");
   for (const option of select.options) {
     if (option.hidden) continue;
     const item = document.createElement("button");
@@ -59,6 +62,11 @@ export function openPicker(select: HTMLSelectElement, pointer = false) {
     item.setAttribute("aria-selected", String(option.selected));
     item.disabled = option.disabled;
     item.textContent = option.label;
+    const icon = icons && [...icons.children].find((c) => (c as HTMLElement).dataset.for === option.value)?.firstElementChild;
+    if (icon) {
+      item.classList.add("with-icon");
+      item.prepend(icon.cloneNode(true));
+    }
     item.addEventListener("click", () => pick(select, option.value));
     panel.append(item);
     if (option.selected) chosen = item;

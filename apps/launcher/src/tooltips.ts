@@ -45,7 +45,26 @@ export function startTooltips() {
     if (el) timer = window.setTimeout(() => show(el), DELAY);
   };
 
-  const tipped = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
+  // On the library (and the menus that open over it), a plain title becomes one of these: its text moves to data-tip,
+  // the browser's own square one no longer showing. What it named stays named, as its label where it had none.
+  // The library showing: kept mounted under a page (App.tsx), it's hidden then, and that page's titles stay its own.
+  const library = () => {
+    const bar = document.querySelector("main .library-bar");
+    return Boolean(bar && !bar.closest("[hidden]"));
+  };
+  const adopt = (target: EventTarget | null) => {
+    if (!(target instanceof Element) || !library()) return;
+    const el = target.closest<HTMLElement>("[title]");
+    // Not a page over it, nor a field, whose title is a hint (a path…) rather than its name.
+    if (!el || el.closest(".page-layer") || el.matches("input, select, textarea")) return;
+    if (!(el.closest("main") || el.closest(".menu, [role='menu'], [role='dialog']"))) return;
+    const text = el.getAttribute("title");
+    el.removeAttribute("title");
+    if (!text) return;
+    el.dataset.tip = text;
+    if (!el.hasAttribute("aria-label") && !el.textContent?.trim()) el.setAttribute("aria-label", text);
+  };
+  const tipped = (target: EventTarget | null) => (adopt(target), target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
   document.addEventListener("pointerover", (e) => soon(tipped(e.target)), true);
   document.addEventListener("pointerout", (e) => {
     const to = tipped(e.relatedTarget);

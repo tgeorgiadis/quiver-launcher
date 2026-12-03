@@ -93,13 +93,13 @@ export const everything = async (name, ignore) => {
   assert.deepEqual(missed, [], `${name}: the d-pad doesn't get to these (of ${reached + missed.length})`);
   assert.deepEqual(cut, [], `${name}: these focus rings are cut off`);
 };
-/** An installed app's page: Y on its library card, then App page, its menu's last item. */
+/** An installed app's page: Y on its library card, then App page, its menu's second item. */
 export const appPage = async () => {
   await home();
   await open("button", { text: "Library" });
   assert.equal(await open(".library-tile .card-open", { key: "North" }), "main");
-  // Up from the first item: round to the last.
-  await reach.press(app, "DPadUp");
+  // Down from the first item (its Play): App page, next under it.
+  await reach.press(app, "DPadDown");
   assert.match(await reach.focused(app), /App page/);
   await reach.press(app, "South");
   return changed("main");

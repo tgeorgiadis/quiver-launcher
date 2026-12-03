@@ -342,7 +342,8 @@ function landing(direction: Direction, current: HTMLElement, best: HTMLElement, 
   if (!vertical) return best;
   // Up from the library's search, on its row under the tabs and tools: the sort, the tools' first, rather than
   // whichever tab is over the search. Not while a search orders by relevance, when the sort waits.
-  if (direction === "up" && current.closest(".library-bar .search-row")) {
+  // From the sort itself, now on the search's row too: on up, past it.
+  if (direction === "up" && current.closest(".library-bar .search-row") && !current.closest(".library-sort")) {
     const sort = among(document.querySelector<HTMLElement>(".library-sort select"));
     if (sort) return sort;
   }
@@ -779,7 +780,7 @@ function glide(way: -1 | 0 | 1) {
  * closing, a page opening, a button swapped for another), rather than left
  * nowhere, which sends the next press to the first control of all.
  */
-let last: { el: HTMLElement; dialog: Element | null; page: Element | null; x: number; y: number } | null = null;
+let last: { el: HTMLElement; dialog: Element | null; page: Element | null; x: number; y: number; menu?: string | null } | null = null;
 /** What had the focus before each dialog took it. */
 const openers = new WeakMap<Element, HTMLElement>();
 /** The page showing: the top one in App.tsx's stack, or none (the library or the catalog). */
@@ -1024,7 +1025,7 @@ function noteFocus(e: FocusEvent) {
   const r = el.getBoundingClientRect();
   const { scrollLeft, scrollTop } = pageArea();
   const zoom = boxZoom();
-  last = { el, dialog, page: pageShowing(), x: (r.left + r.width / 2) / zoom + scrollLeft, y: (r.top + r.height / 2) / zoom + scrollTop };
+  last = { el, dialog, page: pageShowing(), x: (r.left + r.width / 2) / zoom + scrollLeft, y: (r.top + r.height / 2) / zoom + scrollTop, menu: el.closest(".menu.floating")?.getAttribute("aria-label") };
 }
 
 /**
@@ -1052,6 +1053,9 @@ function refocus() {
   const page = pageShowing();
   const start = page?.querySelector("[data-autofocus]");
   if (!to && page !== last.page) to = (start && others.find((el) => start.contains(el))) || others.find((el) => (page ? page.contains(el) : !bar?.contains(el)));
+  // A menu's (library.tsx's Popover) gone with what it was over, drawn again (View options' List, picked, redraws the
+  // library): the button that opens it now, rather than whatever is nearest where the menu floated, perhaps off the screen.
+  if (!to && last.menu) to = others.find((el) => el.hasAttribute("aria-expanded") && el.getAttribute("aria-label") === last!.menu);
   // Else the control now nearest where it was.
   if (!to) {
     const { scrollLeft, scrollTop } = pageArea();

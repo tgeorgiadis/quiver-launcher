@@ -9,7 +9,7 @@
  * the same ways.
  */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyEvent, type PointerEvent as PointerEv, type PointerEventHandler, type ReactNode } from "react";
-import { Check, ChevronRight, Download, MoreHorizontal, Play, Plus } from "lucide-react";
+import { AppWindow, Check, ChevronRight, Clock, CloudDownload, Download, Folder, FolderOpen, History, Info, ListPlus, Loader, MoreHorizontal, Play, Plus, RotateCw, SkipForward, SquareCheck, Tag, X } from "lucide-react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
@@ -234,7 +234,7 @@ function useMenuOpener(target: () => Element | null, where: "card" | "sidebar" |
 }
 
 /** `icon`: the main action's, as the app's page has it. */
-type Item = { text: string; act: () => void; kind?: "danger"; disabled?: boolean; icon?: "play" | "get" | "add"; note?: string; sub?: Sub["key"] };
+type Item = { text: string; act: () => void; kind?: "danger"; disabled?: boolean; icon?: "play" | "get" | "add"; note?: string; sub?: Sub["key"]; /** Its icon, before its words. */ glyph?: ReactNode };
 // A submenu switches as soon as the pointer moves off towards another item; only while it's heading into the open one does it wait.
 /** How long the pointer rests on another item, while heading into the open submenu, before that item's submenu opens instead. */
 const AIM_RESTS = 80;
@@ -259,9 +259,9 @@ function useMainItems(entry: Entry, onOpen: () => void): { main?: Item; top: Ite
   const percent = busy && job.total ? Math.round((job.received / job.total) * 100) : null;
   const main: Item | undefined = failed
     ? // A local app has nothing to download: Try again plays it again.
-      { text: t`Try again`, act: () => (install?.local ? (dismiss(entry.id), void play(entry.id)) : void get(entry)) }
+      { glyph: <RotateCw size={15} aria-hidden="true" />, text: t`Try again`, act: () => (install?.local ? (dismiss(entry.id), void play(entry.id)) : void get(entry)) }
     : busy
-      ? { text: job.phase === "installing" ? t`Installing…` : job.phase === "waiting" ? t`Waiting to download…` : percent === null ? t`Downloading…` : t`Downloading ${percent}%`, act: () => {}, disabled: true }
+      ? { glyph: <Loader size={15} aria-hidden="true" />, text: job.phase === "installing" ? t`Installing…` : job.phase === "waiting" ? t`Waiting to download…` : percent === null ? t`Downloading…` : t`Downloading ${percent}%`, act: () => {}, disabled: true }
       : install
         ? { text: t({ message: "Play", comment: "Menu item that starts an installed app" }), act: () => void play(entry.id), icon: "play" }
         : canGet(entry, config.os)
@@ -270,31 +270,31 @@ function useMainItems(entry: Entry, onOpen: () => void): { main?: Item; top: Ite
             ? { text: t({ message: "Add", comment: "Menu item that adds an app to the library without installing it" }), act: () => addToLibrary(entry), icon: "add" }
             : // Its verified release was withdrawn: the app's page has its versions.
               pulledVerified(latest)
-              ? { text: t`Choose a version…`, act: onOpen }
+              ? { glyph: <History size={15} aria-hidden="true" />, text: t`Choose a version…`, act: onOpen }
               : { text: t({ message: "Install", comment: "Menu item that installs an app" }), act: () => void get(entry), icon: "get" }
           : undefined;
   const top: Item[] = [];
   // Once its files are going in, an install finishes: stopping then could leave the app half there.
-  if (busy && job.phase !== "installing") top.push({ text: t`Cancel download`, act: () => cancel(entry.id) });
+  if (busy && job.phase !== "installing") top.push({ glyph: <X size={15} aria-hidden="true" />, text: t`Cancel download`, act: () => cancel(entry.id) });
   // Its file was gone or not the one Quiver checked: the newest other verified release, in its place.
   const instead = job && "error" in job ? job.instead : undefined;
   const other = versionLabel(instead?.version);
-  if (instead) top.push({ text: t`Install ${other} instead`, act: () => void get(latest, instead) });
-  if (failed) top.push({ text: t({ message: "Dismiss", comment: "Menu item that clears a failed download" }), act: () => dismiss(entry.id) });
+  if (instead) top.push({ glyph: <Download size={15} aria-hidden="true" />, text: t`Install ${other} instead`, act: () => void get(latest, instead) });
+  if (failed) top.push({ glyph: <X size={15} aria-hidden="true" />, text: t({ message: "Dismiss", comment: "Menu item that clears a failed download" }), act: () => dismiss(entry.id) });
   const update = updateFor(latest, install);
   const newer = versionLabel(update?.version);
   if (update && !job && hasUpdate(latest, install)) {
-    top.push({ text: t`Update to ${newer}`, act: () => void get(latest) });
-    top.push({ text: t`Skip this update`, act: () => declineUpdate(entry.id, update.version) });
+    top.push({ glyph: <CloudDownload size={15} aria-hidden="true" />, text: t`Update to ${newer}`, act: () => void get(latest) });
+    top.push({ glyph: <SkipForward size={15} aria-hidden="true" />, text: t`Skip this update`, act: () => declineUpdate(entry.id, update.version) });
   }
   // Waiting 48 hours for updates: this app's newest release, early, which asks first.
   const early = earlyOffer(latest, install);
   const earlier = versionLabel(early?.version);
-  if (early && !job) top.push({ text: t`Update early to ${earlier}…`, act: () => void get(latest, undefined, { early: true }) });
+  if (early && !job) top.push({ glyph: <Clock size={15} aria-hidden="true" />, text: t`Update early to ${earlier}…`, act: () => void get(latest, undefined, { early: true }) });
   // Not installed, waiting 48 hours: its newest release in the offered one's place, under Install, which asks first.
   const latestToGet = main?.icon === "get" ? earlyGetOffer(latest, install) : undefined;
   const latestVersion = versionLabel(latestToGet?.version);
-  if (latestToGet && !job) top.push({ text: t`Install latest (${latestVersion})…`, act: () => void get(latest, undefined, { early: true }) });
+  if (latestToGet && !job) top.push({ glyph: <Download size={15} aria-hidden="true" />, text: t`Install latest (${latestVersion})…`, act: () => void get(latest, undefined, { early: true }) });
   return { main, top };
 }
 
@@ -305,6 +305,7 @@ function MainItem({ main, onClick, onPointerMove }: { main: Item; onClick: () =>
       {main.icon === "play" && <Play size={15} aria-hidden="true" />}
       {main.icon === "get" && <Download size={15} aria-hidden="true" />}
       {main.icon === "add" && <Plus size={15} aria-hidden="true" />}
+      {!main.icon && main.glyph}
       {main.text}
     </button>
   );
@@ -386,7 +387,8 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
   const manage: Item[] = [];
   // The player's own name for it, as its page's Manage tab has under Change name or artwork.
   if (inLibrary) manage.push({ text: t({ message: "Rename…", comment: "Menu item: gives an app in the library a name of the player's own" }), act: () => askName(entry.id) });
-  if (install && foldersOn(config.os)) manage.push({ text: t`Open folder`, act: () => void native.openFolder(entry.id).catch((e) => setNotice(String(e), { stays: true })) });
+  // Open folder: in the menu itself, under App page, rather than in Manage.
+  const openFolder: Item | undefined = install && foldersOn(config.os) ? { glyph: <FolderOpen size={15} aria-hidden="true" />, text: t`Open folder`, act: () => void native.openFolder(entry.id).catch((e) => setNotice(String(e), { stays: true })) } : undefined;
   if (renamable(install) && foldersOn(config.os) && !busy) manage.push({ text: t`Rename folder…`, act: () => askRename(entry) });
   if (filesAddable(install) && foldersOn(config.os) && !busy) manage.push({ text: t`Add files to folder…`, act: () => askAddFiles(entry) });
   // Its own folder somewhere else: another apps folder, or one the player chooses for it.
@@ -511,18 +513,19 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
     return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
   };
   const choose = (act: () => void) => () => (close(), act());
-  const item = ({ text, act, kind, disabled, note, sub: open }: Item, inSub = false): ReactNode =>
+  const item = ({ text, act, kind, disabled, note, sub: open, glyph }: Item, inSub = false): ReactNode =>
     open ? (
       <Fragment key={text}>{opens(open, text)}</Fragment>
     ) : (
       <Fragment key={text}>
         <button type="button" role="menuitem" data-item className={kind} disabled={disabled} onClick={choose(act)} onPointerMove={inSub ? undefined : hover()}>
+          {glyph}
           {text}
         </button>
         {note && <p className="game-menu-note">{note}</p>}
       </Fragment>
     );
-  const opens = (key: Sub["key"], text: string) => (
+  const opens = (key: Sub["key"], text: string, glyph?: ReactNode) => (
     <button
       type="button"
       role="menuitem"
@@ -538,6 +541,7 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
       }}
       onPointerMove={hover(key)}
     >
+      {glyph}
       {text}
       <ChevronRight size={14} className="game-menu-arrow" aria-hidden="true" />
     </button>
@@ -597,8 +601,34 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
   return (
     <div ref={root} className="game-menu" data-arrows="" onKeyDown={keys} onPointerMoveCapture={track}>
       {main && <MainItem main={main} onClick={choose(main.act)} onPointerMove={hover()} />}
+      {/* Under the main item: App page, Open folder and Manage; the rest under a line. */}
+      {item({ glyph: <Info size={15} aria-hidden="true" />, text: t`App page`, act: onOpen })}
+      {openFolder && item(openFolder)}
+      {opens("manage", t({ message: "Manage", comment: "Menu item opening an app's folder, shortcuts and uninstalling" }), <Folder size={15} aria-hidden="true" />)}
+      {submenu(
+        "manage",
+        t({ message: "Manage", comment: "Menu item opening an app's folder, shortcuts and uninstalling" }),
+        <>
+          {manage.map((i) => (
+            <Fragment key={i.text}>
+              {item(i, true)}
+              {i.sub === "steam" && steamChoices}
+            </Fragment>
+          ))}
+          <hr />
+          {leave.map((i) => item(i, true))}
+          {/* The rest of what the app's page has under Manage: its mods, launch options, updates and artwork. */}
+          {(inLibrary || install) && (
+            <>
+              <hr />
+              {item({ text: t({ message: "All options…", comment: "Menu item, last under Manage: opens the app's page at its Manage tab" }), act: () => (askManage(entry.id), onOpen()) }, true)}
+            </>
+          )}
+        </>,
+      )}
+      <hr />
       {top.map((i) => item(i))}
-      {programsOn && opens("programs", t`Play with`)}
+      {programsOn && opens("programs", t`Play with`, <AppWindow size={15} aria-hidden="true" />)}
       {submenu(
         "programs",
         t`Play with`,
@@ -627,7 +657,7 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
           {picked.length > 0 && item({ text: t`Let Quiver choose`, act: () => pick([]) }, true)}
         </>,
       )}
-      {opens("add", t({ message: "Add to playlist", comment: "Menu item opening the playlists to add an app to" }))}
+      {opens("add", t({ message: "Add to playlist", comment: "Menu item opening the playlists to add an app to" }), <ListPlus size={15} aria-hidden="true" />)}
       {submenu(
         "add",
         t({ message: "Add to playlist", comment: "Menu item opening the playlists to add an app to" }),
@@ -650,7 +680,7 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
           />
         </>,
       )}
-      {inLibrary && opens("tags", t({ message: "Tags", comment: "Menu item opening the player's tags for an app" }))}
+      {inLibrary && opens("tags", t({ message: "Tags", comment: "Menu item opening the player's tags for an app" }), <Tag size={15} aria-hidden="true" />)}
       {inLibrary &&
         submenu(
           "tags",
@@ -693,32 +723,8 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
             )}
           </>,
         )}
-      {opens("manage", t({ message: "Manage", comment: "Menu item opening an app's folder, shortcuts and uninstalling" }))}
-      {submenu(
-        "manage",
-        t({ message: "Manage", comment: "Menu item opening an app's folder, shortcuts and uninstalling" }),
-        <>
-          {manage.map((i) => (
-            <Fragment key={i.text}>
-              {item(i, true)}
-              {i.sub === "steam" && steamChoices}
-            </Fragment>
-          ))}
-          <hr />
-          {leave.map((i) => item(i, true))}
-          {/* The rest of what the app's page has under Manage: its mods, launch options, updates and artwork. */}
-          {(inLibrary || install) && (
-            <>
-              <hr />
-              {item({ text: t({ message: "All options…", comment: "Menu item, last under Manage: opens the app's page at its Manage tab" }), act: () => (askManage(entry.id), onOpen()) }, true)}
-            </>
-          )}
-        </>,
-      )}
-      <hr />
       {/* In the library: the first of several apps to change at once (library-ticking.tsx). */}
-      {tickToggle && inLibrary && item({ text: ticked ? t({ message: "Unselect", comment: "Menu item: takes an app out of the apps selected in the library" }) : t({ message: "Select", comment: "Menu item: selects an app in the library, to change several at once" }), act: () => tickToggle([entry.id]) })}
-      {item({ text: t`App page`, act: onOpen })}
+      {tickToggle && inLibrary && item({ glyph: <SquareCheck size={15} aria-hidden="true" />, text: ticked ? t({ message: "Unselect", comment: "Menu item: takes an app out of the apps selected in the library" }) : t({ message: "Select", comment: "Menu item: selects an app in the library, to change several at once" }), act: () => tickToggle([entry.id]) })}
     </div>
   );
 }

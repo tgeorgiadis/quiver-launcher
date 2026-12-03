@@ -25,7 +25,8 @@ test("Play finding no program in an app's folder lets the player choose it, and 
         return invoke(cmd, args);
       };
     });
-    await own.page.locator('article[data-slug="test-port"] .card-open').first().click();
+    await own.page.locator('article[data-slug="test-port"]').first().hover();
+    await own.page.locator('article[data-slug="test-port"] .tile-info').first().click();
     await own.page.getByRole("button", { name: "Play", exact: true }).first().click();
     const choose = own.page.locator(".job-error").getByRole("button", { name: "Choose its executable…" });
     await choose.click();

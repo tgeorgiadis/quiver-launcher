@@ -1,6 +1,6 @@
 /**
  * The library in sections: by the original console, the company that made
- * it, the game (the sidebar's), or the app's developer. Each app is in one
+ * it, the game (the sidebar's), the app's developer, or the first letter of its game's name (else its own). Each app is in one
  * section, by its first console or game; one with none is under Other, last.
  * And the grid's cards: a game's ports as one.
  */
@@ -8,8 +8,9 @@ import { msg, t } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
 import type { Entry } from "@quiverlauncher/api";
+import { letterOf } from "./letters";
 
-export type GroupBy = "console" | "maker" | "game" | "developer";
+export type GroupBy = "console" | "maker" | "game" | "developer" | "letter";
 
 // Put in the language when shown (i18n._), not here, where the module loads before any is picked.
 export const GROUP_BYS: [GroupBy | "", MessageDescriptor][] = [
@@ -18,7 +19,19 @@ export const GROUP_BYS: [GroupBy | "", MessageDescriptor][] = [
   ["maker", msg`Group by console maker`],
   ["game", msg`Group by game`],
   ["developer", msg`Group by developer`],
+  ["letter", msg({ message: "Group by letter", comment: "Library Group by: a section for each first letter of the names" })],
 ];
+
+/** The colours a section's background can be tinted, picked from its right-click menu. */
+export const GROUP_COLORS: [string, string, MessageDescriptor][] = [
+  ["red", "#ef4444", msg({ message: "Red", comment: "A colour for a library group's background" })],
+  ["orange", "#f97316", msg({ message: "Orange", comment: "A colour for a library group's background" })],
+  ["yellow", "#eab308", msg({ message: "Yellow", comment: "A colour for a library group's background" })],
+  ["green", "#22c55e", msg({ message: "Green", comment: "A colour for a library group's background" })],
+  ["blue", "#3b82f6", msg({ message: "Blue", comment: "A colour for a library group's background" })],
+  ["purple", "#a855f7", msg({ message: "Purple", comment: "A colour for a library group's background" })],
+];
+export const groupColor = (name?: string) => GROUP_COLORS.find(([key]) => key === name)?.[1];
 
 export const isGroupBy = (value: unknown): value is GroupBy => GROUP_BYS.some(([key]) => key && key === value);
 
@@ -38,6 +51,7 @@ function sectionOf(entry: Entry, by: GroupBy, { names, makers }: ConsoleFacts, o
     return !maker || maker === "OtherPlatforms" ? other : maker;
   }
   if (by === "game") return entry.games[0]?.title ?? other;
+  if (by === "letter") return letterOf(entry.games[0]?.title ?? entry.projectName);
   return entry.developer?.name ?? other;
 }
 

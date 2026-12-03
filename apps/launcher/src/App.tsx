@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isDivider, isPageButton, TopBarMenu, topBarLabel, topBarOrder, topBarShows, type TopBarButton } from "./top-bar-buttons";
-import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
+import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Palette, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
 import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
@@ -928,31 +928,6 @@ function BrowsePage({
       <div className="browse-head">
       <div className="browse-bar">
         <div className="browse-tools page-tools">
-          <span className="quiet-select">
-            <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
-            <select
-              aria-label={t({ message: "Sort", comment: "The order the catalog's apps are listed in" })}
-              value={searching ? "" : (filters.sort ?? "added")}
-              disabled={searching}
-              onChange={(e) => (setSorted(true), set("sort")(e))}
-            >
-              {searching && <option value="">{t`Most relevant`}</option>}
-              <option value="added">{t`Recently added`}</option>
-              <option value="updated">{t`Recently updated`}</option>
-              <option value="rating">{t`Top rated`}</option>
-              <option value="name">{t`Name A–Z`}</option>
-            </select>
-            <ChevronDown size={14} aria-hidden="true" />
-          </span>
-          <button
-            className={`tool${filtersOpen || filterCount ? " on" : ""}`}
-            aria-expanded={filtersOpen}
-            aria-controls="browse-filters"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <Filter size={15} /> <Trans>Filters</Trans>
-            {filterCount > 0 && <span className="tool-count">{filterCount}</span>}
-          </button>
           {/* How Browse's cards look, as the library's View menu sets its own; Settings has the same. */}
           <button
             className="tool icon-only refresh"
@@ -963,7 +938,7 @@ function BrowsePage({
           >
             <RefreshCw size={16} className={(only ? waiting : refreshing) ? "spinning" : undefined} aria-hidden="true" />
           </button>
-          <Popover label={t`View options`} icon={<LayoutGrid size={17} />} role="group" className="tool icon-only" panel="view-panel" align="end">
+          <Popover label={t`View options`} icon={<Palette size={17} />} role="group" className="tool icon-only" panel="view-panel" align="end">
             {() => <BrowseCardOptions />}
           </Popover>
           {/* New apps come to the catalog through the website's form; adding one to the library is the library's. */}
@@ -993,7 +968,31 @@ function BrowsePage({
                 <X size={14} />
               </button>
             )}
+            {/* Filters, its icon alone, at the search's end. */}
+            <button type="button" className={`search-filters${filtersOpen || filterCount ? " on" : ""}${filterCount ? " filled" : ""}`} aria-label={t`Filters`} title={t`Filters`} aria-expanded={filtersOpen} aria-controls="browse-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+              <Filter size={16} />
+              {filterCount > 0 && <span className="tool-count">{filterCount}</span>}
+            </button>
           </label>
+          {/* Sort beside the search, on its right. */}
+          <span className="page-tools search-sort">
+            <span className="quiet-select">
+              <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
+              <select
+                aria-label={t({ message: "Sort", comment: "The order the catalog's apps are listed in" })}
+                value={searching ? "" : (filters.sort ?? "added")}
+                disabled={searching}
+                onChange={(e) => (setSorted(true), set("sort")(e))}
+              >
+                {searching && <option value="">{t`Most relevant`}</option>}
+                <option value="added">{t`Recently added`}</option>
+                <option value="updated">{t`Recently updated`}</option>
+                <option value="rating">{t`Top rated`}</option>
+                <option value="name">{t`Name A–Z`}</option>
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </span>
+          </span>
         </div>
       </div>
       </div>

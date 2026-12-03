@@ -205,7 +205,8 @@ test("an update keeps the format installed or picked before, without asking", as
 test("the Manage tab changes the format an installed app's updates take", async () => {
   const s = await onLinux([BOTH("1.0.0"), BOTH("0.9.0")], { [ID]: { version: "0.9.0", releasedAt: BOTH("0.9.0").releasedAt, folder: "test-port", executables: ["port"], format: "archive" } });
   try {
-    await s.page.locator('article[data-slug="test-port"] .card-open').first().click();
+    await s.page.locator('article[data-slug="test-port"]').first().hover();
+    await s.page.locator('article[data-slug="test-port"] .tile-info').first().click();
     await s.page.locator('[aria-label="App sections"] button', { hasText: "Manage" }).click();
     const format = s.page.getByLabel("Download format");
     assert.equal(await format.inputValue(), "archive");

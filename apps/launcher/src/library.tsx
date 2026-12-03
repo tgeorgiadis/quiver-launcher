@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as KeyEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Folder, ArrowUpDown, Filter, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Folder, Pin, CalendarPlus, RefreshCw, ArrowDownAZ, Gamepad2, Star, HardDriveDownload, ArrowUpDown, Filter, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, Palette, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -33,7 +33,7 @@ import { track } from "./telemetry";
 import { native } from "./native";
 import { CardArt, GroupBySelect, PlatformChoice, ViewOptions, showCardScale, useLibraryView, usePlatforms, useSidebarFits } from "./library-view";
 import { PLATFORMS, forPlatforms, type Platform } from "./platforms";
-import { gridGroupBy, isStack, sections, stacks, type Stack } from "./group";
+import { GROUP_COLORS, gridGroupBy, groupColor, isStack, sections, stacks, type Stack } from "./group";
 import { FiltersPanel, SidebarLayout, SidebarList } from "./library-sidebar";
 import { byWhen } from "./sidebar";
 import { GameTile, LibraryTile } from "./library-tile";
@@ -135,14 +135,14 @@ export function LibraryPage({
   const folded = { has: (name: string) => name !== "" && folds.all !== folds.names.has(name) };
   const fold = (name: string) => setFolds((f) => ({ ...f, names: new Set(f.names.has(name) ? [...f.names].filter((n) => n !== name) : [...f.names, name]) }));
   // One button folds every section away, or opens them all once they're all folded.
-  const foldAll = (names: string[]) => {
+  const foldAll = (names: string[], inSearch?: boolean) => {
     const all = names.length > 0 && names.every((n) => folded.has(n));
     return (
       <button
         type="button"
-        className="tool icon-only fold-all"
-        aria-label={all ? t`Expand all sections` : t`Collapse all sections`}
-        title={all ? t`Expand all sections` : t`Collapse all sections`}
+        className={inSearch ? "search-filters fold-all" : "tool icon-only fold-all"}
+        aria-label={all ? t`Expand all groups` : t`Collapse all groups`}
+        title={all ? t`Expand all groups` : t`Collapse all groups`}
         disabled={!names.length}
         onClick={() => setFolds({ by: groupBy, all: !all, names: new Set() })}
       >
@@ -159,6 +159,19 @@ export function LibraryPage({
   const noPlaylists = view.playlists === "none";
   // A right-click on the tabs, or the panel: a way to move them to the other place.
   const placeMenu = useRef<((x: number, y: number) => void) | null>(null);
+  // A right-click on a group: its colour, from a menu at the pointer. Which group, by how they're grouped and its name.
+  const colorMenu = useRef<((x: number, y: number) => void) | null>(null);
+  const [colorOf, setColorOf] = useState<string | null>(null);
+  const setGroupColor = (key: string, color?: string) => {
+    const { [key]: _, ...rest } = settings.groupColors ?? {};
+    setSettings({ ...settings, groupColors: color ? { ...rest, [key]: color } : Object.keys(rest).length ? rest : undefined });
+  };
+  // A group pinned to the top (its heading's pin), kept by how they're grouped and its name, as its colour is.
+  const pinGroup = (key: string) => {
+    const pinned = settings.pinnedGroups ?? [];
+    const next = pinned.includes(key) ? pinned.filter((k) => k !== key) : [...pinned, key];
+    setSettings({ ...settings, pinnedGroups: next.length ? next : undefined });
+  };
   // The playlist it was opened on, which it can move up or down too.
   const [menuOn, setMenuOn] = useState<string>();
   const playlistKeys = collections.map((c) => c.key);
@@ -357,7 +370,8 @@ export function LibraryPage({
     const room = bar.current.clientWidth;
     // The row less the tools, the gap between them (.library-bar's), and Add a playlist after the tabs. The search
     // has a row of its own.
-    const left = room - across(tools) - 20 - (big ? 58 : 40);
+    // The tabs have their row to themselves (the tools are on the search's, app.css), less Add a playlist after them.
+    const left = room - (big ? 58 : 40);
     // A tab and the gap after it (.playlists'); one not yet seen, about a playlist's.
     const widths = tabKeys.current.map((key) => (tabWidths.current.get(look + key) ?? (big ? 180 : 140)) + gap);
     let fit = widths.length;
@@ -383,10 +397,10 @@ export function LibraryPage({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = new Set(settings.hidden);
   const collection = collections.find((c) => c.key === tab);
-  // Playlists put away (Playlists: None) while one was open: the library goes back to All.
+  // Playlists put away (Playlists: None), and the tabs with them, while another was open: the library goes back to All.
   useEffect(() => {
-    if (noPlaylists && collection) setTab("all");
-  }, [noPlaylists, collection]);
+    if (noPlaylists && tab !== "all") setTab("all");
+  }, [noPlaylists, tab]);
   const makers = Object.fromEntries(consoles.map((c) => [c.id, c.brand]));
   // A followed playlist's apps come from the shared playlist on the site: undefined while loading, null once it's not shared, "failed" offline.
   const [list, setList] = useState<SharedList | null | undefined | "failed">();
@@ -407,7 +421,7 @@ export function LibraryPage({
   const hiddenToo = tab === "hidden" ? "only" : hiddenChoice ? filters.hidden : undefined;
   // The player's own playlists, for whether an app is on one: not on a playlist's tab, whose apps all are.
   const ownPlaylists = collections.filter((c) => !c.follows);
-  const playlistChoice = !collection && (ownPlaylists.length > 0 || Boolean(filters.playlists));
+  const playlistChoice = !noPlaylists && !collection && (ownPlaylists.length > 0 || Boolean(filters.playlists));
   /** The filters that are this tab's, not a playlist's own: shown and counted only where they apply. */
   const applies = (key: string) => (key === "hidden" ? hiddenChoice : key === "playlists" ? playlistChoice : true);
   const shown = all.filter((i) => (hiddenToo === "show" ? true : hidden.has(i.id) === (hiddenToo === "only")));
@@ -850,12 +864,24 @@ export function LibraryPage({
   }
   // The grid's sections, when it has them: by game only in the sidebar.
   const shelvesBy = gridGroupBy(groupBy);
+  // Pinned groups first, in the order they'd be in otherwise.
+  const pinnedNow = new Set(settings.pinnedGroups ?? []);
+  const isPinned = (name: string) => pinnedNow.has(`${shelvesBy}:${name}`);
   const shelves = shelvesBy ? sections(items, shelvesBy, { names: consoleNames, makers }) : [];
+  if (shelvesBy && pinnedNow.size) shelves.sort((a, b) => Number(isPinned(b[0])) - Number(isPinned(a[0])));
   // The app played last, whatever the tab, search or filters, so the page doesn't jump as they change; unless turned off.
-  const played = view.continuePlaying && all
-    .filter((i) => !hidden.has(i.id) && catalog[i.id] && installs[i.id]?.lastPlayed)
-    .sort((a, b) => installs[b.id].lastPlayed! - installs[a.id].lastPlayed!)[0];
-  const resume = played && withOverrides(catalog[played.id], played.overrides);
+  // The banners: apps played last, apps updated lately or with an update, or both, taking turns; whatever the tab,
+  // search or filters, so the page doesn't jump as they change. None when turned off.
+  const bannerPool = all.filter((i) => !hidden.has(i.id) && catalog[i.id]);
+  const playedApps = bannerPool.filter((i) => installs[i.id]?.lastPlayed).sort((a, b) => installs[b.id].lastPlayed! - installs[a.id].lastPlayed!);
+  const updateWaiting = (i: LibraryItem) => !!installs[i.id] && hasUpdate(catalog[i.id], installs[i.id]);
+  const updatedApps = bannerPool
+    .filter((i) => installs[i.id] && (updateWaiting(i) || Date.now() - (catalog[i.id].lastReleaseAt ?? 0) < RECENT_UPDATE))
+    .sort((a, b) => Number(updateWaiting(b)) - Number(updateWaiting(a)) || (catalog[b.id].lastReleaseAt ?? 0) - (catalog[a.id].lastReleaseAt ?? 0));
+  const playedBanners: Banner[] = playedApps.map((i) => ({ entry: withOverrides(catalog[i.id], i.overrides), played: installs[i.id].lastPlayed }));
+  const updateBanners: Banner[] = updatedApps.map((i) => ({ entry: withOverrides(catalog[i.id], i.overrides) }));
+  const bannerList = view.bannerShows === "playing" ? playedBanners : view.bannerShows === "updates" ? updateBanners : alternate(playedBanners, updateBanners);
+  const banners = view.continuePlaying ? bannerList.slice(0, Number(view.bannerSlides)) : [];
   // By name or by game, and not in sections: the letters the apps file under, for the triggers and the index.
   const byLetter = !shelvesBy && (order === "name" || order === "game");
   const letterFor = (e: Entry) => letterOf(order === "game" ? (e.games[0]?.title ?? e.projectName) : e.projectName);
@@ -894,7 +920,7 @@ export function LibraryPage({
       />
     );
   // The player's view: the cards' picture and size, names or not. A sidebar that doesn't fit is a grid.
-  const gridClass = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.names && view.wrapNames ? " wrap-names" : ""}`;
+  const gridClass = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
   // The lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names).
   const tileLines = view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0);
   const gridStyle = { "--tile-lines": tileLines } as CSSProperties;
@@ -920,13 +946,17 @@ export function LibraryPage({
   const on = Object.entries(filters).filter(([key, value]) => value && applies(key)).length;
   // An empty library over apps still installed here: their section says it all.
   const nothing = items.length === 0 && !(loose.length && tab === "all" && !search && !filtering);
+  const stickyWrap = (children: ReactNode) => (view.stickySearch && !tv ? <div className="library-sticky"><div className="library-sticky-shade" aria-hidden="true" />{children}</div> : children);
   // The library under the tabs, or beside the panel.
   const body = (
     <>
       <PlaylistsTip panel={panel} fits={fits && !tv && !sidebar} onPanel={() => setView({ playlists: "side" })} />
-        {resume && <ContinuePlaying entry={resume} played={installs[resume.id].lastPlayed!} onOpen={() => onOpen(resume)} action={action(resume)} />}
+        {banners.length > 0 && view.bannerPlace === "top" && <BannerSlides banners={banners} tall={view.tallBanner} onOpen={onOpen} action={action} />}
+        {/* Sticky search bar (View options): the bar and its filters in a box that stays at the top as the library scrolls. */}
+        {stickyWrap(
+        <>
         <div ref={bar} className={`library-bar${stacked ? " stacked" : ""}${panel ? " with-panel" : ""}`}>
-          {!stacked && !panel && (
+          {!stacked && !panel && !noPlaylists && (
             <nav ref={tabRow} className="playlists" aria-label={t`Playlists`} onContextMenu={openPlaceMenu} onKeyDown={placeMenuKey}>
               {inRow.map(([key, name]) => {
                 const { extra = "", ...row } = rowProps(key, "x");
@@ -968,7 +998,7 @@ export function LibraryPage({
           )}
           <div className="library-tools page-tools">
             {/* The tabs, folded: every tab and playlist in one menu, the open playlist's menu and Add a playlist beside it. */}
-            {stacked && !panel && (
+            {stacked && !panel && !noPlaylists && (
               <span className="library-show" onContextMenu={openPlaceMenu}>
                 <span className="quiet-select">
                   <select aria-label={t({ message: "Show", comment: "Picks which library tab or playlist the library shows, where the tabs don't fit" })} value={collection || tabs.some(([key]) => key === tab) ? tab : "all"} onChange={(e) => setTab(e.target.value)}>
@@ -984,34 +1014,8 @@ export function LibraryPage({
                 {addPlaylist}
               </span>
             )}
-            <span className="quiet-select library-sort">
-              <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
-              <select aria-label={t({ message: "Sort", comment: "Label of the library's sort order" })} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
-                {LIBRARY_SORTS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {i18n._(label)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
-            </span>
-            {!narrow && <GroupBySelect grid />}
-            {shelvesBy && foldAll(shelves.map(([name]) => name))}
             {platformMenu}
-            {/* On a phone, Filters and Add an app are icons (their names kept for a screen reader). */}
-            <button
-              className={`tool filters-tool${filtersOpen || filtering ? " on" : ""}`}
-              aria-expanded={filtersOpen}
-              aria-controls="library-filters"
-              onClick={() => setFiltersOpen(!filtersOpen)}
-            >
-              <Filter size={15} />{" "}
-              <span className="tool-label">
-                <Trans>Filters</Trans>
-              </span>
-              {filtering && <span className="tool-count">{on}</span>}
-            </button>
-            <Popover label={t`View options`} icon={<LayoutGrid size={17} />} role="group" className="tool icon-only" panel="view-panel" align="end">
+            <Popover label={t`View options`} icon={<Palette size={17} />} role="group" className="tool icon-only view-options-button" panel="view-panel" align="end">
               {() => <ViewOptions groups={narrow} />}
             </Popover>
             {!tv && (
@@ -1023,7 +1027,7 @@ export function LibraryPage({
               </button>
             )}
           </div>
-          {/* The search on a row of its own under the tabs and tools, centred and larger, so it's seen first. */}
+          {/* The search under the tabs, centred and larger, so it's seen first; the tools on its row, at its right (app.css). */}
           <div className="search-row">
             <label className="search library-search">
               <Search size={17} />
@@ -1033,7 +1037,40 @@ export function LibraryPage({
                   <X size={14} />
                 </button>
               )}
+              {/* Group by, then Filters, their icons alone, at the search's end: each filled in blue while on. */}
+              {/* Before it, only while there are groups: fold them all, or open them all. */}
+              {shelvesBy && foldAll(shelves.map(([name]) => name), true)}
+              <GroupBySelect grid inSearch />
+              <button type="button" className={`search-filters${filtersOpen || filtering ? " on" : ""}${filtersOpen || filtering ? " filled" : ""}`} aria-label={t`Filters`} title={t`Filters`} aria-expanded={filtersOpen} aria-controls="library-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+                <Filter size={16} />
+                {filtering && <span className="tool-count">{on}</span>}
+              </button>
             </label>
+            {/* Sort beside the search, on its right. */}
+            <span className="page-tools search-sort">
+              <span className="quiet-select library-sort">
+                <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
+                <select aria-label={t({ message: "Sort", comment: "Label of the library's sort order" })} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
+                  {LIBRARY_SORTS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {i18n._(label)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={14} aria-hidden="true" />
+                {/* Each sort's icon, for its row in the dropdown's list (select-picker.ts). */}
+                <span hidden data-option-icons="">
+                  {LIBRARY_SORTS.map(([value]) => {
+                    const Icon = SORT_ICONS[value];
+                    return (
+                      <span key={value} data-for={value}>
+                        <Icon size={16} aria-hidden="true" />
+                      </span>
+                    );
+                  })}
+                </span>
+              </span>
+            </span>
           </div>
         </div>
         {/* Filters: pills to pick from while open; the ones on stay, each removable, while it's closed. */}
@@ -1065,6 +1102,10 @@ export function LibraryPage({
             )}
           </div>
         )}
+        </>,
+        )}
+        {/* Banners: Middle, under the search and its filters, over the library, as Browse has its featured apps. */}
+        {banners.length > 0 && view.bannerPlace === "middle" && <BannerSlides banners={banners} tall={view.tallBanner} onOpen={onOpen} action={action} />}
         {notes}
         {/* Empty but for other platforms' apps: the way to them under it. */}
         {nothing && (
@@ -1074,8 +1115,23 @@ export function LibraryPage({
           </div>
         )}
         {shelvesBy
-          ? shelves.map(([name, entries]) => (
-              <section key={name} className={`console-section${view.groupBoxes ? " boxed" : ""}`} aria-label={name}>
+          ? shelves.map(([name, entries]) => {
+              const key = `${shelvesBy}:${name}`;
+              const color = groupColor(settings.groupColors?.[key]);
+              return (
+              <section
+                key={name}
+                className={`console-section${view.groupBoxes || color ? " boxed" : ""}${color ? " colored" : ""}`}
+                style={color ? ({ "--group-color": color } as CSSProperties) : undefined}
+                aria-label={name}
+                // Not on a card, which has its own menu.
+                onContextMenu={(e) => {
+                  if (e.defaultPrevented) return;
+                  e.preventDefault();
+                  setColorOf(key);
+                  colorMenu.current?.(e.clientX, e.clientY);
+                }}
+              >
                 {/* Its heading folds its apps away, and back; with Group by's icons, one before its name (the same for each, for now). */}
                 <h2>
                   <button type="button" className="section-fold" aria-expanded={!folded.has(name)} onClick={() => fold(name)}>
@@ -1083,10 +1139,21 @@ export function LibraryPage({
                     {name}
                     <ChevronDown size={18} aria-hidden="true" />
                   </button>
+                  <button
+                    type="button"
+                    className={`section-pin${isPinned(name) ? " on" : ""}`}
+                    aria-pressed={isPinned(name)}
+                    aria-label={isPinned(name) ? t({ message: `Unpin ${name}`, comment: "A library group's pin: no longer keep it at the top" }) : t({ message: `Pin ${name} to the top`, comment: "A library group's pin: keep it at the top" })}
+                    title={isPinned(name) ? t`Unpin` : t`Pin to the top`}
+                    onClick={() => pinGroup(key)}
+                  >
+                    <Pin size={16} fill={isPinned(name) ? "currentColor" : "none"} aria-hidden="true" />
+                  </button>
                 </h2>
                 {!folded.has(name) && grid(entries)}
               </section>
-            ))
+              );
+            })
           : byLetter && letters.length > 1
             ? (
                 <div className="letters-wrap">
@@ -1190,6 +1257,21 @@ export function LibraryPage({
           </>
         )}
       </Popover>
+      {/* A right-click on a group: a colour for its background, each with its circle; the one it has ticked, again to take it off. */}
+      <Popover label={t({ message: "Group colour", comment: "Menu from a right-click on a library group: a colour for its background" })} icon={null} role="menu" opener={colorMenu} panel="group-color-menu" bare>
+        {(close) =>
+          GROUP_COLORS.map(([value, hex, label]) => {
+            const on = colorOf !== null && settings.groupColors?.[colorOf] === value;
+            return (
+              <button key={value} role="menuitemradio" aria-checked={on} onClick={() => (close(), colorOf && setGroupColor(colorOf, on ? undefined : value))}>
+                <span className="group-color-dot" style={{ background: hex }} aria-hidden="true" />
+                {i18n._(label)}
+                {on && <Check size={15} className="group-color-on" aria-hidden="true" />}
+              </button>
+            );
+          })
+        }
+      </Popover>
       {dialogs}
     </TickArea>
   );
@@ -1240,6 +1322,16 @@ function PlaylistsTip({ panel, fits, onPanel }: { panel: boolean; fits: boolean;
 
 const DAY = 86_400_000;
 /** "Played today", "Played yesterday", "Played 3 days ago": as the catalog's relative times, in whole sentences to translate. */
+/** When a banner's app was last updated, roughly: within the two weeks a banner shows it for. */
+const updatedAgo = (time: number, now = Date.now()) => {
+  const days = Math.floor(Math.max(0, now - time) / DAY);
+  if (days < 1) return t({ message: "Updated today", comment: "On a library banner: when the app had its last release" });
+  if (days === 1) return t({ message: "Updated yesterday", comment: "On a library banner: when the app had its last release" });
+  if (days < 7) return t({ message: plural(days, { one: "Updated # day ago", other: "Updated # days ago" }), comment: "On a library banner: when the app had its last release" });
+  const weeks = Math.floor(days / 7);
+  return t({ message: plural(weeks, { one: "Updated # wk ago", other: "Updated # wk ago" }), comment: "On a library banner: when the app had its last release. wk: weeks, short" });
+};
+
 const playedAgo = (time: number, now = Date.now()) => {
   const days = Math.floor(Math.max(0, now - time) / DAY);
   if (days < 1) return t`Played today`;
@@ -1289,7 +1381,80 @@ export function CopyStatus({ entry, inLibrary }: { entry: Entry; inLibrary: bool
  * The app played last, large on its art: when, its name and version, and its buttons. Play; Update beside it when
  * there's one; and its page in the catalog. A download under way, or one that went wrong, has the card's usual button.
  */
-function ContinuePlaying({ entry, played, onOpen, action }: { entry: Entry; played: number; onOpen: () => void; action: ReactNode }) {
+/** How lately an app's release came for it to show in the banners as updated. */
+const RECENT_UPDATE = 14 * DAY;
+
+/** Two lists of banners taking turns, each app once. */
+function alternate(a: Banner[], b: Banner[]) {
+  const out: Banner[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) for (const x of [a[i], b[i]]) if (x && !out.some((o) => o.entry.id === x.entry.id)) out.push(x);
+  return out;
+}
+
+/** A banner: its app, and when it was played, for one that's there for that; else it's there for its update. */
+type Banner = { entry: Entry; played?: number };
+
+/**
+ * The banners above the library, one at a time, as Browse's featured slides: moving on by themselves, except under the
+ * pointer or with the focus in them; the arrows and dots under them, and the mouse wheel over them, step to the next or
+ * previous one.
+ */
+function BannerSlides({ banners, tall, onOpen, action }: { banners: Banner[]; tall: boolean; onOpen: (entry: Entry) => void; action: (entry: Entry) => ReactNode }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = banners.length;
+  const current = index % count;
+  const go = (step: number) => setIndex((current + step + count) % count);
+  useEffect(() => {
+    if (paused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % count), 8000);
+    return () => clearTimeout(timer);
+  }, [paused, count, current]);
+  // The wheel over them steps instead of scrolling the page: once a turn of it, not once each of its notches.
+  const box = useRef<HTMLDivElement>(null);
+  const step = useRef(go);
+  step.current = go;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || count < 2) return;
+    let last = 0;
+    const wheel = (e: WheelEvent) => {
+      const by = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!by) return;
+      e.preventDefault();
+      if (performance.now() - last < 350) return;
+      last = performance.now();
+      step.current(by > 0 ? 1 : -1);
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [count]);
+  return (
+    <div
+      ref={box}
+      className={`banner-slides${tall ? " tall" : ""}`}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setPaused(false)}
+    >
+      {banners.map(({ entry, played }, i) => (
+        <div key={entry.id} className="banner-slide" data-current={i === current || undefined} aria-hidden={i !== current} inert={i !== current}>
+          <ContinuePlaying entry={entry} played={played} onOpen={() => onOpen(entry)} action={action(entry)} tall={tall} />
+        </div>
+      ))}
+      {count > 1 && (
+        <div className="featured-controls">
+          {banners.map(({ entry }, i) => (
+            <button key={entry.id} type="button" className="featured-dot" aria-label={entry.projectName} aria-current={i === current || undefined} onClick={() => setIndex(i)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ContinuePlaying({ entry, played, onOpen, action, tall }: { entry: Entry; played?: number; onOpen: () => void; action: ReactNode; tall?: boolean }) {
   const { installs, jobs, catalog, play, get } = useLauncher();
   const art = entry.libraryArt?.hero || entry.libraryArt?.header;
   const install = installs[entry.id];
@@ -1298,7 +1463,7 @@ function ContinuePlaying({ entry, played, onOpen, action }: { entry: Entry; play
   const name = entry.projectName;
   const newer = versionLabel(updateFor(latest, install)?.version);
   return (
-    <section className={`continue app-backdrop${art ? " has-art" : ""}`} aria-label={t`Continue playing`}>
+    <section className={`continue app-backdrop${art ? " has-art" : ""}${tall ? " tall" : ""}`} aria-label={t`Continue playing`}>
       {art && <SourcedImage key={art} className="backdrop-art" sources={heroSources(art)} alt="" priority onFail={() => {}} />}
       <div className="continue-inner">
         <h2 className="continue-title">
@@ -1307,9 +1472,24 @@ function ContinuePlaying({ entry, played, onOpen, action }: { entry: Entry; play
         </h2>
         {/* Under the name, not a label over it: what this is, and when it was last played. */}
         <p className="continue-label">
-          <Play size={12} fill="currentColor" aria-hidden="true" />
-          <Trans>Continue playing</Trans>
-          <span className="continue-meta">{playedAgo(played)}</span>
+          {played !== undefined ? (
+            <>
+              <Play size={12} fill="currentColor" aria-hidden="true" />
+              <Trans>Continue playing</Trans>
+              <span className="continue-meta">{playedAgo(played)}</span>
+            </>
+          ) : update ? (
+            <>
+              <CloudDownload size={12} aria-hidden="true" />
+              <Trans comment="On a library banner: this app has an update waiting">Update available</Trans>
+            </>
+          ) : (
+            <>
+              <CloudDownload size={12} aria-hidden="true" />
+              <Trans comment="On a library banner: this app had a release lately">Just updated</Trans>
+              {latest.lastReleaseAt !== undefined && <span className="continue-meta">{updatedAgo(latest.lastReleaseAt)}</span>}
+            </>
+          )}
         </p>
         <div className="continue-action">
           {install && !jobs[entry.id] ? (
@@ -1334,6 +1514,18 @@ function ContinuePlaying({ entry, played, onOpen, action }: { entry: Entry; play
     </section>
   );
 }
+
+/** Each of the library's sorts' icons, in its dropdown's list. */
+const SORT_ICONS: Record<LibrarySort, typeof Clock> = {
+  played: Clock,
+  added: CalendarPlus,
+  updated: RefreshCw,
+  name: ArrowDownAZ,
+  game: Gamepad2,
+  rating: Star,
+  installed: HardDrive,
+  "not-installed": HardDriveDownload,
+};
 
 /** How a filter reads on its chip, here and in the catalog's. */
 export function filterLabel(key: "console" | "projectType" | OneFilter, value: string, consoleNames: Record<string, string>) {
@@ -1413,7 +1605,7 @@ function FilterFields({
     const chosen = value[key];
     if (!chosen && !pills.all) return null;
     return (
-      <FilterPill key={key} on={chosen ? filterLabel(key, chosen, consoleNames) : undefined} onClear={() => pills.clear(key)}>
+      <FilterPill key={key} split on={chosen ? filterLabel(key, chosen, consoleNames) : undefined} onClear={() => pills.clear(key)}>
         {select}
       </FilterPill>
     );
@@ -1423,24 +1615,24 @@ function FilterFields({
     const picked = value[key] ?? [];
     if (pills && !picked.length && !pills.all) return null;
     const on = pickedLabel(key === "consoles" ? "console" : "projectType", picked, consoleNames);
-    return <MultiPill key={key} label={label} text={on ?? any} on={on} onClear={() => many(key, [])} options={options} picked={picked} onChange={(next) => many(key, next)} />;
+    return <MultiPill key={key} split={Boolean(pills)} label={label} text={pills ? label : (on ?? any)} on={on} onClear={() => many(key, [])} options={options} picked={picked} onChange={(next) => many(key, next)} />;
   };
   return (
     <>
-      {list("consoles", t({ message: "System", comment: "Filter by the console or system an app is for" }), none(t`All systems`, t`Any system`), consoleOptions(present, consoleNames))}
-      {list("projectTypes", t`Project type`, none(t`All project types`, t`Any project type`), projectTypeOptions())}
+      {list("consoles", t({ message: "System", comment: "Filter by the console or system an app is for" }), none(t`All systems`, t`System`), consoleOptions(present, consoleNames))}
+      {list("projectTypes", t`Project type`, none(t`All project types`, t`Project type`), projectTypeOptions())}
       {pill(
         "ai",
-        <select aria-label={t`AI use`} value={value.ai ?? ""} onChange={set("ai")}>
-          <option value="">{none(t`Show all apps`, t`Any AI use`)}</option>
+        <select aria-label={t`AI use`} value={pills ? "" : (value.ai ?? "")} onChange={set("ai")}>
+          <option value="">{none(t`Show all apps`, t`AI use`)}</option>
           <option value="no-generated">{t`Hide mostly AI-generated apps`}</option>
           <option value="no-ai">{t`Hide apps with any AI use`}</option>
         </select>,
       )}
       {pill(
         "tag",
-        <select aria-label={t({ message: "Tag", comment: "Filter by one of an app's tags" })} value={value.tag ?? ""} onChange={set("tag")}>
-          <option value="">{none(t`All tags`, t`Any tag`)}</option>
+        <select aria-label={t({ message: "Tag", comment: "Filter by one of an app's tags" })} value={pills ? "" : (value.tag ?? "")} onChange={set("tag")}>
+          <option value="">{none(t({ message: "All tags" }), t({ message: "Tag", comment: "Filter by one of an app's tags" }))}</option>
           {tags.map((tag) => (
             <option key={tag} value={tag}>
               {tagLabel(tag)}
@@ -1450,16 +1642,16 @@ function FilterFields({
       )}
       {pill(
         "installed",
-        <select aria-label={t({ message: "Installed", comment: "Filter by whether an app is installed" })} value={value.installed ?? ""} onChange={set("installed")}>
-          <option value="">{t`Installed or not`}</option>
+        <select aria-label={t({ message: "Installed", comment: "Filter by whether an app is installed" })} value={pills ? "" : (value.installed ?? "")} onChange={set("installed")}>
+          <option value="">{none(t`Installed or not`, t({ message: "Installed", comment: "Filter by whether an app is installed" }))}</option>
           <option value="yes">{t`Installed only`}</option>
           <option value="no">{t`Not installed only`}</option>
         </select>,
       )}
       {pill(
         "managed",
-        <select aria-label={t({ message: "Managed by", comment: "Filter by whether Quiver downloads and updates an app, or the player looks after it" })} value={value.managed ?? ""} onChange={set("managed")}>
-          <option value="">{t`Any source`}</option>
+        <select aria-label={t({ message: "Managed by", comment: "Filter by whether Quiver downloads and updates an app, or the player looks after it" })} value={pills ? "" : (value.managed ?? "")} onChange={set("managed")}>
+          <option value="">{none(t`Any source`, t({ message: "Managed by", comment: "Filter by whether Quiver downloads and updates an app, or the player looks after it" }))}</option>
           <option value="quiver" title={t`Apps Quiver downloads and updates, from the catalog or a repository`}>
             {t`Managed by Quiver`}
           </option>
@@ -1471,8 +1663,8 @@ function FilterFields({
       {playlistChoice &&
         pill(
           "playlists",
-          <select aria-label={t({ message: "Playlists", comment: "Filter by whether an app is on any of the player's playlists" })} value={value.playlists ?? ""} onChange={set("playlists")}>
-            <option value="">{t({ message: "In a playlist or not", comment: "Playlists filter: off" })}</option>
+          <select aria-label={t({ message: "Playlists", comment: "Filter by whether an app is on any of the player's playlists" })} value={pills ? "" : (value.playlists ?? "")} onChange={set("playlists")}>
+            <option value="">{none(t({ message: "In a playlist or not", comment: "Playlists filter: off" }), t({ message: "Playlists", comment: "Filter by whether an app is on any of the player's playlists" }))}</option>
             <option value="some">{t({ message: "In a playlist", comment: "Playlists filter: apps on at least one of the player's playlists" })}</option>
             <option value="none">{t({ message: "Not in a playlist", comment: "Playlists filter: apps on none of the player's playlists, still to sort" })}</option>
           </select>,
@@ -1480,8 +1672,8 @@ function FilterFields({
       {hiddenChoice &&
         pill(
           "hidden",
-          <select aria-label={t({ message: "Hidden apps", comment: "Filter: whether the apps the player hid from the library show" })} value={value.hidden ?? ""} onChange={set("hidden")}>
-            <option value="">{t`Hide hidden apps`}</option>
+          <select aria-label={t({ message: "Hidden apps", comment: "Filter: whether the apps the player hid from the library show" })} value={pills ? "" : (value.hidden ?? "")} onChange={set("hidden")}>
+            <option value="">{none(t`Hide hidden apps`, t({ message: "Hidden apps", comment: "Filter: whether the apps the player hid from the library show" }))}</option>
             <option value="show">{t`Show hidden apps`}</option>
             <option value="only">{t`Only hidden apps`}</option>
           </select>,
@@ -1495,7 +1687,25 @@ function FilterFields({
  * it's on (`on` names it for the button), as in the library's and the
  * catalog's filter rows.
  */
-export function FilterPill({ on, onClear, children }: { on?: string; onClear: () => void; children: ReactNode }) {
+export function FilterPill({ on, onClear, children, split }: { on?: string; onClear: () => void; children: ReactNode; split?: boolean }) {
+  // Split: the dropdown stays plain, its name on it; what's chosen is a light blue pill after it, to remove.
+  if (split)
+    return (
+      <>
+        <span className="pill">
+          {children}
+          <ChevronDown size={13} aria-hidden="true" />
+        </span>
+        {on && (
+          <span className="filter-chip">
+            <span className="pill-text">{on}</span>
+            <button type="button" className="pill-clear" aria-label={t`Remove filter ${on}`} onClick={onClear}>
+              <X size={12} />
+            </button>
+          </span>
+        )}
+      </>
+    );
   return (
     <span className={`pill${on ? " on" : ""}`}>
       {children}
@@ -1529,9 +1739,11 @@ export function MultiPill({
   picked,
   onChange,
   max,
+  split,
 }: {
   label: string;
   text: string;
+  split?: boolean;
   on?: string;
   onClear: () => void;
   options: MultiOption[];
@@ -1555,7 +1767,7 @@ export function MultiPill({
     items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
   };
   return (
-    <FilterPill on={on} onClear={onClear}>
+    <FilterPill on={on} onClear={onClear} split={split}>
       <Popover label={`${label}: ${text}`} panelLabel={label} role="menu" className="pill-button" panel="pill-menu" icon={<span className="pill-text">{text}</span>}>
         {() => (
           <div className="game-menu" data-arrows="" onKeyDown={keys}>
@@ -1605,8 +1817,8 @@ export function Popover({
   icon: ReactNode;
   role: "menu" | "group";
   up?: boolean;
-  /** "end": the panel lines up with the button's right edge, for a button at the right of the page. */
-  align?: "end";
+  /** "end": the panel lines up with the button's right edge, for a button at the right of the page; "center": centred on the card the button is on (or the button). */
+  align?: "end" | "center";
   className?: string;
   /** More classes on the panel. */
   panel?: string;
@@ -1623,7 +1835,7 @@ export function Popover({
   // Where it's open; `keys`, opened by a key or a controller's button (a click with no mouse), not the mouse; `above`,
   // above its button, as tall as the room there; `over`, from that far down the window, over its button, where it fits
   // neither under it nor above it (a game's ports, from a card as tall as a phone's screen).
-  const [at, setAt] = useState<{ left: number; right: number; top: number; bottom: number; point?: true; keys?: true; above?: number; over?: number } | null>(null);
+  const [at, setAt] = useState<{ left: number; right: number; top: number; bottom: number; center: number; point?: true; keys?: true; above?: number; over?: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // What had focus when it opened at a point.
@@ -1638,7 +1850,7 @@ export function Popover({
     if (!at) return;
     // A dialog opened from it (Dialog's `over`) counts as in it: it stays open under that.
     const over = (n: EventTarget | null) => n instanceof Element && Boolean(n.closest("[data-over-menu]"));
-    const inside = (n: EventTarget | null) => n instanceof Node && Boolean(button.current?.contains(n) || panel.current?.contains(n) || over(n));
+    const inside = (n: EventTarget | null) => n instanceof Node && Boolean(button.current?.contains(n) || panel.current?.contains(n) || over(n) || (n instanceof Element && Boolean(panel.current?.matches(".port-choice-panel") && n.closest(".card-menu-panel"))));
     const away = (e: MouseEvent) => !inside(e.target) && close();
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || over(e.target)) return;
@@ -1677,7 +1889,9 @@ export function Popover({
     const r = button.current!.getBoundingClientRect();
     // The interface size zooms the page; the panel's position is set in unzoomed pixels (zoom.ts).
     const [z, box] = [boxZoom(), windowBox()];
+    const card = (button.current!.closest(".entry-card") ?? button.current!).getBoundingClientRect();
     setAt({
+      center: (card.left + card.width / 2) / z,
       left: r.left / z,
       right: (box.width - r.right) / z,
       top: r.bottom / z + 6,
@@ -1707,7 +1921,7 @@ export function Popover({
       if (!at) back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       // A point on the screen, as the pointer's is.
       const z = zoom();
-      setAt({ left: x / z, right: (window.innerWidth - x) / z, top: y / z, bottom: (window.innerHeight - y) / z, point: true });
+      setAt({ center: x / z, left: x / z, right: (window.innerWidth - x) / z, top: y / z, bottom: (window.innerHeight - y) / z, point: true });
     };
   // Opened at a point (a right-click, a long press, a key), or from its button by a key or a controller, the first item
   // that can be picked takes focus (not one disabled, which can't), so keys and controllers work in it at once.
@@ -1771,11 +1985,11 @@ export function Popover({
                 : up
                   ? { left: Math.max(8, at.left - 200), bottom: at.bottom }
                   : at.above !== undefined
-                    ? { ...(align ? { left: "auto", right: Math.max(8, at.right) } : { left: at.left }), bottom: at.bottom, maxHeight: at.above, overflowY: "auto" }
+                    ? { ...(align === "center" ? { left: at.center, transform: "translateX(-50%)" } : align ? { left: "auto", right: Math.max(8, at.right) } : { left: at.left }), bottom: at.bottom, maxHeight: at.above, overflowY: "auto" }
                     : at.over !== undefined
-                      ? { ...(align ? { left: "auto", right: Math.max(8, at.right) } : { left: at.left }), top: at.over, maxHeight: window.innerHeight / zoom() - at.over - 8, overflowY: "auto" }
+                      ? { ...(align === "center" ? { left: at.center, transform: "translateX(-50%)" } : align ? { left: "auto", right: Math.max(8, at.right) } : { left: at.left }), top: at.over, maxHeight: window.innerHeight / zoom() - at.over - 8, overflowY: "auto" }
                       : {
-                          ...(align ? { left: "auto", right: Math.max(8, at.right) } : { left: at.left }),
+                          ...(align === "center" ? { left: at.center, transform: "translateX(-50%)" } : align ? { left: "auto", right: Math.max(8, at.right) } : { left: at.left }),
                           top: at.top,
                           // No taller than the window below its button: a long panel (View, in a short window) scrolls inside.
                           // Above a phone's navigation bar and the controller hints too, or its last option sat under them.

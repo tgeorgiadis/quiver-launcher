@@ -60,7 +60,14 @@ test("the player's picture shows behind the library's grid and nowhere else, and
     await behind.waitFor({ state: "detached" });
     await p.locator(".topbar nav button", { hasText: "Library" }).click();
     await behind.waitFor({ state: "attached" });
-    await p.locator(".library-tile").first().click();
+    // The cards in full sight, and the mouse moved, as a player's is, for their hover looks (not while the keys were
+    // last used): hovered, the card shows its App page button.
+    await scroller.evaluate((m) => m.scrollTo(0, 0));
+    // A real mouse's move takes the keys' flag off (spatial.ts); WebKit's driven moves carry no movement to do it.
+    await p.evaluate(() => document.documentElement.removeAttribute("data-navigating"));
+    await p.mouse.move(1, 1);
+    await p.locator(".library-tile").first().hover();
+    await p.locator(".library-tile .tile-info").first().click();
     await p.locator(".app-page").first().waitFor();
     assert.equal(await behind.isVisible(), false, "not behind an app's page");
     await reach.press(a, "East");
