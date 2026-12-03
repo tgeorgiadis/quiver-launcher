@@ -117,12 +117,12 @@ function setUp(n) {
   });
   return { h, steam, vdf: join(config, "shortcuts.vdf"), config, requests };
 }
-const addAll = (s, requests, bypass = false) =>
-  s.app.executeAsync(
+// A big batch takes longer than WebDriver's 30 s script limit.
+const addAll = async (s, requests, bypass = false) => (await s.app.setTimeout({ script: 30 * 60_000 }), s.app.executeAsync(
     (requests, bypass, done) => window.__TAURI_INTERNALS__.invoke("add_selected_to_steam", { requests, bypass }).then(done, (e) => done("ERROR " + e)),
     requests,
     bypass,
-  );
+  ));
 async function until(check, ms, what) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (await check()) return; await new Promise((r) => setTimeout(r, 500)); }
