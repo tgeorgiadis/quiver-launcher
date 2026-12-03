@@ -358,6 +358,8 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
   const steamable = ids.filter((id) => installs[id]);
   const addAllToSteam = (bypass: boolean) => {
     const requests = steamable.map((id) => shortcutRequest(withOverrides(catalog[id], library.find((i) => i.id === id)?.overrides), installs[id], settings));
+    // Fetching every game's artwork takes a while for many games: say it's under way until the answer replaces it.
+    setNotice(plural(requests.length, { one: "Adding # app to Steam…", other: "Adding # apps to Steam…" }), { stays: true });
     void native.addSelectedToSteam(requests, bypass).then(
       (text) => setNotice(text),
       (e) => setNotice(String(e), { stays: true }),

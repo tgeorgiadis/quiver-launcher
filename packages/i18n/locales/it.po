@@ -138,6 +138,11 @@ msgstr ""
 msgid "{0, plural, one {# Port:} other {# Ports:}}"
 msgstr ""
 
+#. placeholder {0}: requests.length
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "{0, plural, one {Adding # app to Steam…} other {Adding # apps to Steam…}}"
+msgstr "{0, plural, one {Aggiunta di # app a Steam…} other {Aggiunta di # app a Steam…}}"
+
 #. placeholder {0}: library.apps.length
 #: ../../apps/launcher/src/old-library.tsx
 msgid "{0, plural, one {If you already installed it somewhere else, show Quiver the folder.} other {If you already installed them somewhere else, show Quiver the folder.}}"

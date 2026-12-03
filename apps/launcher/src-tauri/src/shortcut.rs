@@ -47,7 +47,7 @@ impl Target {
     }
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Art {
     pub icon: Option<String>,
@@ -88,7 +88,11 @@ pub fn file_name(name: &str) -> String {
 
 /// Downloads an image and saves it as PNG (or ICO on Windows), at most 256 pixels.
 pub async fn save_icon(url: &str, data: &Path, path: &Path) -> Result<PathBuf, String> {
-    let image = download_image(url, data).await?;
+    save_icon_image(&download_image(url, data).await?, path)
+}
+
+/// Saves an image as an icon: PNG (or ICO on Windows), at most 256 pixels.
+pub fn save_icon_image(image: &image::DynamicImage, path: &Path) -> Result<PathBuf, String> {
     let image = image.resize(256, 256, image::imageops::FilterType::Lanczos3);
     let path = path.with_extension(if cfg!(windows) { "ico" } else { "png" });
     std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;

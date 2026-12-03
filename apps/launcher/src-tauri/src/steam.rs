@@ -508,6 +508,10 @@ fn set(m: &mut Vec<(String, Vdf)>, key: &str, value: Vdf) {
 /// Steam's install folders on this computer.
 fn steam_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
+    // End-to-end tests give Quiver a Steam folder of their own, away from the computer's Steam.
+    if let Some(root) = std::env::var_os("QUIVER_STEAM_ROOT") {
+        roots.push(PathBuf::from(root));
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -970,11 +974,92 @@ fn without_tool(text: &str, id: u32) -> Option<String> {
     None
 }
 
+/// The shortcuts in a file Add to Steam queued: one, or a batch's several.
+pub fn queued(bytes: &[u8]) -> Option<Vec<Shortcut>> {
+    serde_json::from_slice::<Vec<Shortcut>>(bytes).ok().or_else(|| serde_json::from_slice::<Shortcut>(bytes).ok().map(|s| vec![s]))
+}
+
+/// The files Add to Steam left in the data folder for when Steam closes (`steam-<folder>.json`,
+/// `steam-selected-<time>.json`), oldest first, so a later change to the same shortcut wins.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn queued_files(data: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(data)
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter(|e| {
+                    let name = e.file_name().to_string_lossy().into_owned();
+                    name.starts_with("steam-") && name.ends_with(".json") && name != "steam-upgrade.json"
+                })
+                .map(|e| (e.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH), e.path()))
+                .collect()
+        })
+        .unwrap_or_default();
+    found.sort();
+    found.into_iter().map(|(_, path)| path).collect()
+}
+
+/// Whether this Quiver is already waiting for Steam to close (wait_in_background).
+#[cfg(windows)]
+static WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Waits, on a thread of this Quiver's, for Steam to close, then writes every shortcut queued in the data folder `data`.
+/// One wait at a time takes them all, however many games or batches were queued.
+#[cfg(windows)]
+pub fn wait_in_background(data: PathBuf) {
+    use std::sync::atomic::Ordering::SeqCst;
+    if WAITING.swap(true, SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || loop {
+        apply_queued(&data, || std::thread::sleep(Duration::from_secs(1)));
+        WAITING.store(false, SeqCst);
+        // One queued just as this wait ended: wait for it too, unless another wait has started.
+        if queued_files(&data).is_empty() || WAITING.swap(true, SeqCst) {
+            return;
+        }
+    });
+}
+
+/// Waits until nothing is queued in `data`: once Steam has stayed closed a few seconds, everything queued so far goes
+/// in one write. Steam saves its own copy of shortcuts.vdf as it exits, and may start again at once (a Steam Deck
+/// switching to Game Mode), so it has to stay closed for a while first. `tick` waits a second between looks.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn apply_queued(data: &Path, tick: impl Fn()) {
+    let mut closed = 0;
+    loop {
+        let files = queued_files(data);
+        if files.is_empty() {
+            return;
+        }
+        closed = if running() { 0 } else { closed + 1 };
+        if closed >= 5 {
+            let mut all = Vec::new();
+            let mut read = Vec::new();
+            for file in files {
+                let Ok(bytes) = std::fs::read(&file) else {
+                    read.push(file);
+                    continue;
+                };
+                all.extend(queued(&bytes).unwrap_or_default());
+                read.push(file);
+            }
+            // Written, or not writable with Steam closed (its file can't be read, say): either way not tried again.
+            // Steam started again meanwhile: they wait for it to close.
+            if all.is_empty() || apply_all(&all).is_ok() || !running() {
+                for file in read {
+                    let _ = std::fs::remove_file(file);
+                }
+            }
+        }
+        tick();
+    }
+}
+
 /// `--add-to-steam <file>`: waits for Steam to close, then writes the shortcut, or the shortcuts queued by Add to Steam.
 pub fn wait_and_apply(file: &Path) {
     let Ok(bytes) = std::fs::read(file) else { return };
-    let one = || serde_json::from_slice::<Shortcut>(&bytes).ok().map(|s| vec![s]);
-    let Some(all) = serde_json::from_slice::<Vec<Shortcut>>(&bytes).ok().or_else(one) else {
+    let Some(all) = queued(&bytes) else {
         let _ = std::fs::remove_file(file);
         return;
     };
@@ -1315,6 +1400,27 @@ mod tests {
         assert!(serde_json::from_slice::<Vec<Shortcut>>(&one).is_err());
         assert!(serde_json::from_slice::<Shortcut>(&one).is_ok_and(|s| s.appid.is_none() && !s.drop_proton));
         assert_eq!(serde_json::from_slice::<Vec<Shortcut>>(&several).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn what_add_to_steam_queued_is_found_oldest_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str, secs: u64| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, b"[]").unwrap();
+            let when = std::time::SystemTime::now() - Duration::from_secs(secs);
+            std::fs::File::options().write(true).open(&path).unwrap().set_modified(when).unwrap();
+        };
+        at("steam-selected-2.json", 10);
+        at("steam-game.json", 20);
+        at("steam-upgrade.json", 30);
+        at("steam-art.png", 40);
+        at("settings.json", 50);
+        let names: Vec<String> = queued_files(dir.path()).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["steam-game.json", "steam-selected-2.json"]);
+        assert_eq!(queued(&serde_json::to_vec(&shortcut("A")).unwrap()).map(|all| all.len()), Some(1));
+        assert_eq!(queued(&serde_json::to_vec(&[shortcut("A"), shortcut("B")]).unwrap()).map(|all| all.len()), Some(2));
+        assert!(queued(b"not json").is_none());
     }
 
     #[test]
