@@ -1413,10 +1413,6 @@ msgstr "所有公告"
 msgid "All apps"
 msgstr "所有應用程式"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "All consoles"
-msgstr "所有主機"
-
 #: ../../apps/launcher/src/discussions.tsx
 msgid "All discussions"
 msgstr ""
@@ -1438,6 +1434,10 @@ msgstr "所有平臺"
 #: ../../apps/launcher/src/library.tsx
 msgid "All project types"
 msgstr "所有專案型別"
+
+#: ../../apps/launcher/src/library.tsx
+msgid "All systems"
+msgstr "所有系統"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "All tags"
@@ -1520,11 +1520,6 @@ msgstr "任意 AI 使用情況"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library.tsx
-msgid "Any console"
-msgstr "任意主機"
-
-#: ../../apps/launcher/src/App.tsx
-#: ../../apps/launcher/src/library.tsx
 msgid "Any project type"
 msgstr "任意專案型別"
 
@@ -1535,6 +1530,11 @@ msgstr "任意設定"
 #: ../../apps/launcher/src/library.tsx
 msgid "Any source"
 msgstr "任意來源"
+
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "Any system"
+msgstr "任意系統"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "Any tag"
@@ -2629,11 +2629,6 @@ msgstr "社群移植版和復刻作品"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Confirm / Select"
 msgstr "確認 / 選擇"
-
-#: ../../apps/launcher/src/App.tsx
-#: ../../apps/launcher/src/library.tsx
-msgid "Console"
-msgstr "主機"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Consoles"
@@ -8065,6 +8060,13 @@ msgstr ""
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Sync saves through a folder"
 msgstr ""
+
+#. Filter by the console or system an app is for
+#. Filter by the console or system an app is for
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "System"
+msgstr "系統"
 
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "System folder names and places"
