@@ -41,14 +41,14 @@ test("Ctrl+click selects, Shift+click selects a range, and a click then selects 
     // in after the first, and a range taken from fewer would miss them).
     await s.until(async () => (await page.locator("article[data-tick]").count()) === state().library.length);
     const slugs = await page.$$eval("article[data-tick]", (els) => els.map((el) => el.dataset.slug));
-    await card(page, slugs[0]).locator(".card-open").click({ modifiers: ["Control"] });
+    await card(page, slugs[0]).click({ modifiers: ["Control"] });
     await bar(page).waitFor();
     assert.match(await bar(page).innerText(), /1 selected/);
-    await card(page, slugs.at(-1)).locator(".card-open").click({ modifiers: ["Shift"] });
+    await card(page, slugs.at(-1)).click({ modifiers: ["Shift"] });
     await s.until(async () => (await ticked(page)).length === slugs.length);
     assert.deepEqual((await ticked(page)).sort(), [...slugs].sort());
     // A plain click now unselects, and no app page opens.
-    await card(page, slugs.at(-1)).locator(".card-open").click();
+    await card(page, slugs.at(-1)).click();
     await s.until(async () => (await ticked(page)).length === slugs.length - 1);
     assert.equal(await page.locator(".page-layer:not([hidden])").count(), 0, "no app's page opened");
     await page.keyboard.press("Escape");
@@ -64,10 +64,10 @@ test("Select in an app's menu starts selecting, and the bar puts them all on a p
   const s = await open();
   const { page } = s;
   try {
-    await card(page, "tampered-port").locator(".card-open").click({ button: "right" });
+    await card(page, "tampered-port").click({ button: "right" });
     await page.getByRole("menuitem", { name: "Select", exact: true }).click();
     await bar(page).waitFor();
-    await card(page, "test-port").locator(".card-open").click();
+    await card(page, "test-port").click();
     assert.match(await bar(page).innerText(), /2 selected/);
 
     // One of the two is on Weekend: half ticked; a click puts both on it.
@@ -102,8 +102,8 @@ test("Undo on the toast after hiding shows them again, still selected", async ()
   const s = await open();
   const { page } = s;
   try {
-    await card(page, "test-port").locator(".card-open").click({ modifiers: ["Control"] });
-    await card(page, "tampered-port").locator(".card-open").click();
+    await card(page, "test-port").click({ modifiers: ["Control"] });
+    await card(page, "tampered-port").click();
     await bar(page).getByRole("button", { name: "Hide from library" }).click();
     await card(page, "test-port").waitFor({ state: "detached" });
     const toast = page.locator(".toast");
@@ -150,9 +150,9 @@ test("Uninstall asks once for every app selected, naming them", async () => {
   const { page } = s;
   try {
     await page.keyboard.down("Control");
-    await card(page, "test-port").locator(".card-open").click();
-    await card(page, "tampered-port").locator(".card-open").click();
-    await card(page, "test-remake").locator(".card-open").click();
+    await card(page, "test-port").click();
+    await card(page, "tampered-port").click();
+    await card(page, "test-remake").click();
     await page.keyboard.up("Control");
     await bar(page).getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Uninstall 2 apps…" }).click();
@@ -185,9 +185,9 @@ test("Add selected to Steam sends the installed apps, through Quiver or bypassin
     });
     const selectAll = async () => {
       await page.keyboard.down("Control");
-      await card(page, "test-port").locator(".card-open").click();
-      await card(page, "tampered-port").locator(".card-open").click();
-      await card(page, "test-remake").locator(".card-open").click();
+      await card(page, "test-port").click();
+      await card(page, "tampered-port").click();
+      await card(page, "test-remake").click();
       await page.keyboard.up("Control");
       await bar(page).waitFor();
     };
@@ -221,7 +221,7 @@ test("with Steam running Quiver on Windows, Add selected to Steam says why inste
   const { page } = s;
   try {
     await page.keyboard.down("Control");
-    await card(page, "test-port").locator(".card-open").click();
+    await card(page, "test-port").click();
     await page.keyboard.up("Control");
     await bar(page).getByRole("button", { name: "More" }).click();
     await page.locator(".game-menu-note", { hasText: "Steam is running Quiver" }).waitFor();

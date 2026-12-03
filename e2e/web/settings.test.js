@@ -60,7 +60,10 @@ test("the player's picture shows behind the library's grid and nowhere else, and
     await behind.waitFor({ state: "detached" });
     await p.locator(".topbar nav button", { hasText: "Library" }).click();
     await behind.waitFor({ state: "attached" });
-    await p.locator(".library-tile").first().click();
+    // The mouse moved, as a player's is, for the cards' hover looks (not while the keys were last used).
+    await p.mouse.move(1, 1);
+    await p.locator(".library-tile").first().hover();
+    await p.locator(".library-tile .tile-info").first().click();
     await p.locator(".app-page").first().waitFor();
     assert.equal(await behind.isVisible(), false, "not behind an app's page");
     await reach.press(a, "East");

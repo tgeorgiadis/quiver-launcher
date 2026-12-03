@@ -97,6 +97,11 @@ for (const [device, theme] of [
       await whole(true);
       await page.screenshot({ path: join(folder, `${name}.png`), fullPage: true });
       await whole(false);
+      // The whole page's picture leaves the phone's screen emulated as a mouse's (a fine pointer that hovers), on which a
+      // library card leaves its clicks to its buttons (app.css): the phone's touch, back on.
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+      await cdp.detach();
       assert.deepEqual(await sideways(page), { by: 0, elements: [] }, `${name} scrolls sideways`);
       assert.deepEqual(await cutOff(page), [], `${name} has text cut off at the edge`);
       assert.deepEqual(await squeezed(page), [], `${name} has text squeezed to a few letters a line`);
@@ -115,7 +120,7 @@ for (const [device, theme] of [
       await tap(/^View/);
       await check("02-library-view");
       await page.keyboard.press("Escape");
-      await page.locator(".library-tools").getByRole("button", { name: "Filters" }).click();
+      await page.locator(".library-bar .search").getByRole("button", { name: "Filters" }).click();
       await check("03-library-filters");
     });
 

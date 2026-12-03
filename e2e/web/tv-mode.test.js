@@ -111,7 +111,9 @@ test("TV mode's library has Group by and View options, for what TV mode leaves t
     const panel = p.locator(".view-panel");
     await panel.waitFor();
     // Its sections open folded.
-    for (const head of await panel.locator('.view-section-head[aria-expanded="false"]').all()) await head.click();
+    // One at a time: each opened, the folded ones left are fewer.
+    const folded = panel.locator('.view-section-head[aria-expanded="false"]');
+    while (await folded.count()) await folded.first().click();
     for (const name of ["Combine same game", "Banners", "Card names", "Card details"]) await panel.getByText(name).waitFor();
     for (const name of ["Layout", "Card image", "Card size"]) assert.equal(await panel.getByText(name, { exact: true }).count(), 0, `${name} is TV mode's`);
 

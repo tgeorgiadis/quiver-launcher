@@ -228,7 +228,7 @@ test("a game's card: Y lists its ports, B and Get there put the focus back on th
     // Got, and done: A on the card starts the port just got, not the one played before, and says so.
     await get();
     await g.execute(() => window.__installs.get("entry_test-remake").resolve({}));
-    await game.until(() => g.execute(() => document.querySelector('article[data-game="test-port"] .tile-play')?.innerText.includes("Test Remake") ?? false));
+    await game.until(() => g.execute(() => { const play = document.querySelector('article[data-game="test-port"] .tile-play'); return (play?.title || play?.dataset.tip || "").includes("Test Remake"); }));
     await reach.press(g, "South");
     await game.until(() => g.execute(() => window.__calls.some((c) => c.cmd === "launch" && c.args.id === "entry_test-remake")));
   } finally {

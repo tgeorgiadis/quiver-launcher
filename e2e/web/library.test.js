@@ -245,7 +245,7 @@ test("the library's sidebar rows line up: one icon size and one name column", as
 test("A on a dropdown opens its options: the d-pad goes through them, A picks one, and B closes them and goes no further", async () => {
   await home();
   await open("button", { text: "Library" });
-  const SORT = ".library-tools select[aria-label=Sort]";
+  const SORT = ".library-bar select[aria-label=Sort]";
   const picked = () => app.execute((q) => document.querySelector(q).selectedOptions[0].label, SORT);
   const inList = () => app.execute(() => Boolean(document.querySelector(".select-picker")?.contains(document.activeElement)));
   const was = await picked();
@@ -281,7 +281,7 @@ test("A on a dropdown opens its options: the d-pad goes through them, A picks on
 test("a click on a dropdown opens Quiver's list, not the system's: a click picks, a second click or Escape closes it, and the keys open it too", async () => {
   await home();
   await open("button", { text: "Library" });
-  const SORT = ".library-tools select[aria-label=Sort]";
+  const SORT = ".library-bar select[aria-label=Sort]";
   const picked = () => app.execute((q) => document.querySelector(q).selectedOptions[0].label, SORT);
   const list = page.locator(".select-picker");
   const was = await picked();

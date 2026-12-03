@@ -14,7 +14,8 @@ test("saying no to administrator rights for a program isn't an error; its failin
       const answers = ["cancelled", "Couldn't start port.exe: it broke."];
       window.__TAURI_INTERNALS__.invoke = (cmd, args) => (cmd === "launch" ? Promise.reject(answers.shift()) : invoke(cmd, args));
     });
-    await own.page.locator('article[data-slug="test-port"] .card-open').first().click();
+    await own.page.locator('article[data-slug="test-port"]').first().hover();
+    await own.page.locator('article[data-slug="test-port"] .tile-info').first().click();
     const play = own.page.getByRole("button", { name: "Play", exact: true }).first();
     await play.click();
     await own.page.evaluate(() => new Promise((r) => setTimeout(r, 100)));

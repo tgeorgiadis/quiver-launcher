@@ -79,7 +79,8 @@ test("a playlist keeps Managed by alone, and its dialog can change it", async ()
   await page.locator(".playlist-tab").filter({ hasText: "By hand" }).locator("button").nth(1).click();
   await page.getByText("Edit", { exact: true }).click();
   const choice = dialog().getByLabel("Managed by", { exact: true });
-  assert.equal(await choice.inputValue(), "manual");
+  // What's picked shows on its pill, after the dropdown, which stays on its name.
+  await dialog().getByRole("button", { name: "Remove filter Manually managed" }).waitFor();
   await choice.selectOption("quiver");
   await dialog().locator("button.primary").click();
   await card("Test Remake").waitFor();

@@ -25,7 +25,8 @@ async function open(state, answers = {}) {
       return invoke(cmd, args);
     };
   }, answers);
-  await own.page.locator('article[data-slug="test-port"] .card-open').first().click();
+  await own.page.locator('article[data-slug="test-port"]').first().hover();
+  await own.page.locator('article[data-slug="test-port"] .tile-info').first().click();
   return own;
 }
 /** Play on the app's page: "Set up and play" while the game still needs its copy. */
