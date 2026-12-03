@@ -3321,7 +3321,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       let portFiles = saved.portFiles;
       if (desktop && !withoutCopy) {
         const starting = { ...saved.launch, copies: launchCopies(catalog[id], saved), ...(setupFile ? { setupFile } : {}) };
-        const missing = await native.portPrepareMissing(saved.folder, saved.dir, starting).catch(() => []);
+        const missing = (await native.portPrepareMissing(saved.folder, saved.dir, starting).catch(() => null)) ?? [];
         const asked = portFilesFor(catalog[id], saved, missing);
         if (asked.length || portFiles?.length) {
           portFiles = asked;
