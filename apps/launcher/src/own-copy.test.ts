@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SetupFile } from "@quiverlauncher/api";
-import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, rankCopies, setupFiles, sizeText, withCopyFolder } from "./own-copy";
+import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setupFiles, sizeText, withCopyFolder } from "./own-copy";
 
 describe("copy folders", () => {
   const folders = { n64: ["D:/roms/n64", "E:/n64"], ps1: ["D:/roms/ps1"], [EVERY_CONSOLE]: ["D:/roms", "E:/n64"] };
@@ -157,5 +157,31 @@ describe("own copy", () => {
     expect(sizeText(500)).toBe("1 KB");
     expect(sizeText(32 * 1024 * 1024)).toBe("32 MB");
     expect(sizeText(7.3 * 1024 ** 3)).toBe("7.3 GB");
+  });
+});
+
+describe("what the port's own setup step needs", () => {
+  const missing = (id: string, more = {}) => ({ id, label: "Your base game", folder: false, extensions: ["nsp"], ...more });
+  const copy = { path: "D:/g.nsp", at: 1 };
+
+  it("is asked for at Play, and handed to the step by the port's name for it", () => {
+    const portFiles = portFilesFor(undefined, {}, [missing("game")]);
+    expect(portFiles).toEqual([{ id: "port-game", portInput: "game", label: "Your base game", prompt: "Your base game", extensions: ["nsp"], accepted: [] }]);
+    expect(copiesNeeded(undefined, { portFiles }, "windows").map((f) => f.id)).toEqual(["port-game"]);
+    const given = { portFiles, copies: { "port-game": copy } };
+    expect(copiesNeeded(undefined, given, "windows")).toEqual([]);
+    expect(launchCopies(undefined, given)).toEqual([{ portInput: "game", path: "D:/g.nsp" }]);
+    // Kept while the player's copy is there; let go when the step no longer needs it.
+    expect(portFilesFor(undefined, given, [])).toEqual(portFiles);
+    expect(portFilesFor(undefined, { portFiles }, [])).toEqual([]);
+  });
+
+  it("uses the catalog's own words and choice, and asks for one the catalog calls optional", () => {
+    const update: SetupFile = { id: "up", portInput: "update", label: "Update 4.0.0", required: false, accepted: [] };
+    const entry = { launcher: { setupFiles: [update] } } as unknown as Parameters<typeof setupFiles>[0];
+    const portFiles = portFilesFor(entry, {}, [missing("update")]);
+    expect(copiesNeeded(entry, { portFiles }, "windows")).toEqual([{ ...update, required: true }]);
+    expect(setupFiles(entry, "windows", { portFiles })).toHaveLength(1);
+    expect(launchCopies(entry, { portFiles, copies: { up: copy } })).toEqual([{ portInput: "update", path: "D:/g.nsp" }]);
   });
 });

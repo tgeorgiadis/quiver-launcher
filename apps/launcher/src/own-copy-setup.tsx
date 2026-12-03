@@ -22,7 +22,7 @@ const folderOf = (path: string) => path.slice(0, Math.max(0, path.length - fileN
  */
 export function OwnCopyChips({ entry, install }: { entry: Entry; install: Install }) {
   const { config, setUpCopy } = useLauncher();
-  const files = setupFiles(entry, config.os);
+  const files = setupFiles(entry, config.os, install);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
   // A copy put in place before may have gone since: a drive unplugged, a file moved.
@@ -121,7 +121,7 @@ export function OwnCopyPrompt() {
   const { settingUpCopy: asking, setUpCopy, catalog, installs, config, settings, setSettings, consoles, setCopy, play } = useLauncher();
   const entry = asking ? catalog[asking.id] : undefined;
   const install = asking ? installs[asking.id] : undefined;
-  const files = setupFiles(entry, config.os);
+  const files = setupFiles(entry, config.os, install);
   // The one asked for, or each the game still needs in turn: the first left, as each set up drops out.
   const queue = asking?.fileId ? files.filter((f) => f.id === asking.fileId) : files.filter((f) => !install?.copies?.[f.id] && f.required !== false && delivered(f));
   const [placedCount, setPlacedCount] = useState(0);

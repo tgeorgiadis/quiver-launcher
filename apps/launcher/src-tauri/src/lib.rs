@@ -2581,6 +2581,14 @@ async fn port_prepare_needed(data: State<'_, Data>, folder: String, dir: Option<
     Ok(port_prepare::needed(&data.0, &m, &app_dir, &launch::port_inputs(&launch.copies)).map(|step| PrepareAsk { label: step.label }))
 }
 
+/// The files the port's own setup step needs that the player hasn't given (port_prepare.rs), for Play to ask for first.
+#[tauri::command]
+async fn port_prepare_missing(data: State<'_, Data>, folder: String, dir: Option<String>, launch: launch::LaunchOptions) -> Result<Vec<port_prepare::Missing>, String> {
+    let Ok(app_dir) = present_app_dir(&data, &folder, dir) else { return Ok(Vec::new()) };
+    let Some(m) = port_setup::read(&app_dir, launch.setup_file.as_deref()) else { return Ok(Vec::new()) };
+    Ok(port_prepare::missing(&data.0, &m, &app_dir, &launch::port_inputs(&launch.copies)))
+}
+
 /// Setup steps running, by app id: set to stop one.
 #[derive(Default)]
 struct Preparing(std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<std::sync::atomic::AtomicBool>>>);
@@ -3689,6 +3697,7 @@ pub fn run() {
             found_program,
             find_copies,
             port_prepare_needed,
+            port_prepare_missing,
             port_prepare,
             port_prepare_stop,
             open_setup_log,

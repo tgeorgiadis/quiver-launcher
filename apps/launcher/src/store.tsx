@@ -7,7 +7,7 @@
  */
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { msg, plural, t } from "@lingui/core/macro";
-import { ApiError, createClient, createGithub, createGitlab, createProviders, githubAsset, githubProvider, githubRepository, parseRepository, toRef, type Asset, type Client, type Console, type Entry, type Github, type Gitlab, type Os, type HistoryRelease, type Release, type ReleaseScan, type ReleaseStatus, type UnverifiedRelease, type Verified, type Withdrawn, type Providers, type RepositoryRef } from "@quiverlauncher/api";
+import { ApiError, createClient, createGithub, createGitlab, createProviders, githubAsset, githubProvider, githubRepository, parseRepository, toRef, type Asset, type Client, type Console, type Entry, type Github, type Gitlab, type Os, type HistoryRelease, type Release, type SetupFile, type ReleaseScan, type ReleaseStatus, type UnverifiedRelease, type Verified, type Withdrawn, type Providers, type RepositoryRef } from "@quiverlauncher/api";
 import type { HiddenApp } from "./browse-hidden";
 import { hideOnApp, shownTags, type HiddenTags } from "./catalog-tags";
 import type { GameFailure } from "./game-report";
@@ -28,7 +28,7 @@ import { followTheme, type Theme } from "./theme";
 import type { LibraryView } from "./view";
 import { nearestInterfaceSize, pageZoom } from "./zoom";
 import { setupFileText } from "./port-setup";
-import { copiesNeeded, launchCopies } from "./own-copy";
+import { copiesNeeded, launchCopies, portFilesFor } from "./own-copy";
 import { reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn } from "./saves";
 import { reportMissedPrograms, startPatterns } from "./start-programs";
 import { folderBeforePlay } from "./sync-folder";
@@ -166,6 +166,8 @@ export type Install = {
   files?: string[];
   /** The player's own copies of its game, by the catalog's setup file id (own-copy.ts). Kept through updates. */
   copies?: Record<string, OwnCopy>;
+  /** The files its own setup step asked for at Play that the catalog doesn't ask for (own-copy.ts portFilesFor). Kept through updates. */
+  portFiles?: SetupFile[];
 };
 /**
  * The player's copy of an app's game, checked and put where the app reads it; or, `yours`, one the player says they
@@ -2855,7 +2857,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const dir = into && !msi ? done.dir : i[entry.id]?.dir;
         const inApps = into && !msi ? Boolean(group) || appsFolders(i, config.appsDir).some((f) => samePath(f.path, into)) : i[entry.id]?.inApps;
         const kept = into && !msi ? group : i[entry.id]?.group;
-        return { ...i, [entry.id]: { dir, ...(inApps ? { inApps: true as const } : {}), ...(kept ? { group: kept } : {}), lastPlayed: i[entry.id]?.lastPlayed, ...(installedAt ? { installedAt } : {}), playTime: i[entry.id]?.playTime, ...(i[entry.id]?.copies ? { copies: i[entry.id].copies } : {}), ...(launch ? { launch } : {}), ...(updates ? { updates } : {}), ...(skip ? { skip } : {}), ...(declined ? { declined } : {}), ...(unverified ? { unverified: true } : {}), ...(blocked ? { blocked } : {}), ...(checksum ? { checksum } : {}), ...(pick ? { pick } : {}), ...(format ? { format: format as Install["format"] } : {}), ...(files ? { files } : {}), version: release.version, releasedAt: release.releasedAt, releaseId: release.id, folder, executables: msi ? [] : executables, ...(done.installer ? { installer: done.installer, ...(program ? { program } : {}) } : {}), ...(done.setup ? { setup: true as const } : {}), ...(wine ? { wine: true } : {}) } };
+        return { ...i, [entry.id]: { dir, ...(inApps ? { inApps: true as const } : {}), ...(kept ? { group: kept } : {}), lastPlayed: i[entry.id]?.lastPlayed, ...(installedAt ? { installedAt } : {}), playTime: i[entry.id]?.playTime, ...(i[entry.id]?.copies ? { copies: i[entry.id].copies } : {}), ...(i[entry.id]?.portFiles ? { portFiles: i[entry.id].portFiles } : {}), ...(launch ? { launch } : {}), ...(updates ? { updates } : {}), ...(skip ? { skip } : {}), ...(declined ? { declined } : {}), ...(unverified ? { unverified: true } : {}), ...(blocked ? { blocked } : {}), ...(checksum ? { checksum } : {}), ...(pick ? { pick } : {}), ...(format ? { format: format as Install["format"] } : {}), ...(files ? { files } : {}), version: release.version, releasedAt: release.releasedAt, releaseId: release.id, folder, executables: msi ? [] : executables, ...(done.installer ? { installer: done.installer, ...(program ? { program } : {}) } : {}), ...(done.setup ? { setup: true as const } : {}), ...(wine ? { wine: true } : {}) } };
       });
       setJobs(({ [entry.id]: _, ...rest }) => rest);
       setFinished((f) => [{ id: entry.id, version: release.version, update: Boolean(from), at: Date.now() }, ...f.filter((d) => d.id !== entry.id)]);
@@ -3304,10 +3306,27 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const shown = why && shortcut.hidden ? native.shortcutWindow(true).catch(() => {}) : Promise.resolve();
         void shown.then(() => native.shortcutRefuse(shortcut.request, why ?? "")).catch(() => {});
       };
-      const install = installs[id];
-      if (!install) return refuse(shortcut ? t`That shortcut's app isn't installed any more.` : undefined);
-      const name = catalog[id]?.projectName ?? install.folder;
+      const saved = installs[id];
+      if (!saved) return refuse(shortcut ? t`That shortcut's app isn't installed any more.` : undefined);
+      const name = catalog[id]?.projectName ?? saved.folder;
       if (appMoves[id]) return refuse(t`Wait for it to finish moving, then play it.`);
+      // What the port's own setup file starts its program with, for a catalog app whose folder holds none (port-setup.ts).
+      const desktop = config.os !== "android" && config.os !== "ios";
+      const slug = catalog[id]?.slug;
+      const setupFile = slug && desktop ? await setupFileText(client, slug) : undefined;
+      // The files its own setup step needs and the player hasn't given, whatever the catalog asks for: asked for with
+      // the catalog's, rather than the step run to fail without them.
+      let portFiles = saved.portFiles;
+      if (desktop && !withoutCopy) {
+        const starting = { ...saved.launch, copies: launchCopies(catalog[id], saved), ...(setupFile ? { setupFile } : {}) };
+        const missing = await native.portPrepareMissing(saved.folder, saved.dir, starting).catch(() => []);
+        const asked = portFilesFor(catalog[id], saved, missing);
+        if (asked.length || portFiles?.length) {
+          portFiles = asked;
+          setInstalls((i) => (i[id] ? { ...i, [id]: { ...i[id], portFiles: asked } } : i));
+        }
+      }
+      const install: Install = portFiles ? { ...saved, portFiles } : saved;
       // The game needs the player's own copy, which Quiver gets to it: asked for first.
       // From a shortcut too, which waits meanwhile: a Quiver it started shows its window for the question, and
       // whatever the player chooses that plays (the copy, Play without it, already set up) starts it through the shortcut.
@@ -3377,8 +3396,6 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       if (savesOn(config.os)) await native.savesWatch(savesOf(id, { ...install, program }, catalog[id])).catch(() => {});
       // The catalog's programs as they are now: a fix to them reaches this app without an update.
       const patterns = program || launch?.executable ? install.executables : startPatterns(install, entry, config.os);
-      // What the port's own setup file starts its program with, for a catalog app whose folder holds none (port-setup.ts).
-      const setupFile = entry?.slug && config.os !== "android" && config.os !== "ios" ? await setupFileText(client, entry.slug) : undefined;
       const starting = setupFile ? { ...launch, setupFile } : launch;
       // The port's own setup step first, when it hasn't run for this release or these copies (port_prepare.rs), in a
       // window a shortcut's Quiver shows for it. It failing, or the player stopping it, starts nothing.

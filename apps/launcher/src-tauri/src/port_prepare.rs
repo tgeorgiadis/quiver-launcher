@@ -189,6 +189,86 @@ pub fn words(step: &Step, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>, wi
     (args, env)
 }
 
+// ---- What it still needs ----
+
+/// A file the step needs that the player hasn't given, as the port's setup file describes it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Missing {
+    pub id: String,
+    pub label: String,
+    /// Only a folder will do.
+    pub folder: bool,
+    pub extensions: Vec<String>,
+}
+
+/// The formats an input takes, as the file lists them.
+fn formats(input: &Value) -> impl Iterator<Item = &Value> {
+    input.get("formats").and_then(Value::as_array).into_iter().flatten()
+}
+
+fn extensions(format: &Value) -> Vec<String> {
+    strings(format.get("extensions")).into_iter().map(|e| e.trim_start_matches('.').to_lowercase()).collect()
+}
+
+/// The file's word on whether input `id` goes with the copies given: `Some` when a format of one of them says which
+/// inputs it requires (an .nsp needs keys, a folder doesn't), None when no format mentions it.
+fn required_by(list: &[Value], id: &str, inputs: &BTreeMap<String, PathBuf>) -> Option<bool> {
+    let mut mentioned = false;
+    let mut required = false;
+    for input in list {
+        let given = input.get("id").and_then(Value::as_str).and_then(|i| inputs.get(i));
+        for format in formats(input) {
+            if !strings(format.get("requires")).iter().any(|r| r == id) {
+                continue;
+            }
+            mentioned = true;
+            let Some(path) = given else { continue };
+            let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+            required |= ext.is_some_and(|e| extensions(format).contains(&e));
+        }
+    }
+    mentioned.then_some(required)
+}
+
+/// The files the player must give before the step can do its work. Empty when it has run or left its files (`done`),
+/// when it isn't known how to tell (no `done`: the player may have set the port up in its own window), or when
+/// nothing is missing. Files the port calls optional aren't asked for, nor ones it downloads or shares (`runtime`).
+pub fn missing(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Vec<Missing> {
+    let Some(step) = step(m) else { return Vec::new() };
+    let done = done(m);
+    let all_there = done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()));
+    // One that keeps its copy builds again without it, once it has had it.
+    if done.is_empty() || all_there || (step.keeps_copy && ran_before(data_dir, app_dir)) {
+        return Vec::new();
+    }
+    let used = inputs_used(&step);
+    let none = Vec::new();
+    let list = m.inputs.as_array().unwrap_or(&none);
+    list.iter()
+        .filter_map(|input| {
+            let id = input.get("id").and_then(Value::as_str)?;
+            if !used.iter().any(|u| u == id) || inputs.contains_key(id) {
+                return None;
+            }
+            let optional = input.get("optional").and_then(Value::as_bool) == Some(true);
+            let wanted = match input.get("role").and_then(Value::as_str) {
+                // Which kind of copy was given decides, when the file says; else whether it's optional.
+                Some("key") => required_by(list, id, inputs).unwrap_or(!optional),
+                None | Some("game" | "disc" | "update" | "dlc") => !optional,
+                _ => false,
+            };
+            if !wanted {
+                return None;
+            }
+            let files: Vec<&Value> = formats(input).filter(|f| f.get("type").and_then(Value::as_str) != Some("folder")).collect();
+            let mut exts: Vec<String> = files.iter().flat_map(|f| extensions(f)).collect();
+            exts.dedup();
+            let label = input.get("label").and_then(Value::as_str).map(str::trim).filter(|l| !l.is_empty()).unwrap_or(id);
+            Some(Missing { id: id.into(), label: label.chars().take(200).collect(), folder: files.is_empty() && formats(input).next().is_some(), extensions: exts })
+        })
+        .collect()
+}
+
 // ---- When it runs ----
 
 #[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
@@ -234,6 +314,11 @@ fn key(app_dir: &Path) -> String {
     app_dir.to_string_lossy().into_owned()
 }
 
+/// Whether the step ever worked here, for any release.
+fn ran_before(data_dir: &Path, app_dir: &Path) -> bool {
+    all_ran(data_dir).contains_key(&key(app_dir))
+}
+
 /// Whether Quiver ran the step for the release installed (from any copies).
 pub fn ran(data_dir: &Path, m: &Manifest, app_dir: &Path) -> bool {
     let Some(step) = step(m) else { return false };
@@ -243,13 +328,14 @@ pub fn ran(data_dir: &Path, m: &Manifest, app_dir: &Path) -> bool {
 /// The step, when Play should run it before the game starts: it hasn't run for this release, or ran from other copies
 /// than the player's now, or a file it leaves is gone. Not when it builds from copies of the player's and one it needs
 /// (`needs`: a disc, not a DLC or keys) isn't given: it couldn't do its work, and would
-/// only stop with its usage (Lost Odyssey Recompiled's `--disc1` left out). Play then starts the port as it is, whose
+/// only stop with its usage, as would one that keeps its copy and hasn't had it yet (Lost Odyssey Recompiled's `--disc1` left out). Play then starts the port as it is, whose
 /// own window takes the player through it. One set up another way (its files are all there, and Quiver never ran it)
 /// is left as it is.
 pub fn needed(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Option<Step> {
     let step = step(m)?;
     let used = inputs_used(&step);
-    if used.iter().any(|id| !inputs.contains_key(id) && needs(m, id)) && !step.keeps_copy {
+    let kept = step.keeps_copy && ran_before(data_dir, app_dir);
+    if used.iter().any(|id| !inputs.contains_key(id) && needs(m, id)) && !kept {
         return None;
     }
     let before = all_ran(data_dir).remove(&key(app_dir));
@@ -524,7 +610,9 @@ mod tests {
         let app = other.path();
         std::fs::write(app.join("game.exe"), "v1").unwrap();
         let m = manifest(r#"{"format":1,"prepare":{"program":"game.exe","args":["--game={input:game}"],"done":["{install}/build/game.pak"],"keeps_copy":true}}"#);
-        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_some());
+        // It keeps its copy, but has never had one: not without it.
+        assert!(needed(data.path(), &m, app, &BTreeMap::new()).is_none());
+        assert!(needed(data.path(), &m, app, &iso).is_some());
         std::fs::create_dir_all(app.join("build")).unwrap();
         std::fs::write(app.join("build/game.pak"), "").unwrap();
         assert!(needed(data.path(), &m, app, &iso).is_none());
@@ -562,6 +650,47 @@ mod tests {
         // A disc short: not run.
         let three = inputs(&[("disc1", "/d/1.iso"), ("disc2", "/d/2.iso"), ("disc3", "/d/3.iso")]);
         assert!(needed(data.path(), &m, app, &three).is_none());
+    }
+
+    #[test]
+    fn names_the_files_a_step_still_needs() {
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path();
+        std::fs::write(app.join("game.exe"), "v1").unwrap();
+        let ids = |m: &Manifest, given: &[(&str, &str)]| missing(data.path(), m, app, &inputs(given)).into_iter().map(|f| f.id).collect::<Vec<_>>();
+        // As SkywardRecomp's: a folder needs no keys, an .nsp does, and it keeps its copy.
+        let m = manifest(
+            r#"{"format":1,"inputs":[
+              {"id":"game","label":"Your base game","role":"game","formats":[{"type":"folder"},{"type":"file","extensions":[".NSP","xci"],"requires":["keys"]}]},
+              {"id":"keys","role":"key"}],
+            "prepare":{"program":"game.exe","args":["--game={input:game}","--keys={input:keys}"],"done":["{data}/main"],"keeps_copy":true}}"#,
+        );
+        assert_eq!(missing(data.path(), &m, app, &BTreeMap::new()), [Missing { id: "game".into(), label: "Your base game".into(), folder: false, extensions: vec!["nsp".into(), "xci".into()] }]);
+        assert_eq!(ids(&m, &[("game", "/d/g.nsp")]), ["keys"]);
+        assert!(ids(&m, &[("game", "/d/extracted")]).is_empty());
+        assert!(ids(&m, &[("game", "/d/g.nsp"), ("keys", "/d/prod.keys")]).is_empty());
+        // Once it has had its copy, it asks for nothing; nor when its files are there.
+        record(data.path(), &m, app, &inputs(&[("game", "/d/g.nsp")]));
+        assert!(ids(&m, &[]).is_empty());
+        std::fs::remove_file(data.path().join(RAN_FILE)).unwrap();
+        std::fs::create_dir_all(app.join(port_setup::DATA)).unwrap();
+        std::fs::write(app.join(port_setup::DATA).join("main"), "").unwrap();
+        assert!(ids(&m, &[]).is_empty());
+
+        // As PokiNative's: the update is needed, the DLC isn't, a runtime is the port's own business.
+        let poki = |done: &str| {
+            manifest(&format!(
+                r#"{{"format":1,"inputs":[{{"id":"game","role":"game"}},{{"id":"update","role":"update"}},{{"id":"dlc","role":"dlc","optional":true}},{{"id":"rt","role":"runtime"}},{{"id":"keys","role":"key"}},{{"id":"unused"}}],
+                "prepare":{{"program":"game.exe","args":["{{input:game}}","{{input:update}}","{{input:dlc}}","{{input:rt}}","{{input:keys}}"]{done}}}}}"#
+            ))
+        };
+        assert_eq!(ids(&poki(r#","done":["{install}/ready"]"#), &[]), ["game", "update", "keys"]);
+        // No way to tell it's done: the player may have set it up in its own window.
+        assert!(ids(&poki(""), &[]).is_empty());
+        // Only a folder will do.
+        let m = manifest(r#"{"format":1,"inputs":[{"id":"game","formats":[{"type":"folder"}]}],"prepare":{"program":"game.exe","args":["{input:game}"],"done":["{install}/ready"]}}"#);
+        assert!(missing(data.path(), &m, app, &BTreeMap::new())[0].folder);
     }
 
     #[test]
