@@ -266,15 +266,17 @@ export function App() {
     return () => window.clearTimeout(later);
   }, [tab, consoles.length, client]); // eslint-disable-line react-hooks/exhaustive-deps
   // An app's page asked for ahead while the pointer or the focus rests on its card, row or Discover slide a moment, so
-  // it opens whole (app-memory.ts): its art (the banner and the icon on it), its ways to play, its discussion count and
-  // the apps like it too. Not one the player added, which has no page on the site.
-  const { count: countAhead } = useDiscussionsAhead();
-  const known = useRef({ catalog, library, remember, countAhead, os: config.os });
-  known.current = { catalog, library, remember, countAhead, os: config.os };
+  // it opens whole (app-memory.ts): its art (the banner and the icon on it), its ways to play and the apps like it
+  // too. Not one the player added, which has no page on the site. Its discussion count and its developer's badges
+  // come with its details, so nothing is watched live for a card. The pointer rests 150 ms; the focus longer
+  // (FOCUS_REST), so a controller or the keys going along a row ask for the card they stop on, not each one passed.
+  const known = useRef({ catalog, library, remember, os: config.os });
+  known.current = { catalog, library, remember, os: config.os };
   useEffect(() => {
     let slug: string | undefined;
     let later = 0;
     const rest = (e: Event) => {
+      const wait = e.type === "focusin" ? FOCUS_REST : POINTER_REST;
       // A game's page too, from a link to it (an app's "Based on", its ways to play).
       const game = e.target instanceof Element ? e.target.closest("button[data-game]")?.getAttribute("data-game") : null;
       const at = e.target instanceof Element ? e.target.closest(".entry-card[data-slug], .sidebar-row[data-slug], .featured-slide[data-slug], .port-row[data-slug]")?.getAttribute("data-slug") : null;
@@ -282,10 +284,10 @@ export function App() {
       if (key === slug) return;
       slug = key;
       window.clearTimeout(later);
-      if (game) later = window.setTimeout(() => prefetchGame(client, game), 150);
+      if (game) later = window.setTimeout(() => prefetchGame(client, game), wait);
       if (!at || game) return;
       later = window.setTimeout(() => {
-        const { catalog, library, remember, countAhead, os } = known.current;
+        const { catalog, library, remember, os } = known.current;
         // Browse's cards are all the catalog's; the library's may be the player's own.
         const item = library.find((i) => i.slug === at);
         if (item && isOwn(item.id)) return;
@@ -301,8 +303,7 @@ export function App() {
         if (icon) warmImage({ src: icon });
         prefetchWaysToPlay({ client, remember }, entry);
         prefetchMoreLikeThis(client, entry, os);
-        countAhead(entry.id);
-      }, 150);
+      }, wait);
     };
     document.addEventListener("pointerover", rest);
     document.addEventListener("focusin", rest);
@@ -1543,7 +1544,10 @@ function AppPage({
   // Apps the player added have no page on the site: no releases or feedback there.
   const site = !isOwn(entry.id);
   const { source, detail } = useAppDetail(entry);
-  const releases = useReleases(entry, site);
+  // The newest releases, which only the feedback form lists: asked for once the player opens the Feedback tab or
+  // points at it (below), not with every page.
+  const [releasesFor, setReleasesFor] = useState<string | null>(null);
+  const releases = useReleases(entry, site && releasesFor === entry.slug);
   const { own, refresh } = useOwnFeedback(entry, site);
   const { user } = useAccount();
   const [tab, setTab] = useState<"overview" | "media" | "releases" | "feedback" | "discussions" | "computer" | "saves" | "settings">(
@@ -1605,8 +1609,16 @@ function AppPage({
   const wantHistory = () => setHistoryFor(entry.slug);
   // A tab's first answers asked for as the pointer or the focus comes to it, so it opens whole.
   const discussionsAhead = useDiscussionsAhead();
+  if (tab === "feedback" && releasesFor !== entry.slug) setReleasesFor(entry.slug);
   const tabAhead: Partial<Record<string, () => void>> = site
-    ? { releases: wantHistory, feedback: () => prefetchReviews(client, entry.slug), discussions: () => discussionsAhead.board(entry.id) }
+    ? {
+        releases: wantHistory,
+        feedback: () => {
+          prefetchReviews(client, entry.slug);
+          setReleasesFor(entry.slug);
+        },
+        discussions: () => discussionsAhead.board(entry.id),
+      }
     : {};
   const history = useReleaseHistory(entry, site && historyFor === entry.slug);
   // Sharing feedback asked for here; signing in comes first when needed.
@@ -1617,8 +1629,9 @@ function AppPage({
     if (!user) onSignIn();
   };
   const said = entry.recommended + entry.reportIssues + entry.reportBroken;
-  const threads = useDiscussionCount(entry.id, site);
-  const checking = checkingOf(detail, releases);
+  // Live once the page is open; until that comes, the count the app's details carry, so the tab has it as it opens.
+  const threads = useDiscussionCount(entry.id, site) ?? detail?.discussionCount;
+  const checking = checkingOf(detail, entry);
   // Only when the app has videos, as on the website.
   const media = detail?.media ?? [];
   const overviewTab: PageTab = ["overview", t({ message: "Overview", comment: "Tab of an app's page" }), undefined];
@@ -2154,6 +2167,15 @@ function AppPage({
 
 /** How wide an app's page is (not the window: in the library it shares it) before its tabs have a column beside them. */
 const RAIL_FROM = 1180;
+
+/** How long the pointer rests on a card before its page is asked for ahead. */
+const POINTER_REST = 150;
+/**
+ * How long the focus does. A held direction steps every 120 ms after the first 300 (spatial.ts), and presses in a row
+ * come about as fast, so at this only the card a controller or the keys stop on is asked for: each one passed used to
+ * be, and asking is what the site pays for.
+ */
+const FOCUS_REST = 350;
 
 /**
  * The column beside a wide page's tabs. It stays in view as the README scrolls by, when it fits the window

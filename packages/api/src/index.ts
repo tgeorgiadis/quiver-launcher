@@ -337,6 +337,13 @@ export type Detail = {
   checking?: Checking;
   /** YouTube videos for the app's Media tab, in the order staff set. Missing from a site that has none yet. */
   media?: MediaVideo[];
+  /**
+   * The badges beside "Made by": Quiver's maintainers trust the developer; someone proved they develop this app.
+   * Missing for an app with no developer, and from a site that doesn't send them with the details yet.
+   */
+  developerBadges?: { trusted: boolean; verified: boolean };
+  /** How many discussions the app has, counted up to 100. Missing from a site that doesn't send it yet. */
+  discussionCount?: number;
 };
 
 /** What a video is, in the order the site lists them. */
