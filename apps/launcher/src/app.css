@@ -4468,6 +4468,16 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .app-path-games .ways-chip .ways-count { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 700; transition: color 0.15s ease; }
 .app-path-games .ways-chip:is(:hover, :focus-visible, [aria-expanded="true"]) .ways-count { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .app-path-games .game-chip, .app-path-games .ways-chip .ways-count { transition: none; } }
+/* Over a cover picture, which may be bright or busy behind them: the pill frosted, dark with white text (in light, the page's white with dark text), and in dark the path's words lighter with a shadow under them. */
+.app-backdrop.has-art .app-path-games .game-chip { background: rgb(0 0 0 / 0.55); color: #fff; backdrop-filter: blur(6px); }
+.app-backdrop.has-art .app-path-games .game-chip:is(:hover, :focus-visible, [aria-expanded="true"]) { background: rgb(0 0 0 / 0.78); color: #fff; }
+.app-backdrop.has-art .app-path-games .ways-chip .ways-count { color: rgb(255 255 255 / 0.8); }
+:root:not([data-theme="light"]) .app-backdrop.has-art .app-path :is(.eyebrow, .back-link:not(:hover, :focus-visible)), :root:not([data-theme="light"]) .app-backdrop.has-art .app-path-games::before { color: rgb(255 255 255 / 0.82); text-shadow: 0 1px 6px rgb(0 0 0 / 0.75); }
+:root[data-theme="light"] .app-backdrop.has-art .app-path-games .game-chip { background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text-2); }
+:root[data-theme="light"] .app-backdrop.has-art .app-path-games .game-chip:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--bg); color: var(--strong); }
+:root[data-theme="light"] .app-backdrop.has-art .app-path-games .ways-chip .ways-count { color: var(--text-3); }
+/* Light: the sides fade into the page's white, not into black, which the name and the description (dark there) couldn't be read on. */
+:root[data-theme="light"] .app-backdrop::before { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 36%, color-mix(in srgb, var(--bg) 22%, transparent) 58%, transparent 75%, transparent 75%, color-mix(in srgb, var(--bg) 24%, transparent) 100%); }
 
 /* An app page coming in: the big cover fades in, then the path, then the icon and what it is, then the buttons */
 @keyframes app-cover-in { from { opacity: 0; } }
@@ -4510,3 +4520,5 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @media (prefers-reduced-motion: reduce) { .app-tagline { transition: none; } }
 /* Its scrollbar's room kept only where there's a mouse: a phone's scrollbar is drawn over the page and takes none. */
 @media (hover: hover) and (pointer: fine) { .shell > main { scrollbar-gutter: stable; } }
+/* Light: the app icon's shadow fainter, which showed as a grey box around it on the pale cover. */
+:root[data-theme="light"] .app-page:not(.game-page) .app-hero > .artwork { filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.18)); }
