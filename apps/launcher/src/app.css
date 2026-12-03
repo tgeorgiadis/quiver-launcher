@@ -2920,6 +2920,11 @@ body:has(.tv-mode) .account-menu-name { display: block; }
 .tv-mode .page-tools .quiet-select select:is(:hover, :focus-visible) { background: var(--field-hover); }
 .tv-mode .page-tools .quiet-select select:disabled { background: transparent; color: var(--muted); }
 .tv-mode .page-tools .quiet-select > svg { right: 14px; }
+/* A menu with an icon before its choice (the library's Sort): the icon at the left, the choice clear of it. */
+@media (min-width: 601px) {
+  .tv-mode .page-tools .quiet-select > svg.quiet-select-icon { left: 14px; right: auto; }
+  .tv-mode .page-tools .quiet-select:has(> .quiet-select-icon) select { padding-left: 40px; }
+}
 .tv-mode .page-tools .tool { padding: 0 18px; border-color: var(--line-strong); border-radius: 12px; background: var(--field); color: var(--strong); font-size: 14px; font-weight: 600; }
 .tv-mode .page-tools .tool:is(:hover, [aria-expanded="true"]) { background: var(--field-hover); }
 .tv-mode .page-tools .tool.on { background: var(--accent-soft); border-color: var(--accent); }
