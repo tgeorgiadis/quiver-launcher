@@ -178,7 +178,8 @@ test("Add selected to Steam sends the installed apps, through Quiver or bypassin
       window.__TAURI_INTERNALS__.invoke = (cmd, args) => {
         if (cmd === "add_selected_to_steam") {
           window.__calls.push({ cmd, args });
-          return Promise.resolve("Added 2 shortcuts to Steam.");
+          // Answered when the test says, so what shows while it works can be seen.
+          return new Promise((done) => (window.__steamDone = () => done("Added 2 shortcuts to Steam.")));
         }
         return invoke(cmd, args);
       };
@@ -200,13 +201,22 @@ test("Add selected to Steam sends the installed apps, through Quiver or bypassin
     const [through] = await calls();
     assert.equal(through.args.bypass, false);
     assert.deepEqual(through.args.requests.map((r) => r.name).sort(), ["Tampered Port", "Test Port"], "only the installed ones");
-    await page.locator('.toast[role="status"]').getByText("Added 2 shortcuts to Steam.").waitFor();
+    // While it works, a notice counts the games up, with a bar, and doesn't go away on its own.
+    const toast = page.locator('.toast[role="status"]');
+    await toast.getByText("Adding to Steam: 0 of 2…").waitFor();
+    await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "steam-progress", payload: { done: 1, total: 2 } }));
+    await toast.getByText("Adding to Steam: 1 of 2…").waitFor();
+    assert.equal(await toast.getByRole("progressbar").getAttribute("aria-valuenow"), "50");
+    await page.evaluate(() => window.__steamDone());
+    await toast.getByText("Added 2 shortcuts to Steam.").waitFor();
+    assert.equal(await toast.getByRole("progressbar").count(), 0, "the bar goes with the answer");
     await bar(page).waitFor({ state: "detached" });
 
     await selectAll();
     await bar(page).getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "Bypass Quiver (no cloud saves)" }).click();
     await s.until(async () => (await calls()).length === 2);
+    await page.evaluate(() => window.__steamDone());
     const [, bypass] = await calls();
     assert.equal(bypass.args.bypass, true);
     assert.equal(bypass.args.requests.length, 2);

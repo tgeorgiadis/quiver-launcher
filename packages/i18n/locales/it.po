@@ -138,11 +138,6 @@ msgstr ""
 msgid "{0, plural, one {# Port:} other {# Ports:}}"
 msgstr ""
 
-#. placeholder {0}: requests.length
-#: ../../apps/launcher/src/library-ticking.tsx
-msgid "{0, plural, one {Adding # app to Steam…} other {Adding # apps to Steam…}}"
-msgstr "{0, plural, one {Aggiunta di # app a Steam…} other {Aggiunta di # app a Steam…}}"
-
 #. placeholder {0}: library.apps.length
 #: ../../apps/launcher/src/old-library.tsx
 msgid "{0, plural, one {If you already installed it somewhere else, show Quiver the folder.} other {If you already installed them somewhere else, show Quiver the folder.}}"
@@ -1403,6 +1398,11 @@ msgstr "Aggiunta delle app"
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Adding them moves nothing: your installed apps stay where Quiver Launcher 3 put them, and play from there. Next, you choose whether to move them into Quiver Launcher 4's folder now or later."
 msgstr "Aggiungerle non sposta nulla: le app installate restano dove le ha messe Quiver Launcher 3 e si avviano da lì. Al passaggio successivo scegli se spostarle nella cartella di Quiver Launcher 4 ora o più tardi."
+
+#. Shown while adding the selected apps to Steam, counting up
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Adding to Steam: {done} of {total}…"
+msgstr "Aggiunta a Steam: {done} di {total}…"
 
 #. Why a save backup was made
 #: ../../apps/launcher/src/saves-tab.tsx

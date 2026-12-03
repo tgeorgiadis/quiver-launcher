@@ -1511,6 +1511,13 @@ async fn add_to_steam(app: tauri::AppHandle, request: shortcut::ShortcutRequest,
     Ok(steam_message(&request.name, done, launch_how(bypass)))
 }
 
+/// How far adding several games to Steam has got: games ready of the batch's.
+#[derive(Clone, Serialize)]
+struct SteamProgress {
+    done: usize,
+    total: usize,
+}
+
 /// How many games' pictures a batch fetches at once.
 const STEAM_PICTURES_AT_ONCE: usize = 8;
 
@@ -1537,14 +1544,18 @@ async fn add_selected_to_steam(app: tauri::AppHandle, requests: Vec<shortcut::Sh
         }
     }
     let jobs: Vec<_> = targets.iter().map(|(request, _, folder, _)| (data.0.clone(), folder.clone(), request.art.clone())).collect();
-    let pictures: Vec<_> = futures_util::stream::iter(jobs)
+    let total = jobs.len();
+    let mut fetching = futures_util::stream::iter(jobs)
         .map(|(dir, folder, art)| tauri::async_runtime::spawn(steam_pictures(dir, folder, art)))
-        .buffered(STEAM_PICTURES_AT_ONCE)
-    .collect()
-    .await;
+        .buffered(STEAM_PICTURES_AT_ONCE);
     let mut batch = SteamBatch { open: steam::running(), held: Vec::new() };
     let mut done = Vec::new();
-    for ((request, target, folder, game_icon), pictures) in targets.into_iter().zip(pictures) {
+    // Each game goes to Steam as its pictures come in, counted for the Library to show while it works.
+    let _ = app.emit("steam-progress", SteamProgress { done: 0, total });
+    let mut targets = targets.into_iter();
+    let mut counted = 0;
+    while let Some(pictures) = fetching.next().await {
+        let Some((request, target, folder, game_icon)) = targets.next() else { break };
         let (icon, art) = pictures.unwrap_or_default();
         let icon = icon.or(game_icon);
         let ready = SteamReady { name: request.name.clone(), folder, target, icon, art };
@@ -1552,6 +1563,8 @@ async fn add_selected_to_steam(app: tauri::AppHandle, requests: Vec<shortcut::Sh
             Ok(report) => done.push(report),
             Err(why) => failed.push(format!("Couldn't add {} to Steam: {why}", request.name)),
         }
+        counted += 1;
+        let _ = app.emit("steam-progress", SteamProgress { done: counted, total });
     }
     let SteamBatch { open, held } = batch;
     if !held.is_empty() {

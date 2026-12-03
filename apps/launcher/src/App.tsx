@@ -2542,7 +2542,7 @@ const NOTICE_SHOWS = 8000;
 function Notice() {
   const { notice, setNotice } = useLauncher();
   useEffect(() => {
-    if (!notice || notice.stays) return;
+    if (!notice || notice.stays || notice.busy !== undefined) return;
     const timer = setTimeout(() => setNotice(null), NOTICE_SHOWS);
     return () => clearTimeout(timer);
   }, [notice]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2552,6 +2552,11 @@ function Notice() {
     return (
       <div className={`toast${notice.action ? " has-action" : ""}`} role="status" onClick={close}>
         <p>{notice.text}</p>
+        {notice.busy !== undefined && (
+          <div className="toast-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(notice.busy * 100)}>
+            <span style={{ width: `${Math.round(notice.busy * 100)}%` }} />
+          </div>
+        )}
         {/* Its click closes the toast too. */}
         {notice.action && (
           <button type="button" className="toast-action" onClick={notice.action.act}>

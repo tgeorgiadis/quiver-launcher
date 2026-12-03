@@ -253,9 +253,10 @@ type InstallOptions = { app?: CustomApp; pin?: boolean; unverified?: boolean; bl
 
 /**
  * How a notice shows: `stays`, as a dialog to close, for one that must be read; `action`, a button on the toast that
- * undoes what it says, say.
+ * undoes what it says, say; `busy`, how far (0 to 1) work it counts is, a toast with a bar that stays until the next
+ * notice replaces it.
  */
-export type NoticeOptions = { stays?: boolean; action?: { label: string; act: () => void } };
+export type NoticeOptions = { stays?: boolean; action?: { label: string; act: () => void }; busy?: number };
 
 /** The port's own setup step for an app, as Play runs it before the game (port_prepare.rs). */
 export type Preparing = {
