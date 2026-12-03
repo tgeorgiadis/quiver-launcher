@@ -59,11 +59,12 @@ it("only uses a copy from another system when the app's saves load anywhere", ()
   expect(usable(copies, "windows", false)?.hash).toBe(B);
   expect(usable(copies, "windows", true)?.hash).toBe(A);
   expect(usable(copies, "macos", undefined)).toBeUndefined();
-  // The catalog's word, or the player's for this app on this computer; theirs counts even over the catalog's no.
+  // The catalog's word, yes or no; where it doesn't say, the player's for this app on this computer.
   const saves = (crossPlatform?: boolean) => ({ launcher: { folderName: "Game", filesToAdd: [], saves: { locations: [], crossPlatform } } });
   expect(loadsAnywhere(saves(true), undefined)).toBe(true);
   expect(loadsAnywhere(saves(), true)).toBe(true);
-  expect(loadsAnywhere(saves(false), true)).toBe(true);
+  expect(loadsAnywhere(saves(false), true)).toBe(false);
+  expect(loadsAnywhere(saves(true), false)).toBe(true);
   expect(loadsAnywhere(saves(), undefined)).toBe(false);
   expect(loadsAnywhere(saves(false), false)).toBe(false);
 });

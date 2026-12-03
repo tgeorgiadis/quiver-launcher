@@ -193,10 +193,10 @@ export async function sendBackup(of: SavesOf, entryId: string, backup: SaveBacku
 }
 
 /**
- * Whether an app's saves load on any system: the catalog says so, or the player did for this app on this computer
- * (its Saves tab). The player's word counts even where the catalog says no, as it's their saves and their choice.
+ * Whether an app's saves load on any system: as the catalog says, yes or no; where it doesn't say, as the player said
+ * for this app on this computer (its Saves tab).
  */
-export const loadsAnywhere = (entry: Pick<Entry, "launcher">, player: boolean | undefined) => entry.launcher?.saves?.crossPlatform === true || player === true;
+export const loadsAnywhere = (entry: Pick<Entry, "launcher">, player: boolean | undefined) => entry.launcher?.saves?.crossPlatform ?? player === true;
 
 /** The account's newest copy this computer can use: one from the same system, or any when the app's saves load anywhere. */
 export const usable = (copies: CloudCopy[], os: string, crossPlatform: boolean | undefined) => copies.find((copy) => copy.os === os || crossPlatform === true);

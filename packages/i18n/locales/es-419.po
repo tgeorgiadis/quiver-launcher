@@ -1886,7 +1886,7 @@ msgid "Before uninstalling"
 msgstr "Antes de desinstalar"
 
 #: ../../apps/launcher/src/saves-tab.tsx
-msgid "Before you play, Quiver then also puts in place saves made on Windows, Linux or macOS, not only ones from this system. Switch it on only when the app reads the same save files on each."
+msgid "Before you play, Quiver also uses saves from your other computers, even ones on Windows, Linux or macOS. Only turn this on if the game uses the same save files on each."
 msgstr ""
 
 #. Heading in Settings → General: how the launcher behaves (the tray, scrolling, Discord)

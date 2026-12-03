@@ -40,8 +40,8 @@ Quiver Saves/
 choosing another folder starts afresh.
 
 A backup made on another system is only put in place by itself when the app's saves load on any system: the catalog
-says so, or the player said so in the app's Saves tab, as for cloud saves. The player can restore any of the folder's
-backups from the app's Saves tab.
+says so, or, where it doesn't say, the player did in the app's Saves tab, as for cloud saves. The player can restore
+any of the folder's backups from the app's Saves tab.
 
 A folder that isn't there (a drive not plugged in) is never in the way of playing. The launcher says so once, backups
 carry on on the computer, and the newest goes in when the folder is back.

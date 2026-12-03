@@ -196,8 +196,11 @@ export function SavesTab({ entry }: { entry: Entry }) {
       await native.savesChoose(of);
       return null;
     });
-  /** The catalog already says this app's saves load on any system: nothing for the player to say. */
-  const catalogAnywhere = known.launcher?.saves?.crossPlatform === true;
+  /**
+   * Whether the player says if this app's saves load on any system: only when the catalog doesn't say (yes or no), and
+   * cloud saves or a sync folder could bring them a copy made on another system.
+   */
+  const asksAnywhere = known.launcher?.saves?.crossPlatform === undefined && (cloudOn || Boolean(folder));
   const setAnywhere = (anywhere: boolean) =>
     run(async () => {
       await native.savesAnywhere(of, anywhere);
@@ -466,17 +469,6 @@ export function SavesTab({ entry }: { entry: Entry }) {
             <Undo2 size={16} aria-hidden="true" /> <Trans>Use Quiver&apos;s choice</Trans>
           </button>
         )}
-        {!catalogAnywhere && (
-          <>
-            <label className="toggle">
-              <input type="checkbox" checked={Boolean(info.anywhere)} disabled={busy} onChange={(e) => setAnywhere(e.target.checked)} />
-              <Trans>These saves work on my other systems too</Trans>
-            </label>
-            <p className="muted save-source">
-              <Trans>Before you play, Quiver then also puts in place saves made on Windows, Linux or macOS, not only ones from this system. Switch it on only when the app reads the same save files on each.</Trans>
-            </p>
-          </>
-        )}
       </div>
       <div className="panel-group">
         <h4>
@@ -539,6 +531,17 @@ export function SavesTab({ entry }: { entry: Entry }) {
       </div>
       {cloudPart()}
       {folderPart()}
+      {asksAnywhere && (
+        <div className="panel-group saves-anywhere">
+          <label className="toggle">
+            <input type="checkbox" checked={Boolean(info.anywhere)} disabled={busy} onChange={(e) => setAnywhere(e.target.checked)} />
+            <Trans>These saves work on my other systems too</Trans>
+          </label>
+          <p className="muted save-source">
+            <Trans>Before you play, Quiver also uses saves from your other computers, even ones on Windows, Linux or macOS. Only turn this on if the game uses the same save files on each.</Trans>
+          </p>
+        </div>
+      )}
     </section>
   );
 }
