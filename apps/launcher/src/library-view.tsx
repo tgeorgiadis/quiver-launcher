@@ -12,19 +12,17 @@ import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
 import type { Entry } from "@quiverlauncher/api";
 import { CARD_DETAILS, EntryCardContent, OS_ICONS, OS_NAMES, blurSource, boxOf, cardSources, coverOf, imageLoading, type CardDetail, type CardLook } from "@quiverlauncher/ui";
-import { catalogOs, tvModeOn, useLauncher } from "./store";
+import { catalogOs, useLauncher } from "./store";
 import { CARD_LOOKS, DETAIL_NAMES, browseCardsOf, sampleEntry, savedBrowseCards, type BrowseCards } from "./browse-cards";
 import { PLATFORMS, platformsOf, savedPlatforms, type Platform } from "./platforms";
 import { SIDEBAR_SIZES } from "./sidebar";
 import { GRID_GROUP_BYS, GROUP_BYS, gridGroupBy, isGroupBy, type GroupBy } from "./group";
-import { CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, PLAYLISTS_PLACES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
+import { CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, PLAYLISTS_PLACES, SIDEBAR_MIN_WIDTH, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
 
 /** This computer's library view, and a way to change it. */
 export function useLibraryView() {
-  const { settings, setSettings, config } = useLauncher();
-  const saved = viewOf(settings.library);
-  // TV mode keeps the player's None for the playlists: it shows none there either.
-  const view = tvModeOn(settings, config) ? { ...saved, ...TV_VIEW, ...(saved.playlists === "none" ? { playlists: "none" as const } : {}) } : saved;
+  const { settings, setSettings } = useLauncher();
+  const view = viewOf(settings.library);
   return {
     view,
     // Sections by console were a switch before there were other sections.
@@ -35,7 +33,7 @@ export function useLibraryView() {
       const { byConsole: _, groupBy: __, ...others } = settings;
       setSettings({
         ...(groupBy === undefined ? settings : { ...others, ...(groupBy ? { groupBy } : {}) }),
-        library: savedView({ ...saved, ...rest }),
+        library: savedView({ ...view, ...rest }),
       });
     },
   };
@@ -141,16 +139,13 @@ export function useSidebarFits() {
  */
 export function ViewOptions({ groups, inSettings }: { groups?: boolean; inSettings?: boolean }) {
   const { view, set } = useLibraryView();
-  const { settings, config } = useLauncher();
   const fits = useSidebarFits();
-  // TV mode's look decides these (TV_VIEW); the player's choices are kept for when it's left.
-  const tv = tvModeOn(settings, config);
   // Where the sidebar doesn't fit, the library is a grid; the choice is kept for a wider window.
   const layout = view.layout === "sidebar" && !fits ? "grid" : view.layout;
   const cards = layout !== "sidebar";
   // The card's look, its long names and what shows with them: what Discover's cards have too (BrowseCardOptions), so in
   // Settings, where the two are one under the other, first and in the same order.
-  const cardImage = cards && !tv && <Choice label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />;
+  const cardImage = cards && <Choice label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />;
   // What goes with a card's names: always there, so it's found, but faded and not to be changed while names are off
   // (a card without them has the art alone). Large name too while each game has one card, which has the game's name.
   const namesOff = !view.names;
@@ -186,7 +181,7 @@ export function ViewOptions({ groups, inSettings }: { groups?: boolean; inSettin
   const list = (
     <div className="view-options">
       {/* First of all: where the playlists go, along the top, down a panel beside the grid, or nowhere. */}
-      {!tv && <Choice label={t({ message: "Playlists", comment: "Library view option: where the library's playlists go (Top, Side or None)" })} options={PLAYLISTS_PLACES} icons={PLAYLISTS_ICONS} value={view.playlists} onChange={(playlists) => set({ playlists })} tip={t({ message: "Where your playlists show: as tabs along the top, in a panel at the side, or nowhere. None also hides Add a playlist, and a playlist that was open goes back to All.", comment: "Tooltip in the library's View options: Playlists" })} />}
+      <Choice label={t({ message: "Playlists", comment: "Library view option: where the library's playlists go (Top, Side or None)" })} options={PLAYLISTS_PLACES} icons={PLAYLISTS_ICONS} value={view.playlists} onChange={(playlists) => set({ playlists })} tip={t({ message: "Where your playlists show: as tabs along the top, in a panel at the side, or nowhere. None also hides Add a playlist, and a playlist that was open goes back to All.", comment: "Tooltip in the library's View options: Playlists" })} />
       {inSettings && (
         <>
           {cardImage}
@@ -204,7 +199,7 @@ export function ViewOptions({ groups, inSettings }: { groups?: boolean; inSettin
         Layout, and under it in the same box the cards' picture (no label of its own) and their size: Grid or List
         (where the sidebar doesn't fit, the grid is the only layout), then how a grid's cards look. The sidebar has no cards.
       */}
-      {!tv && (fits || cards) && (
+      {(fits || cards) && (
         <div className="view-choice layout-group" data-tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them. The card picture and card size are for the grid: List has no cards.", comment: "Tooltip in the library's View options: the Layout box" })}>
           {fits && (
             <>

@@ -99,6 +99,22 @@ pub struct Failure {
     what: Option<&'static str>,
     /// The last line of its output that says what went wrong.
     line: Option<String>,
+    /// It closed at once saying it needs the player's own copy of the game (tv/romneed.rs): what it needs, for the
+    /// ROM dialog, with `line` saying so.
+    rom: Option<crate::tv::romneed::RomNeed>,
+}
+
+impl Failure {
+    /// The same failure, with what it needs when it closed at once saying it needs the player's own copy of the game;
+    /// `dir` is the folder it ran in.
+    pub fn with_rom(mut self, log: &GameLog, dir: &Path) -> Failure {
+        let Some(path) = log.path.as_deref().filter(|_| self.kind == "early") else { return self };
+        if let Some(need) = crate::tv::romneed::from_output(&tail(path, TAIL), dir) {
+            self.line = Some(crate::tv::romneed::message(&need, Some(path)));
+            self.rom = Some(need);
+        }
+        self
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -121,7 +137,7 @@ pub fn failure(ended: &crate::session::Ended, id: Option<String>, folder: &str, 
         Problem::ClosedEarly(code) => ("early", Some(code), None),
         Problem::Crashed(what, code) => ("crashed", code, Some(what)),
     };
-    Some(Failure { id, folder: folder.to_string(), kind, code, what, line })
+    Some(Failure { id, folder: folder.to_string(), kind, code, what, line, rom: None })
 }
 
 /// A game that closed with an exit code its own setup file explains (port_setup.rs): its message, shown as the
@@ -134,7 +150,7 @@ pub fn explained(ended: &crate::session::Ended, id: Option<String>, folder: &str
     let code = ended.status?.code()?;
     Some(match said(code)? {
         crate::port_setup::Exit::Ok => None,
-        crate::port_setup::Exit::Message(text) => Some(Failure { id, folder: folder.to_string(), kind: "message", code: Some(code), what: None, line: Some(text) }),
+        crate::port_setup::Exit::Message(text) => Some(Failure { id, folder: folder.to_string(), kind: "message", code: Some(code), what: None, line: Some(text), rom: None }),
     })
 }
 
@@ -293,7 +309,7 @@ mod tests {
         let ended = |closed_here| Ended { seconds: Some(1), status: Some(status), early: true, closed_here };
         assert_eq!(
             failure(&ended(false), Some("app".into()), "Test Port", &log),
-            Some(Failure { id: Some("app".into()), folder: "Test Port".into(), kind: "early", code: Some(2), what: None, line: Some("usage: port ROM".into()) })
+            Some(Failure { id: Some("app".into()), folder: "Test Port".into(), kind: "early", code: Some(2), what: None, line: Some("usage: port ROM".into()), rom: None })
         );
         assert_eq!(failure(&ended(true), None, "Test Port", &log), None);
         let quit = Ended { seconds: Some(40), status: Some(ExitStatus::from_raw(0)), early: false, closed_here: false };
@@ -314,7 +330,7 @@ mod tests {
         };
         assert_eq!(
             explained(&ended(3, false), Some("app".into()), "Port", said),
-            Some(Some(Failure { id: Some("app".into()), folder: "Port".into(), kind: "message", code: Some(3), what: None, line: Some("Put your ROM in the game's folder.".into()) }))
+            Some(Some(Failure { id: Some("app".into()), folder: "Port".into(), kind: "message", code: Some(3), what: None, line: Some("Put your ROM in the game's folder.".into()), rom: None }))
         );
         assert_eq!(explained(&ended(4, false), None, "Port", said), Some(None));
         assert_eq!(explained(&ended(2, false), None, "Port", said), None);

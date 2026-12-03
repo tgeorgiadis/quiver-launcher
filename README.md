@@ -47,8 +47,9 @@ such as modern ports (source ports and recompilations) and fan projects. Browse 
   [sync folder](docs/sync-folder.md).
 - **Your library, your way.** A list view, or a grid with box art, covers or icons and your playlists along the top or
   in a side panel. Sort and filter by console, and make playlists, share them, and follow other people's.
-- **Made for the couch.** TV mode turns Quiver into a full-screen launcher for a controller. It comes on by itself in
-  the Steam Deck's Game Mode.
+- **Made for the couch.** TV mode turns Quiver into a full-screen launcher for a controller, with a Home of what you
+  played and what's new, a tab for each console, Discover and Downloads, sized for the screen from a Steam Deck to a
+  4K TV. It comes on by itself in the Steam Deck's Game Mode.
 - **Mods.** Browse, install and update mods from Thunderstore and GameBanana for the apps that support them.
 - **Play it your way.** Add any app to Steam or the desktop, and run Windows builds on Linux with Wine or Proton.
 - **Any app, from almost anywhere.** Add any repository from GitHub, GitLab, Gitea/Forgejo (including Codeberg),

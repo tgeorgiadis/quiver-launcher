@@ -72,6 +72,12 @@ pub fn track(game: Started, dir: Option<PathBuf>, ended: impl FnOnce(Ended) + Se
         Started::Elsewhere(_) => None,
     };
     *PLAYING.lock().unwrap() = Some((session, root, dir.clone(), since));
+    // Its window in front of Quiver's, which Windows doesn't always allow it (tv/front.rs).
+    #[cfg(windows)]
+    {
+        let dir = dir.clone();
+        let _ = std::thread::Builder::new().name("game-to-front".into()).spawn(move || crate::tv::front::bring_forward(root, dir, since));
+    }
     std::thread::Builder::new()
         .name("game-session".into())
         .spawn(move || {
@@ -105,9 +111,23 @@ pub fn track(game: Started, dir: Option<PathBuf>, ended: impl FnOnce(Ended) + Se
         .ok();
 }
 
-/// Whether the controllers are worth reading while a game is in front: for the buttons that close it.
+/// The launcher's setting "Mouse pointer with Select" (tv/pointer.rs, Linux): off until the player turns it on.
+pub static POINTER: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+pub fn select_pointer(on: bool) {
+    POINTER.store(on, Ordering::Relaxed);
+}
+
+/// Whether a game the launcher started is running.
+pub fn playing() -> bool {
+    PLAYING.lock().unwrap().is_some()
+}
+
+/// Whether the controllers are worth reading while a game is in front: for the buttons that close it, or on Linux
+/// the pointer.
 pub fn watching() -> bool {
-    CLOSE_COMBO.load(Ordering::Relaxed) && PLAYING.lock().unwrap().is_some()
+    playing() && (CLOSE_COMBO.load(Ordering::Relaxed) || (cfg!(target_os = "linux") && POINTER.load(Ordering::Relaxed)))
 }
 
 /// The launcher's setting: whether holding buttons together closes the game being played, and which. Fewer than two
@@ -195,7 +215,7 @@ fn close_windows(pids: &[Pid]) {
 }
 
 /// The game's process, everything it started, and anything of the game's (`of_game`).
-fn game_processes(system: &mut System, root: Option<Pid>, dir: Option<&Path>, since: u64) -> Vec<Pid> {
+pub(crate) fn game_processes(system: &mut System, root: Option<Pid>, dir: Option<&Path>, since: u64) -> Vec<Pid> {
     refresh_for_game(system);
     let me = Pid::from_u32(std::process::id());
     let mut found: Vec<Pid> = root.into_iter().collect();

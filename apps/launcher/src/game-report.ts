@@ -22,6 +22,11 @@ export type GameFailure = {
   what: string | null;
   /** The last line of its output that says what went wrong. */
   line: string | null;
+  /**
+   * It closed at once saying it needs the player's own copy of the game (a ROM): what it needs, for TV mode's ROM
+   * dialog (src-tauri/src/tv/romneed.rs), with `line` saying so. Not a failure to report.
+   */
+  rom?: { file: string | null; into: string; dir: string; readme: string | null } | null;
   /** When the page heard of it: tells one failure of an app from its next. */
   at?: number;
 };

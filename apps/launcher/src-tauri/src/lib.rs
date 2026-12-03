@@ -41,6 +41,7 @@ mod steam;
 mod sync_folder;
 #[cfg(windows)]
 mod tray;
+mod tv;
 mod update;
 mod v3;
 mod window_state;
@@ -641,6 +642,7 @@ fn start(
     // Named for the app, and not started again under one that's already running.
     let already = id.as_ref().is_some_and(|id| app.state::<Running>().has(id));
     let log = game_log::GameLog::new(&data.0, id.as_deref().unwrap_or(folder), !already);
+    let_it_come_to_the_front();
     // The values the port's own setup file asks for in its settings files (port_config.rs), before it reads them. Not
     // under a copy already running, which may be writing them itself.
     if let Some(d) = app_folder.as_deref().filter(|_| !already) {
@@ -678,10 +680,14 @@ fn start(
                 // On the player's Discord profile while it runs (discord.rs).
                 presence.map(|game| app.state::<discord::Presence>().started(id, game)).is_some()
             });
+            // TV mode steps aside while it runs (tv/TvMode.tsx).
+            if let Some(id) = &id {
+                let _ = app.emit("app-started", id);
+            }
             // Its folder tells the game's other processes apart only when it's the app's own: a program elsewhere may sit
             // in a folder others share (/usr/bin, say), whose every program would count as the game.
             let own = app_folder.as_ref().is_some_and(|f| session::inside(&target.exe, f)).then(|| target.dir.clone());
-            let folder = folder.to_string();
+            let (dir, folder) = (target.dir.clone(), folder.to_string());
             // What the port's own setup file says its exit codes mean (port_setup.rs).
             let manifest = app_folder.as_deref().and_then(|d| port_setup::read(d, launch.setup_file.as_deref()).map(|m| (m, d.to_path_buf())));
             let exe = target.exe.clone();
@@ -692,7 +698,8 @@ fn start(
                 let explained = manifest.as_ref().and_then(|(m, dir)| game_log::explained(&ended, id.clone(), &folder, |code| port_setup::exit(m, dir, &exe, code)));
                 let failure = match explained {
                     Some(said) => said,
-                    None => game_log::failure(&ended, id.clone(), &folder, &log),
+                    // One that says it needs the player's own copy of the game: what it needs, for the ROM dialog (tv/romneed.rs).
+                    None => game_log::failure(&ended, id.clone(), &folder, &log).map(|f| f.with_rom(&log, &dir)),
                 };
                 if let Some(failure) = failure.filter(|_| !already) {
                     let _ = app.emit("app-failed", failure);
@@ -723,6 +730,24 @@ fn start(
             ),
             _ => format!("Couldn't start {}: {e}", target.exe.display()),
         })
+}
+
+/// Windows lets a window come in front only for a program the one in front started, and only soon after the player's
+/// last key or click there. A game started from a controller (no key or click), or by a script that starts it (a
+/// .bat starting Python starting the game's window, as Bloodborne's), opened behind Quiver, in TV mode's full
+/// screen. Quiver, in front as Play is pressed, lets whatever the game starts come in front.
+fn let_it_come_to_the_front() {
+    #[cfg(windows)]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn AllowSetForegroundWindow(process: u32) -> i32;
+        }
+        /// ASFW_ANY: any process.
+        const ANY: u32 = u32::MAX;
+        // SAFETY: a plain call with a constant; it fails harmlessly when Quiver isn't in front.
+        unsafe { AllowSetForegroundWindow(ANY) };
+    }
 }
 
 /// The Android app the player last started from Quiver, and when.
@@ -3409,7 +3434,16 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            tv::tv_launch_args,
+            tv::tv_focus,
+            tv::tv_use_monitor,
+            tv::tv_monitors,
+            tv::art::tv_fit_art,
+            tv::programs::tv_programs,
+            tv::romneed::tv_place_rom,
+            tv::romneed::tv_open_readme,
             session::close_combo,
+            session::select_pointer,
             game_log::game_log,
             config,
             pc_specs,
