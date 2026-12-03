@@ -3607,6 +3607,12 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
  */
 .settings-pane .settings-section > .home-choice { padding: 0 12px; }
 .settings-pane .home-choice .view-choice { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+/* On a phone the box is as wide as the room it has: full width and set in, it ran off the side of the screen. And where
+   the name and the choices don't fit side by side, the choices go under the name. */
+@media (max-width: 520px) {
+  .settings-pane .settings-section > .view-options.home-choice { width: auto; }
+  .settings-pane .home-choice .view-choice { flex-wrap: wrap; row-gap: 6px; }
+}
 .settings-pane .home-choice .view-label { font-size: 14px; font-weight: 550; letter-spacing: 0; text-transform: none; color: inherit; }
 .settings-pane .home-choice .segmented { display: inline-flex; grid-template-columns: none; flex: none; }
 .settings-pane .home-choice .segmented button { padding: 5px 10px; font-size: 12.5px; gap: 6px; }
@@ -3764,7 +3770,10 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @keyframes tile-fall { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes tile-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 :where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus]) .tile-overlay > :is(.tile-icon, .tile-icons, .tile-facts) { animation: tile-fall 0.22s ease-out both; }
-:where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus], [data-busy]) .tile-overlay > .tile-main { animation: tile-rise 0.2s ease both; }
+/* Named on the overlay and run by the button: a rule here that ended on the button would have every card's restyled
+   as the player goes between the mouse and the keys (docs/ui-performance.md). */
+:where(:root:not([data-navigating])) .library-grid .library-tile:hover:not([data-focus], [data-busy]) .tile-overlay { --tile-rise: tile-rise; }
+.library-grid .library-tile .tile-overlay > .tile-main { animation: 0.2s ease both; animation-name: var(--tile-rise, none); }
 @media (prefers-reduced-motion: reduce) { .library-grid .library-tile .tile-overlay > * { animation: none !important; } }
 /* And the shade that darkens its picture fades in. */
 @keyframes tile-shade-in { from { opacity: 0; } }
@@ -3954,6 +3963,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 }
 /* View options (Customise library): the same, its name opening out from its icon. */
 .library-tools .tool.icon-only.view-options-button { width: auto; min-width: 36px; height: 36px; padding: 0 9px; overflow: hidden; }
+/* TV mode keeps its own, a larger square the size of the tools beside it (.tv-mode .page-tools). */
+.tv-mode .library-tools .tool.icon-only.view-options-button { width: 46px; min-width: 46px; height: 46px; padding: 0; }
 .library-tools .view-options-button .tool-label { display: inline-block; max-width: 0; margin-left: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: max-width 0.25s ease, margin-left 0.25s ease, opacity 0.2s ease; }
 @container library-bar (min-width: 1320px) {
   .library-tools .view-options-button:is(:hover, :focus-visible) .tool-label { max-width: 180px; margin-left: 6px; opacity: 1; }
@@ -4003,6 +4014,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* Two rows too (the tools on a row of their own, in a narrower window): the search and Sort stay centred together, and the search keeps shortening as the window narrows rather than growing back. */
 .library-bar:not(.with-panel) > .search-row, .library-bar:not(.with-panel) > .search-row:has(> .search-sort) { display: flex; justify-content: center; }
 .library-bar:not(.with-panel) > .search-row > .search { flex: 0 1 clamp(210px, 60cqw - 120px, 720px); width: auto; min-width: 210px; max-width: 720px; }
+/* On a phone it gives way to Sort beside it, rather than push the row off the side of a narrow screen. */
+@container library-bar (max-width: 520px) { .library-bar:not(.with-panel) > .search-row, .library-bar:not(.with-panel) > .search-row > .search { min-width: 0; } }
 /*
  * An open part's heading, as tall as when it's folded: its name on the left, its longer description at the right by
  * the chevron as the short one is, on two or three lines rather than pushing the box taller; it reaches further left
@@ -4025,6 +4038,12 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane .settings-section > h3 .heading-title { line-height: 26px; }
 /* An open heading's long description: its lines as even in width as they can be, so it reads as a neat block. */
 .settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-details { text-wrap: balance; }
+/* On a phone there's no room beside the name: the description goes under it, as it was, rather than squeezed to a
+   few letters a line or pushed off the side of the screen. */
+@media (max-width: 520px) {
+  .settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-text { display: grid; gap: 2px; min-width: 0; }
+  .settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-details { max-width: none; align-self: auto; margin: 0; text-align: left; }
+}
 /* More room between an open part's heading box and its first group's title. */
 .settings-pane .settings-section:not([data-folded="true"]) > h3 + :is(.settings-group-title, *) { margin-top: 12px; }
 /*
@@ -4037,15 +4056,15 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane[data-side-mode] > * { grid-column: 1; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) + .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) { margin: 0 0 0 -18px; padding: 12px 18px; border-top: 0; background: transparent; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; overflow: visible; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 { display: grid; grid-template-columns: 20px auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; grid-column: 1; grid-row: 1; margin: 0; padding: 0; border-bottom: 0; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 > svg, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 > svg { grid-column: 1; grid-row: 1; margin: 0; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-text, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-text { display: contents; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-title, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-title { grid-column: 2; grid-row: 1; line-height: 26px; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-summary { display: block; grid-column: 1 / -1; grid-row: 2; margin: 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-details, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-details { display: none; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::after, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::after { grid-column: 3; grid-row: 1; align-self: center; margin: 0 0 0 2px; translate: none; transform: rotate(-45deg); transition: none; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::before { inset: -12px -18px; border-radius: 10px; background: transparent; transition: none; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 5%, transparent); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 { display: grid; grid-template-columns: 20px auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; grid-column: 1; grid-row: 1; margin: 0; padding: 0; border-bottom: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3) > svg, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 > svg { grid-column: 1; grid-row: 1; margin: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3) .heading-text, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-text { display: contents; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3) .heading-title, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-title { grid-column: 2; grid-row: 1; line-height: 26px; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3) .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-summary { display: block; grid-column: 1 / -1; grid-row: 2; margin: 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3) .heading-details, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-details { display: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3)[role="button"]::after, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::after { grid-column: 3; grid-row: 1; align-self: center; margin: 0 0 0 2px; translate: none; transform: rotate(-45deg); transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3)[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::before { inset: -12px -18px; border-radius: 10px; background: transparent; transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3)[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 5%, transparent); }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 8%, transparent); }
 .settings-pane[data-side-mode] .settings-section > :not(h3), .settings-pane[data-side-mode] .settings-section > h3 { transition: none; }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > :not(h3) { grid-column: 2; position: relative; top: var(--side-shift, 0px); }
@@ -4053,7 +4072,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* The list only as wide as its headings' names and chevrons (a description wraps under them, not widening it); every heading the same width, lit or not, so nothing in it moves. */
 .settings-pane[data-side-mode] { grid-template-columns: max-content minmax(320px, 1fr); }
 .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) + .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) { margin: 0 -18px; }
-.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-summary { width: 0; min-width: 100%; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section > h3:is(h3) .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is(section) > h3 .heading-summary { width: 0; min-width: 100%; }
 .settings-pane[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, 1fr); }
 /* Beside the list: the open part's settings on one rounded grey box, as in one column, and at most twice the list's width. */
 .settings-pane:not(.settings-results)[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, var(--side-max, 600px)); justify-content: start; }
@@ -4190,7 +4209,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 :where(:root:not([data-navigating])) .library-grid.hover-blur .library-tile:hover .card-cover > :is(.artwork, .card-art), .library-grid.hover-blur .library-tile[data-focus] .card-cover > :is(.artwork, .card-art) { filter: blur(var(--hover-blur, 10px)); transform: scale(1.08); }
 :where(:root:not([data-navigating])) .library-grid.hover-blur .library-tile:hover:not([data-focus]) .card-cover > :is(.artwork, .card-art) { animation: tile-blur-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
 /* A library card shows the arrow, not the hand: only its buttons are clicked with a mouse (library-tile.tsx). */
-:root:not([data-ticking]) .shell:not(.tv-mode) .library-grid .library-tile :is(.card-open, .card-open *) { cursor: default; }
+:root:not([data-ticking]) .shell:not(.tv-mode) .library-grid .library-tile .card-open { cursor: default; }
 /* A library card's main button (Play, Install) and its version chevron: dark and frosted like the small buttons above them, white words. */
 .library-grid:not(.blue-buttons) .library-tile :is(.tile-play, .tile-versions, .tile-get-more, .tile-fix, .tile-main .primary) { color: #fff; background: rgb(0 0 0 / 0.38); backdrop-filter: blur(5px); }
 .library-grid:not(.blue-buttons) .library-tile :is(.tile-play, .tile-versions, .tile-get-more, .tile-fix, .tile-main .primary):is(:hover, :focus-visible) { color: #fff; background: rgb(0 0 0 / 0.65); }
@@ -4217,7 +4236,9 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .level-slider[data-off] input[type="range"]::-webkit-slider-thumb { background: color-mix(in srgb, var(--strong) 55%, var(--bg)); }
 :root[data-theme="light"] .level-slider[data-off] input[type="range"]::-webkit-slider-thumb { background: rgb(15 23 42 / 0.6); }
 /* Card names' Font: the names (and the lines under them) in the font picked; the choices wrap where the menu is narrow. */
-.library-grid .library-tile .card-body { font-family: var(--card-font, inherit); }
+/* On what's in the name's box, not the box: it has hover looks, so going between the mouse and the keys restyles it, and
+   a font it hands down would take everything in it along, on every card (docs/ui-performance.md). */
+.library-grid .library-tile .card-body > * { font-family: var(--card-font, inherit); }
 .segmented.card-fonts { flex-wrap: wrap; }
 /* The View options' sliders (Card size, Darken and Blur on hover): shorter, centred under their names. */
 .view-options .card-size { box-sizing: border-box; width: 260px; max-width: 100%; margin-inline: auto; align-self: center; justify-self: center; }
