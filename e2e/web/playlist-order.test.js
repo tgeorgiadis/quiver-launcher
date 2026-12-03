@@ -18,7 +18,8 @@ const playlists = [
 
 const panelNames = (p) => p.locator(".playlist-panel .panel-tabs").nth(1).locator(".panel-tab-name").allInnerTexts();
 const tabNames = (p) => p.locator("nav.playlists .playlist-tab[data-playlist] > button").allInnerTexts().then((n) => n.map((x) => x.trim()));
-const menuItems = (p) => p.getByRole("menu").getByRole("menuitem").allInnerTexts().then((n) => n.map((x) => x.trim()));
+// Its items, and the places the playlists can go (the one they're in ticked).
+const menuItems = (p) => p.getByRole("menu").locator('[role="menuitem"], [role="menuitemradio"]').allInnerTexts().then((n) => n.map((x) => x.trim()));
 
 /** Drags one row onto another with the mouse, landing in its first or last quarter. */
 async function drag(p, from, to, { axis = "y", end = false } = {}) {
@@ -60,20 +61,20 @@ test("in the side panel: dragged, and moved up and down from its menu, which lea
 
     // The first has no Move up, the last no Move down, the middle both.
     await row("Alpha").click({ button: "right" });
-    assert.deepEqual(await menuItems(p), ["Move down", "Show at top of library"]);
+    assert.deepEqual(await menuItems(p), ["Move down", "Show at top of library", "Show as side panel", "Hide"]);
     await p.keyboard.press("Escape");
     await row("Charlie").click({ button: "right" });
-    assert.deepEqual(await menuItems(p), ["Move up", "Show at top of library"]);
+    assert.deepEqual(await menuItems(p), ["Move up", "Show at top of library", "Show as side panel", "Hide"]);
     await p.keyboard.press("Escape");
     await row("Bravo").click({ button: "right" });
-    assert.deepEqual(await menuItems(p), ["Move up", "Move down", "Show at top of library"]);
+    assert.deepEqual(await menuItems(p), ["Move up", "Move down", "Show at top of library", "Show as side panel", "Hide"]);
     await p.getByRole("menuitem", { name: "Move up" }).click();
     assert.deepEqual(await panelNames(p), ["Bravo", "Alpha", "Charlie"]);
 
     // From the keyboard: the Menu key on a focused playlist.
     await row("Bravo").locator("button").first().focus();
     await p.keyboard.press("ContextMenu");
-    assert.deepEqual(await menuItems(p), ["Move down", "Show at top of library"]);
+    assert.deepEqual(await menuItems(p), ["Move down", "Show at top of library", "Show as side panel", "Hide"]);
     await p.keyboard.press("Escape");
 
     // A controller's Options button on it (Y on an Xbox pad, North).
@@ -97,7 +98,8 @@ test("in the side panel: dragged, and moved up and down from its menu, which lea
 });
 
 test("along the top: dragged left and right, Move left and Move right, and the order kept on the account in one save", async () => {
-  const s = await openApp({ state: { ...installed, collections: playlists } });
+  // Wide enough for the three tabs at the search's left: those that don't fit go in More playlists' list.
+  const s = await openApp({ state: { ...installed, collections: playlists }, width: 1920 });
   try {
     const { page: p } = s;
     const tab = (name) => p.locator("nav.playlists .playlist-tab", { hasText: name });
@@ -124,14 +126,14 @@ test("along the top: dragged left and right, Move left and Move right, and the o
     assert.deepEqual(saves, [["a", "b", "c"]]);
 
     await tab("Charlie").click({ button: "right" });
-    assert.deepEqual(await menuItems(p), ["Move left", "Move right", "Show as side panel"]);
+    assert.deepEqual(await menuItems(p), ["Move left", "Move right", "Show at top of library", "Show as side panel", "Hide"]);
     await p.getByRole("menuitem", { name: "Move right" }).click();
     assert.deepEqual(await tabNames(p), ["Bravo", "Alpha", "Charlie"]);
     // Only the two that changed place.
     await s.until(() => byOrder().join() === "Bravo,Alpha,Charlie");
     assert.deepEqual(saves[1].sort(), ["a", "c"]);
     await tab("Bravo").click({ button: "right" });
-    assert.deepEqual(await menuItems(p), ["Move right", "Show as side panel"]);
+    assert.deepEqual(await menuItems(p), ["Move right", "Show at top of library", "Show as side panel", "Hide"]);
     await p.keyboard.press("Escape");
     assert.deepEqual(s.errors, []);
   } finally {

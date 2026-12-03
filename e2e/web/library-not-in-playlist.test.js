@@ -34,10 +34,11 @@ for (const [layout, settings, row] of [
   const slugs = (page) => page.$$eval(`${row}[data-slug]`, (els) => els.map((el) => el.dataset.slug).sort());
   const app = (page, slug) => page.locator(`${row}[data-slug='${slug}']`);
   test(`${layout}: Not in a playlist shows the apps on none, In a playlist the rest, and only off a playlist's tab`, async () => {
-    const s = await openApp({ state: state(settings) });
+    // Wide enough for the playlists' tabs at the search's left: those that don't fit there go in a list.
+    const s = await openApp({ state: state(settings), width: 1920 });
     const { page } = s;
     try {
-      const filter = page.getByRole("combobox", { name: "Playlists" });
+      const filter = page.getByRole("combobox", { name: "Playlists", exact: true });
       await app(page, "test-remake").waitFor();
       await page.getByRole("button", { name: "Filters" }).click();
       await filter.selectOption("none");
@@ -68,7 +69,7 @@ test("without playlists of the player's own there's no choice to make", async ()
     await page.locator("article[data-slug='test-remake']").waitFor();
     await page.getByRole("button", { name: "Filters" }).click();
     await page.getByRole("combobox", { name: "Installed" }).waitFor();
-    assert.equal(await page.getByRole("combobox", { name: "Playlists" }).count(), 0);
+    assert.equal(await page.getByRole("combobox", { name: "Playlists", exact: true }).count(), 0);
     assert.deepEqual(s.errors, []);
   } finally {
     await s.close();

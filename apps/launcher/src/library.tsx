@@ -358,6 +358,12 @@ export function LibraryPage({
   const bar = useRef<HTMLDivElement>(null);
   // The grid, when it's one by name: the letters beside it go to its apps.
   const letterGrid = useRef<HTMLDivElement>(null);
+  // The group just opened, for a moment: its box fades in and its cards one by one from the left (app.css).
+  // Folding, its cards all fade out together first, then it folds.
+  // Here with the other hooks, before the List layout returns its own page: after it, they'd only run for a grid.
+  const [opening, setOpening] = useState<string | null>(null);
+  const [closing, setClosing] = useState<string | null>(null);
+  const openTimer = useRef<number | undefined>(undefined);
   const [stacked, setStacked] = useState(false);
   const [narrow, setNarrow] = useState(false);
   // How many of the tabs show as tabs, in order; the rest are in a More menu after them.
@@ -955,11 +961,6 @@ export function LibraryPage({
   // grid's whole width before it), in each section.
   const letterRows = view.letterRows && (order === "name" || order === "game");
   const letterOfCard = (entry: Entry | Stack) => (isStack(entry) ? letterOf(entry.game.title) : letterFor(entry));
-  // The group just opened, for a moment: its box fades in and its cards one by one from the left (app.css).
-  // Folding, its cards all fade out together first, then it folds.
-  const [opening, setOpening] = useState<string | null>(null);
-  const [closing, setClosing] = useState<string | null>(null);
-  const openTimer = useRef<number | undefined>(undefined);
   const foldGroup = (name: string) => {
     window.clearTimeout(openTimer.current);
     if (folded.has(name)) {
@@ -1067,7 +1068,8 @@ export function LibraryPage({
               {() => <ViewOptions groups={narrow} />}
             </Popover>
             {!tv && (
-              <button className="primary add-app" onClick={onAdd}>
+              // Named for a screen reader too: its name is put away until the pointer or the focus is on it (app.css).
+              <button className="primary add-app" aria-label={t`Add an app`} onClick={onAdd}>
                 <Plus size={15} />{" "}
                 <span className="tool-label">
                   <Trans>Add an app</Trans>

@@ -46,7 +46,8 @@ test("an app removed in Android's settings while Quiver stayed in view offers Ge
   const s = await openPhone({ state: { library: state.library, installs: state.installs } });
   try {
     const { page } = s;
-    await page.locator('article[data-slug="test-port"] .card-open').first().click();
+    // A finger's tap opens a card; a mouse's click on one does nothing but on its buttons (library-tile.tsx).
+    await page.locator('article[data-slug="test-port"] .card-open').first().tap();
     await page.locator(".detail-tabs").waitFor();
     const play = page.locator("main").getByRole("button", { name: "Play", exact: true }).first();
     await play.waitFor();
@@ -148,7 +149,7 @@ for (const [device, theme] of [
     });
 
     test("a game's card lists its ports", async () => {
-      await page.locator('.library-grid article[data-game="test-port"] .card-open').click();
+      await page.locator('.library-grid article[data-game="test-port"] .card-open').tap();
       await page.locator(".port-panel").waitFor();
       await page.waitForTimeout(400);
       // The screen as it is: a whole page's picture changes the window's size, which closes the list.
@@ -171,7 +172,7 @@ for (const [device, theme] of [
     test("An app's page", async () => {
       await tab("Library");
       // From its game's card, its line in the list.
-      await page.locator('.library-grid article[data-game="test-port"] .card-open').click();
+      await page.locator('.library-grid article[data-game="test-port"] .card-open').tap();
       await page.locator(".port-panel .port-open", { hasText: "Test Port" }).click();
       await page.locator(".detail-tabs").waitFor();
       await check("06-app");

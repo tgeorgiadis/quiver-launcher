@@ -121,7 +121,8 @@ test("Undo on the toast after hiding shows them again, still selected", async ()
 
 test("hidden apps' tags can be filtered on, and the filter shows hidden apps on a playlist too", async () => {
   const hiddenPort = { ...state(), settings: { hidden: ["entry_test-port"] } };
-  const s = await open({ state: hiddenPort }, "article[data-slug='tampered-port']");
+  // Wide enough for the playlists' tabs at the search's left: those that don't fit there go in a list.
+  const s = await open({ state: hiddenPort, width: 1920 }, "article[data-slug='tampered-port']");
   const { page } = s;
   try {
     assert.equal(await card(page, "test-port").count(), 0);
