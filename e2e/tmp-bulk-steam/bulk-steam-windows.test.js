@@ -1,7 +1,7 @@
 /**
  * Bulk Add to Steam on Windows in the real app, against a Steam folder of the test's own (QUIVER_STEAM_ROOT, which
  * makes Quiver look nowhere else) holding 60 of the "player's" shortcuts, and a fake Steam (a copy of PING.EXE named
- * steam.exe). Only run it while the real Steam is closed: Quiver sees any steam.exe as Steam.
+ * quivertest-steam.exe, which QUIVER_STEAM_PROCESS makes the only Steam Quiver looks for). The real Steam can stay open.
  *
  * 1. Steam closed: 10/20/50/100/200 games at once, timed; all written, the 60 others kept, at most 5 backups.
  * 2. Steam open: 50 games; no waiting copy of Quiver is started (no --add-to-steam process), Steam's file is left
@@ -23,6 +23,9 @@ import { startMockApi } from "../mock-api.js";
 
 const SIZES = (process.env.SIZES ?? "10,20,50,100,200").split(",").map(Number);
 const OTHERS = 60;
+// The test's Steam, under a name of its own (QUIVER_STEAM_PROCESS), so the computer's real Steam can stay open.
+const STEAM = "quivertest-steam.exe";
+const env = (root) => ({ QUIVER_STEAM_ROOT: root, QUIVER_STEAM_PROCESS: STEAM });
 
 function parse(buf) {
   let at = 0;
@@ -71,14 +74,13 @@ function realSteamRunning() {
 }
 function fakeSteam() {
   const dir = mkdtempSync(join(tmpdir(), "fakesteam-"));
-  copyFileSync("C:\\Windows\\System32\\PING.EXE", join(dir, "steam.exe"));
-  return spawn(join(dir, "steam.exe"), ["-n", "3600", "127.0.0.1"], { stdio: "ignore" });
+  copyFileSync("C:\\Windows\\System32\\PING.EXE", join(dir, STEAM));
+  return spawn(join(dir, STEAM), ["-n", "3600", "127.0.0.1"], { stdio: "ignore" });
 }
 
 let api, art, artBase;
 before(async () => {
   assert.ok(process.env.QUIVER_BINARY, "set QUIVER_BINARY to the test build");
-  assert.ok(!realSteamRunning(), "close Steam before running this test");
   api = await startMockApi();
   // Quiver's own Steam artwork, from the repo: real-sized pictures.
   const src = join(import.meta.dirname, "../../apps/launcher/src-tauri");
@@ -132,7 +134,7 @@ after(() => console.log("\nRESULTS\n" + results.map((r) => JSON.stringify(r)).jo
 for (const n of SIZES) {
   test(`Steam closed: ${n} games at once`, { timeout: 30 * 60_000 }, async () => {
     const o = setUp(n);
-    const s = await launch({ env: { QUIVER_STEAM_ROOT: o.steam } });
+    const s = await launch({ env: env(o.steam) });
     try {
       const start = Date.now();
       const message = await addAll(s, o.requests);
@@ -153,7 +155,7 @@ for (const n of SIZES) {
 test("Steam open: 50 games wait inside Quiver, with no waiting copy", { timeout: 15 * 60_000 }, async () => {
   const o = setUp(50);
   let steam = fakeSteam();
-  const s = await launch({ env: { QUIVER_STEAM_ROOT: o.steam } });
+  const s = await launch({ env: env(o.steam) });
   try {
     const before = readFileSync(o.vdf);
     const message = await addAll(s, o.requests);
@@ -182,7 +184,7 @@ test("Steam open, Quiver closed first: nothing keeps running, the next start wri
   const o = setUp(20);
   let steam = fakeSteam();
   const data = mkdtempSync(join(tmpdir(), "quiver-data-"));
-  const s = await launch({ data, env: { QUIVER_STEAM_ROOT: o.steam } });
+  const s = await launch({ data, env: env(o.steam) });
   let message;
   try {
     message = await addAll(s, o.requests);
@@ -197,7 +199,7 @@ test("Steam open, Quiver closed first: nothing keeps running, the next start wri
   steam = null;
   await new Promise((r) => setTimeout(r, 2000));
   assert.equal(ours(o.vdf), 0, "nothing written while Quiver was closed");
-  const s2 = await launch({ data, env: { QUIVER_STEAM_ROOT: o.steam } });
+  const s2 = await launch({ data, env: env(o.steam) });
   try {
     const start = Date.now();
     await until(() => ours(o.vdf) === 20, 60_000, "the next start wrote the queued shortcuts");

@@ -575,14 +575,18 @@ pub fn started_us(var: impl Fn(&str) -> Option<String>) -> bool {
 }
 
 pub fn running() -> bool {
+    // End-to-end tests run a Steam of their own under another name (QUIVER_STEAM_PROCESS), so the computer's own Steam
+    // being open doesn't count.
+    let test = std::env::var("QUIVER_STEAM_PROCESS").ok();
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+        let name = test.unwrap_or_else(|| "steam.exe".into()).to_lowercase();
         std::process::Command::new("tasklist")
-            .args(["/FI", "IMAGENAME eq steam.exe", "/NH"])
+            .args(["/FI", &format!("IMAGENAME eq {name}"), "/NH"])
             .creation_flags(0x0800_0000)
             .output()
-            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains("steam.exe"))
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains(&name))
     }
     #[cfg(not(windows))]
     {
@@ -592,8 +596,9 @@ pub fn running() -> bool {
             look.args(["-c", "for f in /proc/[0-9]*/comm; do read -r c < \"$f\" 2> /dev/null && [ \"$c\" = steam ] && exit 0; done; exit 1"]);
             return crate::sandbox::host(look).output().is_ok_and(|o| o.status.success());
         }
+        let name = test.unwrap_or_else(|| "steam".into());
         std::fs::read_dir("/proc").is_ok_and(|procs| {
-            procs.flatten().any(|p| std::fs::read_to_string(p.path().join("comm")).is_ok_and(|c| c.trim() == "steam"))
+            procs.flatten().any(|p| std::fs::read_to_string(p.path().join("comm")).is_ok_and(|c| c.trim() == name))
         })
     }
 }
