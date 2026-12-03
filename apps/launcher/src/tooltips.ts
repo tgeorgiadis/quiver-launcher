@@ -45,7 +45,20 @@ export function startTooltips() {
     if (el) timer = window.setTimeout(() => show(el), DELAY);
   };
 
-  const tipped = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
+  // On the library (and the menus that open over it), a plain title becomes one of these: its text moves to data-tip,
+  // the browser's own square one no longer showing. What it named stays named, as its label where it had none.
+  const library = () => Boolean(document.querySelector("main .library-bar"));
+  const adopt = (target: EventTarget | null) => {
+    if (!(target instanceof Element) || !library()) return;
+    const el = target.closest<HTMLElement>("[title]");
+    if (!el || !(el.closest("main") || el.closest(".menu, [role='menu'], [role='dialog']"))) return;
+    const text = el.getAttribute("title");
+    el.removeAttribute("title");
+    if (!text) return;
+    el.dataset.tip = text;
+    if (!el.hasAttribute("aria-label") && !el.textContent?.trim()) el.setAttribute("aria-label", text);
+  };
+  const tipped = (target: EventTarget | null) => (adopt(target), target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);
   document.addEventListener("pointerover", (e) => soon(tipped(e.target)), true);
   document.addEventListener("pointerout", (e) => {
     const to = tipped(e.relatedTarget);

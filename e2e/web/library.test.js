@@ -108,6 +108,8 @@ test("the library's sidebar layout", async () => {
   await home();
   await open("button", { text: "Library" });
   await open('button[aria-label="View options"]');
+  // Its sections open folded.
+  await app.execute(() => document.querySelectorAll('.view-section-head[aria-expanded="false"]').forEach((b) => b.click()));
   await app.execute(() => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "List").focus());
   await reach.press(app, "South");
   await back();

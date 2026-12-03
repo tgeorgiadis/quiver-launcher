@@ -47,12 +47,26 @@ export type LibraryView = {
   details: readonly LibraryDetail[];
   /** The grid's names (and the line under them) wrap onto more lines, rather than being cut short and scrolling on hover. */
   wrapNames: boolean;
+  /** A card's name on one line (cut short with …), on two at most, or in full; Full is `wrapNames`. */
+  nameLines: NameLines;
   /** Sorted by name: each first letter starts a row of its own, in each section (Group by's menu). */
   letterRows: boolean;
+  /** With names: on the card's picture, in a band at its foot, rather than under it (Show names: Inside). */
+  namesInside: boolean;
+  /** Continue playing's banner at its taller height. */
+  tallBanner: boolean;
+  /** What the banners show: apps played, apps updated or with an update, or both. */
+  bannerShows: BannerShows;
+  /** How many banners slide by. */
+  bannerSlides: BannerSlides;
+  /** Where the banners go: at the top, over the search, or under it, as Browse has its featured apps. */
+  bannerPlace: BannerPlace;
   /** Each section's name with an icon before it (Group by's menu); one for every section for now. */
   groupIcons: boolean;
   /** Each section on a box of its own, behind its name and its apps (Group by's menu). */
   groupBoxes: boolean;
+  /** The search bar and its filters stay at the top of the window as the library scrolls. */
+  stickySearch: boolean;
 };
 
 /** A detail a library card can show: Browse's, and the version installed here and the update to it, which only the library knows. */
@@ -80,7 +94,7 @@ const sameDetails = (a: readonly LibraryDetail[], b: readonly LibraryDetail[]) =
  * A shelf of box art, medium, with names: unlike Browse's wide catalog cards.
  * A card for each app, as a new player added them; one for each game is the View menu's.
  */
-export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, greyUninstalled: true, byGame: false, details: ["icon", "subtitle"], wrapNames: false, letterRows: false, groupIcons: false, groupBoxes: false };
+export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, greyUninstalled: true, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", groupIcons: false, groupBoxes: false, stickySearch: false };
 /** TV mode's look (tvModeOn), over the player's own view, which stays saved for when it's left. */
 export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "cardScale" | "size"> = { layout: "grid", playlists: "top", image: "box", cardScale: 1.3, size: "large" };
 
@@ -88,6 +102,29 @@ export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "card
 export const LAYOUTS: [Layout, MessageDescriptor][] = [
   ["grid", msg({ message: "Grid", comment: "Library layout" })],
   ["sidebar", msg({ message: "List", comment: "Library layout, inspired by Steam's: a list of names down the left, the app picked in it open beside it" })],
+];
+export type BannerShows = "playing" | "updates" | "all";
+export const BANNER_SHOWS: [BannerShows, MessageDescriptor][] = [
+  ["playing", msg({ message: "Playing", comment: "Library view option, Banners: show the apps the player played" })],
+  ["updates", msg({ message: "Updates", comment: "Library view option, Banners: show the apps updated lately or with an update" })],
+  ["all", msg({ message: "All", comment: "Library view option, Banners: show both apps played and apps updated" })],
+];
+export type NameLines = "one" | "two" | "full";
+export const NAME_LINES: [NameLines, MessageDescriptor][] = [
+  ["one", msg({ message: "Single line", comment: "Library view option: a card's name on one line, cut short with …" })],
+  ["two", msg({ message: "Two lines", comment: "Library view option: a card's name on two lines at most, cut short with …" })],
+  ["full", msg({ message: "Full", comment: "Library view option: a card's name in full, on as many lines as it takes" })],
+];
+export type BannerPlace = "top" | "middle";
+export const BANNER_PLACES: [BannerPlace, MessageDescriptor][] = [
+  ["top", msg({ message: "Top", comment: "Library view option, Banners: at the top, over the search" })],
+  ["middle", msg({ message: "Middle", comment: "Library view option, Banners: under the search, over the library" })],
+];
+export type BannerSlides = "3" | "5" | "10";
+export const BANNER_SLIDES: [BannerSlides, MessageDescriptor][] = [
+  ["3", msg({ message: "3", comment: "Library view option, Banners: how many slides" })],
+  ["5", msg({ message: "5", comment: "Library view option, Banners: how many slides" })],
+  ["10", msg({ message: "10", comment: "Library view option, Banners: how many slides" })],
 ];
 export const PLAYLISTS_PLACES: [PlaylistsPlace, MessageDescriptor][] = [
   ["top", msg({ message: "Top", comment: "Where the library grid's playlists go: tabs along the top" })],
@@ -149,9 +186,17 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     byGame: typeof saved?.byGame === "boolean" ? saved.byGame : DEFAULT_VIEW.byGame,
     details: detailsOf(saved?.details),
     wrapNames: typeof saved?.wrapNames === "boolean" ? saved.wrapNames : DEFAULT_VIEW.wrapNames,
+    // Before Two lines, Wrap long names was Full.
+    nameLines: pick(NAME_LINES, saved?.nameLines, saved?.wrapNames === true ? "full" : DEFAULT_VIEW.nameLines),
     letterRows: typeof saved?.letterRows === "boolean" ? saved.letterRows : DEFAULT_VIEW.letterRows,
+    namesInside: typeof saved?.namesInside === "boolean" ? saved.namesInside : DEFAULT_VIEW.namesInside,
+    tallBanner: typeof saved?.tallBanner === "boolean" ? saved.tallBanner : DEFAULT_VIEW.tallBanner,
+    bannerShows: pick(BANNER_SHOWS, saved?.bannerShows, DEFAULT_VIEW.bannerShows),
+    bannerPlace: pick(BANNER_PLACES, saved?.bannerPlace, DEFAULT_VIEW.bannerPlace),
+    bannerSlides: BANNER_SLIDES.some(([n]) => n === saved?.bannerSlides) ? (saved!.bannerSlides as BannerSlides) : DEFAULT_VIEW.bannerSlides,
     groupIcons: typeof saved?.groupIcons === "boolean" ? saved.groupIcons : DEFAULT_VIEW.groupIcons,
     groupBoxes: typeof saved?.groupBoxes === "boolean" ? saved.groupBoxes : DEFAULT_VIEW.groupBoxes,
+    stickySearch: typeof saved?.stickySearch === "boolean" ? saved.stickySearch : DEFAULT_VIEW.stickySearch,
   };
 }
 

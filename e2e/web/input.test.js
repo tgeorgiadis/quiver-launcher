@@ -32,6 +32,8 @@ test("with a controller connected, the bottom says what its buttons do, as it la
   // In the List layout: only beside the list, which runs to the window's bottom.
   const layout = async (name) => {
     await open('button[aria-label="View options"]');
+    // Its sections open folded.
+    await app.execute(() => document.querySelectorAll('.view-section-head[aria-expanded="false"]').forEach((b) => b.click()));
     await app.execute((name) => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === name).focus(), name);
     await reach.press(app, "South");
     await reach.press(app, "East");

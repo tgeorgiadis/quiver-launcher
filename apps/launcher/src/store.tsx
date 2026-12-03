@@ -1628,6 +1628,12 @@ export type Settings = {
   byConsole?: boolean;
   /** The library in sections (group.ts); unset is one piece. */
   groupBy?: string;
+  /** A colour the player gave a library section, by how it's grouped and its name ("console:N64"): its background's tint (group.ts GROUP_COLORS). */
+  groupColors?: Record<string, string>;
+  /** The library sections the player pinned to the top, by how they're grouped and their name ("console:N64"). */
+  pinnedGroups?: string[];
+  /** The port the player chose for a game's combined card (library-tile.tsx), by the game's id: what its Play starts. */
+  gamePorts?: Record<string, string>;
   /** Browse lists apps already in the library too. */
   browseShowsLibrary?: boolean;
   /** How Browse's cards look and which details they show (browse-cards.ts); only what differs from the defaults. */

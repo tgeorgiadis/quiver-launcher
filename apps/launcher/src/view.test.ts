@@ -17,7 +17,7 @@ test("a library view keeps only what differs from today's look, and ignores what
   expect(savedView({ ...DEFAULT_VIEW, greyUninstalled: false })).toEqual({ greyUninstalled: false });
   // Long names are cut short unless wrapping them was picked.
   expect(viewOf({}).wrapNames).toBe(false);
-  expect(viewOf({ wrapNames: true })).toEqual({ ...DEFAULT_VIEW, wrapNames: true });
+  expect(viewOf({ wrapNames: true })).toEqual({ ...DEFAULT_VIEW, wrapNames: true, nameLines: "full" });
   expect(viewOf({ wrapNames: "yes" as never }).wrapNames).toBe(false);
   expect(savedView({ ...DEFAULT_VIEW, wrapNames: true })).toEqual({ wrapNames: true });
 });
