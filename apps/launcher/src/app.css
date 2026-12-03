@@ -2048,8 +2048,8 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .layout-grid:is(.image-box, .image-icon) .library-tile .card-body { padding: 9px 12px 10px; }
 /* Icon cards: the icon whole above the names, which have their own space under it, rather than over its foot. */
 .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-open { display: flex; flex-direction: column; flex: 1; background: var(--field); transition: background 0.15s; }
-.layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-cover { aspect-ratio: 4 / 3; }
-.layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-art.icon img { width: 76%; height: 76%; min-height: 0; }
+/* The icon fills its square, edge to edge, rather than sitting small in a frame of the card's colour (issue 593). */
+.layout-grid.image-icon .library-tile .card-art.icon img { width: 100%; height: 100%; min-height: 0; filter: none; }
 .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile .card-body { position: static; flex: 1; align-content: start; }
 /* Dims with the icon on hover, as brightness(0.42) does to it. */
 :where(:root:not([data-navigating])) .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile:hover .card-open, .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile[data-focus] .card-open { background: color-mix(in srgb, var(--field) 42%, #000); }
@@ -2131,6 +2131,14 @@ span.tile-mark[data-copy="failed"] { background: #ff6b6b; }
 /* The names make room for Play beside them. */
 :where(:root:not([data-navigating])) .library-tile[data-round]:hover .card-body, .library-tile[data-round][data-focus] .card-body { padding-right: 76px; }
 :where(:root:not([data-navigating])) .size-small .library-tile[data-round]:hover .card-body, .size-small .library-tile[data-round][data-focus] .card-body { padding-right: 62px; }
+/*
+ * Icon cards with their names under the icon: Play in the middle of the icon, which dims for it, as box art and
+ * cover cards have theirs on the art, so the names keep their width (and a cut name scrolls in it) on hover.
+ * The icon's area is square (as tall as the card is wide); Play in the middle of it under the small buttons at its top
+ * (40px), so it doesn't run into them.
+ */
+.layout-grid.image-icon:not(.no-names, .names-inside) .library-tile:not([data-busy]) .tile-main { top: calc((100cqi + 40px) / 2); right: auto; bottom: auto; left: 50%; translate: -50% -50%; }
+:where(:root:not([data-navigating])) .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile[data-round]:hover .card-body, .layout-grid.image-icon:not(.no-names, .names-inside) .library-tile[data-round][data-focus] .card-body { padding-right: 12px; }
 /* An icon card's round Play says its word to a screen reader only; Update is with the small buttons at its top. */
 .tile-play .tile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tile-main .tile-update { display: none; }
