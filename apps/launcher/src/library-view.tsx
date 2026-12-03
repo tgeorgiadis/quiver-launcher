@@ -17,7 +17,7 @@ import { CARD_LOOKS, DETAIL_NAMES, browseCardsOf, sampleEntry, savedBrowseCards,
 import { PLATFORMS, platformsOf, savedPlatforms, type Platform } from "./platforms";
 import { SIDEBAR_SIZES } from "./sidebar";
 import { GRID_GROUP_BYS, GROUP_BYS, gridGroupBy, isGroupBy, type GroupBy } from "./group";
-import { hoverStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
+import { libraryGridClass, libraryGridStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
 
 /** This computer's library view, and a way to change it. */
 export function useLibraryView() {
@@ -761,10 +761,6 @@ export function BrowseCardOptions() {
 }
 
 /**
- * A library card as the View options have it (Settings → Library cards), as CardSample is Discover's, and of the same
- * app (useSampleEntry), in a grid of one with the library grid's look. Only to look at, with nothing to focus or press.
- */
-/**
  * Settings' Library look: a small drawing of the library's top as its options have it: the banners (none, or short or
  * tall, at the top or under the search), the search bar (at the left or in the middle, small to large), the playlists'
  * tabs (along the top, or a panel at the side) and a row of cards.
@@ -834,13 +830,35 @@ function LibraryLookPreview() {
   );
 }
 
+/**
+ * Settings' Library cards look preview: the library's own cards (LibraryTile, GameTile) in a grid with the library's own
+ * class and style (libraryGridClass), at the library's size. Only to look at, with nothing to focus or press.
+ */
 function LibraryCardSample() {
   const { view } = useLibraryView();
   const launcher = useLauncher();
   const entries = useSampleEntries();
+  // The library's own cards at the library's own size: as many as fit across the preview, the rest left out.
+  const box = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(4);
+  useEffect(() => {
+    const area = box.current;
+    const grid = area?.querySelector<HTMLElement>(".library-grid");
+    if (!area || !grid) return;
+    const measure = () => {
+      const style = getComputedStyle(grid);
+      const card = parseFloat(style.getPropertyValue("--card-min")) * (parseFloat(style.getPropertyValue("--card-scale")) || 1);
+      const gap = parseFloat(style.columnGap) || 0;
+      if (card > 0) setFits(Math.max(1, Math.floor((area.clientWidth + gap) / (card + gap))));
+    };
+    measure();
+    // The preview's width, and the cards' (Card size's slider sets --card-scale without drawing them again).
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(area);
+    sizes.observe(grid);
+    return () => sizes.disconnect();
+  }, [entries, view.image]);
   if (!entries?.length) return null;
-  const grid = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
-  const lines = view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0);
   // Cards side by side: one installed (made up, for this card alone), one not installed, and a real game with two of its
   // real ports, installed or not as they are here: one card with Combine same game on, else each port's own.
   const [installed, updating, port, other] = entries;
@@ -852,22 +870,23 @@ function LibraryCardSample() {
   const shown = { ...launcher.installs, ...installs };
   if (updating) delete shown[updating.id];
   const combined = !!(view.byGame && game && other && other.games[0]?.id === game.id);
-  const count = 1 + (updating ? 1 : 0) + (port ? (other && !combined ? 2 : 1) : 0);
   const card = { image: view.image, size: view.size, names: view.names, marks: view.marks, installedMarks: view.installedMarks, details: view.details, action: () => null, onOpen: () => {} };
+  const tiles = [
+    <LibraryTile key="installed" entry={installed} nameOrder={view.nameOrder} inLibrary {...card} />,
+    updating && <LibraryTile key="updating" entry={updating} nameOrder={view.nameOrder} inLibrary {...card} />,
+    ...(combined && port && other && game
+      ? [<GameTile key="game" stack={{ game, ports: [port, other] }} inLibrary={() => true} {...card} />]
+      : [port, other].map((e) => e && <LibraryTile key={e.id} entry={e} nameOrder={view.nameOrder} inLibrary {...card} />)),
+  ].filter(Boolean);
+  const count = Math.min(tiles.length, fits);
   return (
-    <div className="view-choice card-sample library-card-sample three" aria-hidden="true">
+    <div ref={box} className="view-choice card-sample library-card-sample" aria-hidden="true">
       <span className="view-label">
         <Trans comment="Above a sample card, showing how the options picked look">Preview</Trans>
       </span>
       <LauncherOverride value={{ ...launcher, installs: shown, jobs: {}, catalog }}>
-        <div className={grid} style={{ "--tile-lines": lines, "--sample-cards": count, ...hoverStyle(view) } as CSSProperties} inert>
-          <LibraryTile entry={installed} nameOrder={view.nameOrder} inLibrary {...card} />
-          {updating && <LibraryTile entry={updating} nameOrder={view.nameOrder} inLibrary {...card} />}
-          {combined && port && other && game ? (
-            <GameTile stack={{ game, ports: [port, other] }} inLibrary={() => true} {...card} />
-          ) : (
-            [port, other].map((e) => e && <LibraryTile key={e.id} entry={e} nameOrder={view.nameOrder} inLibrary {...card} />)
-          )}
+        <div className={libraryGridClass(view)} style={{ ...libraryGridStyle(view), "--sample-cards": count } as CSSProperties} inert>
+          {tiles.slice(0, count)}
         </div>
       </LauncherOverride>
     </div>

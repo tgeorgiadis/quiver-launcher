@@ -133,6 +133,18 @@ export const HOVER_BLUR = [0, 4, 10, 18];
 /** A library grid's hover look, as its style. */
 export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardFont: CardFont }) => ({ "--hover-shade": HOVER_SHADE[view.hoverDarken], "--hover-blur": `${HOVER_BLUR[view.hoverBlur]}px`, "--card-font": cardFontFamily(view.cardFont) });
 
+/**
+ * The class of a grid of library cards with this view: the library's own grids and Settings' preview of them, the same,
+ * so the preview's cards are the library's.
+ */
+export const libraryGridClass = (view: LibraryView) =>
+  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
+/** And its style: the lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names), and the hover's look. */
+export const libraryGridStyle = (view: LibraryView) => ({
+  "--tile-lines": view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0),
+  ...hoverStyle(view),
+});
+
 export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, installedMarks: true, greyUninstalled: true, searchSize: 1, searchAlign: "center", cardButton: "dark", cardFont: "inter", hoverDarken: 2, hoverBlur: 0, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", bannerScroll: "slides", groupIcons: false, groupBoxes: false, shortNames: false, groupCounts: false, stickySearch: false };
 /** TV mode's look (tvModeOn), over the player's own view, which stays saved for when it's left. */
 export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "cardScale" | "size"> = { layout: "grid", playlists: "top", image: "box", cardScale: 1.3, size: "large" };
