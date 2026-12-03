@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Each job's time limit is two to three times as long as it usually takes (check 3 minutes, phone 1, windows 5,
-# installer 6, appimage 5), with room for a build with nothing cached, so a stuck run stops instead of running on.
+# installer 6, appimage 5, mac 6), with room for a build with nothing cached, so a stuck run stops instead of running on.
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -114,6 +114,17 @@ jobs:
           "still running: $(-not $app.HasExited), exit code: $($app.ExitCode)"
           Get-Content "$env:QUIVER_DATA\quiver.log" -ErrorAction SilentlyContinue
           Stop-Process $app -ErrorAction SilentlyContinue
+
+  # What only a Mac can do: a disk image (.dmg) made and opened by its own hdiutil, and the app in it installed.
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: apps/launcher/src-tauri }
+      - run: cargo test --manifest-path apps/launcher/src-tauri/Cargo.toml --lib disk_image
 
   installer:
     runs-on: windows-latest

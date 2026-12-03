@@ -13,6 +13,8 @@ const FORMATS = [
   /\.(tar\.bz2|tbz2?)$/i,
   /\.tar$/i,
   /\.rar$/i,
+  // A Mac disk image, which only a Mac opens: the app in it is copied out, as from an archive.
+  /\.dmg$/i,
   /\.appimage$/i,
   /\.flatpak$/i,
   /\.exe$/i,
@@ -37,7 +39,10 @@ const isScript = (name: string) => /\.(bat|cmd)$/i.test(name);
 const isApk = (name: string) => /\.apk$/i.test(name);
 
 /** An archive Quiver unpacks: on Android, one an app ships its APK in ("Game-Android.zip"). */
-const isArchive = (name: string) => FORMATS.slice(0, 8).some((f) => f.test(name));
+const isArchive = (name: string) => FORMATS.slice(0, 9).some((f) => f.test(name));
+
+/** A Mac disk image, which only a Mac opens. */
+const isDiskImage = (name: string) => /\.dmg$/i.test(name);
 
 /** The kind of file an app was installed from, for usage data, as Quiver Launcher 3 sends it. */
 export function installFormat(name: string) {
@@ -213,6 +218,7 @@ export function installable(assets: Asset[], os: Os): Asset[] {
       // Windows Installer only runs on Windows, not through Wine.
       (!isMsi(a.filename) || os === "windows") &&
       (!isScript(a.filename) || os === "windows") &&
+      (!isDiskImage(a.filename) || os === "macos") &&
       // Android installs APKs, which only Android does, and an archive with one in it, as apps often ship it zipped.
       // Not a RAR there, which Android can't unpack yet.
       (os === "android" ? isApk(a.filename) || (isArchive(a.filename) && !/\.rar$/i.test(a.filename)) : !isApk(a.filename)),

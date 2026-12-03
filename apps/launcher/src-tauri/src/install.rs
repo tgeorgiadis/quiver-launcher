@@ -619,7 +619,7 @@ fn tarball(name: &str) -> Option<Tarball> {
 fn has_known_extension(name: &str) -> bool {
     let lower = name.to_lowercase();
     tarball(&lower).is_some()
-        || [".zip", ".7z", ".rar", ".msi", ".exe", ".bat", ".cmd", ".appimage", ".flatpak", ".apk", ".x86_64", ".sh"].iter().any(|end| lower.ends_with(end))
+        || [".zip", ".7z", ".rar", ".dmg", ".msi", ".exe", ".bat", ".cmd", ".appimage", ".flatpak", ".apk", ".x86_64", ".sh"].iter().any(|end| lower.ends_with(end))
 }
 
 /// The name a file with no known extension should have, from its first bytes;
@@ -803,6 +803,8 @@ fn unpack(file: &Path, name: &str, out: &Path) -> Result<(), String> {
         .map_err(text)
     } else if lower.ends_with(".rar") {
         unrar_into(file, out)
+    } else if lower.ends_with(".dmg") {
+        undmg(file, out)
     } else {
         // A single program: an .exe, an AppImage or a bare binary.
         let path = out.join(name);
@@ -934,7 +936,7 @@ fn drop_records(out: &Path) {
 /// Whether `extract` unpacks a file of this name, rather than keeping it as it is: a single program.
 fn is_archive(name: &str) -> bool {
     let lower = name.to_lowercase();
-    tarball(&lower).is_some() || [".zip", ".7z", ".rar"].iter().any(|end| lower.ends_with(end))
+    tarball(&lower).is_some() || [".zip", ".7z", ".rar", ".dmg"].iter().any(|end| lower.ends_with(end))
 }
 
 /// Where in a name `start..end` stands as a word of its own: a separator or the name's edge on either side, and not
@@ -1343,6 +1345,86 @@ fn text(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Copies what a Mac disk image holds into `out`: opened without showing in Finder, then closed again. The image is
+/// only read, never run.
+#[cfg(target_os = "macos")]
+fn undmg(file: &Path, out: &Path) -> Result<(), String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
+    let mount = std::env::temp_dir().join(format!("quiver-dmg-{}-{stamp}", std::process::id()));
+    fs::create_dir_all(&mount).map_err(text)?;
+    // An image with a license asks to agree to it before it opens, as Finder would: "Y" answers, and `cat` shows the
+    // license without stopping at each page.
+    let mut attach = Command::new("/usr/bin/hdiutil")
+        .args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify", "-mountpoint"])
+        .arg(&mount)
+        .arg(file)
+        .env("PAGER", "cat")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(text)?;
+    if let Some(mut stdin) = attach.stdin.take() {
+        let _ = stdin.write_all(b"Y\nY\n");
+    }
+    let done = attach.wait_with_output().map_err(text)?;
+    if !done.status.success() {
+        let why = String::from_utf8_lossy(&done.stderr).trim().to_string();
+        let _ = fs::remove_dir(&mount);
+        return Err(if why.is_empty() { "This disk image couldn't be opened.".to_string() } else { format!("This disk image couldn't be opened: {why}") });
+    }
+    let copied = copy_volume(&mount, out);
+    let _ = Command::new("/usr/bin/hdiutil").arg("detach").arg(&mount).arg("-force").stdout(Stdio::null()).stderr(Stdio::null()).status();
+    // Only when it's empty, so never an image that's still open.
+    let _ = fs::remove_dir(&mount);
+    copied.map_err(text)
+}
+
+/// Only a Mac opens a disk image.
+#[cfg(not(target_os = "macos"))]
+fn undmg(_file: &Path, _out: &Path) -> Result<(), String> {
+    Err("Disk images (.dmg) only install on a Mac.".into())
+}
+
+/// Copies an opened disk image's files into `out`. Not what's there for Finder at its top: the shortcut to
+/// Applications to drag the app onto, the window's background picture and the like, all links or hidden. Inside
+/// folders, links are kept as a zip's are: only ones that point down from their own folder, as an app's frameworks do.
+#[cfg(unix)]
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn copy_volume(volume: &Path, out: &Path) -> io::Result<()> {
+    fn copy(from: &Path, to: &Path) -> io::Result<()> {
+        let meta = fs::symlink_metadata(from)?;
+        if meta.file_type().is_symlink() {
+            let target = fs::read_link(from)?;
+            let down = !target.as_os_str().is_empty() && target.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+            if down {
+                std::os::unix::fs::symlink(target, to)?;
+            }
+        } else if meta.is_dir() {
+            fs::create_dir_all(to)?;
+            for entry in fs::read_dir(from)? {
+                let entry = entry?;
+                copy(&entry.path(), &to.join(entry.file_name()))?;
+            }
+        } else if meta.is_file() {
+            fs::copy(from, to)?;
+        }
+        Ok(())
+    }
+    fs::create_dir_all(out)?;
+    for entry in fs::read_dir(volume)? {
+        let entry = entry?;
+        let hidden = entry.file_name().to_string_lossy().starts_with('.');
+        if hidden || entry.file_type()?.is_symlink() {
+            continue;
+        }
+        copy(&entry.path(), &out.join(entry.file_name()))?;
+    }
+    Ok(())
+}
+
 #[cfg(not(target_os = "android"))]
 fn unrar_into(file: &Path, out: &Path) -> Result<(), String> {
     let mut archive = unrar::Archive::new(file).open_for_processing().map_err(text)?;
@@ -1368,6 +1450,98 @@ fn unrar_into(_file: &Path, _out: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_disk_images_app_is_copied_without_what_finder_shows_beside_it() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        let volume = dir.path().join("volume");
+        let program = volume.join("Game.app/Contents/MacOS/game");
+        fs::create_dir_all(program.parent().unwrap()).unwrap();
+        fs::write(&program, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let versions = volume.join("Game.app/Contents/Frameworks/Engine.framework/Versions");
+        fs::create_dir_all(versions.join("A")).unwrap();
+        fs::write(versions.join("A/Engine"), "engine").unwrap();
+        symlink("A", versions.join("Current")).unwrap();
+        // Links that lead out of the app aren't kept.
+        symlink("/etc", volume.join("Game.app/etc")).unwrap();
+        symlink("../../..", volume.join("Game.app/Contents/out")).unwrap();
+        // For Finder: where to drag the app, and how the window looks.
+        symlink("/Applications", volume.join("Applications")).unwrap();
+        fs::create_dir(volume.join(".background")).unwrap();
+        fs::write(volume.join(".background/arrow.png"), "png").unwrap();
+        fs::write(volume.join(".DS_Store"), "").unwrap();
+        fs::write(volume.join(".VolumeIcon.icns"), "").unwrap();
+
+        let out = dir.path().join("out");
+        copy_volume(&volume, &out).unwrap();
+        let names: Vec<_> = fs::read_dir(&out).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        assert_eq!(names, ["Game.app"]);
+        let copied = out.join("Game.app/Contents/MacOS/game");
+        assert_eq!(fs::metadata(&copied).unwrap().permissions().mode() & 0o777, 0o755);
+        let current = out.join("Game.app/Contents/Frameworks/Engine.framework/Versions/Current");
+        assert_eq!(fs::read_link(&current).unwrap(), Path::new("A"));
+        assert_eq!(fs::read_to_string(current.join("Engine")).unwrap(), "engine");
+        assert!(fs::symlink_metadata(out.join("Game.app/etc")).is_err());
+        assert!(fs::symlink_metadata(out.join("Game.app/Contents/out")).is_err());
+        // The app stays a folder of its own, which Play starts.
+        flatten(&out).unwrap();
+        assert_eq!(find_executable(&out, &[], "macos"), Some(out.join("Game.app")));
+        assert!(is_archive("Game-macOS-arm64.DMG") && named_for_contents("Game.dmg", &copied).is_none());
+    }
+
+    /// A real disk image, made and opened by the Mac's own hdiutil.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn installs_the_app_in_a_real_disk_image() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source");
+        let program = source.join("Game.app/Contents/MacOS/game");
+        fs::create_dir_all(program.parent().unwrap()).unwrap();
+        fs::write(&program, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(source.join("Game.app/Contents/Info.plist"), "<plist/>").unwrap();
+        symlink("/Applications", source.join("Applications")).unwrap();
+        let file = dir.path().join("Game-macOS-arm64.dmg");
+        let made = std::process::Command::new("/usr/bin/hdiutil")
+            .args(["create", "-volname", "Game", "-format", "UDZO", "-srcfolder"])
+            .arg(&source)
+            .arg(&file)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+
+        let mounted = || fs::read_dir(std::env::temp_dir()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("quiver-dmg-")).count();
+        let before = mounted();
+        let out = dir.path().join("out");
+        extract(&file, "Game-macOS-arm64.dmg", &out).unwrap();
+        flatten(&out).unwrap();
+        let names: Vec<_> = fs::read_dir(&out).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        assert_eq!(names, ["Game.app"]);
+        let copied = out.join("Game.app/Contents/MacOS/game");
+        assert_eq!(fs::metadata(&copied).unwrap().permissions().mode() & 0o111, 0o111);
+        assert_eq!(find_executable(&out, &[], "macos"), Some(out.join("Game.app")));
+        // Closed again, with nothing left behind.
+        assert_eq!(mounted(), before);
+        // Not a disk image: said so, rather than an empty app.
+        let broken = dir.path().join("Broken.dmg");
+        fs::write(&broken, "not an image").unwrap();
+        let refused = extract(&broken, "Broken.dmg", &dir.path().join("none")).unwrap_err();
+        assert!(refused.starts_with("This disk image couldn't be opened"), "{refused}");
+        assert_eq!(mounted(), before);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn a_disk_image_only_installs_on_a_mac() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("Game.dmg");
+        fs::write(&file, "image").unwrap();
+        assert_eq!(extract(&file, "Game.dmg", &dir.path().join("out")), Err("Disk images (.dmg) only install on a Mac.".to_string()));
+    }
 
     #[test]
     fn progress_goes_out_a_few_times_a_second_and_always_at_the_end() {

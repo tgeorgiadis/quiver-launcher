@@ -58,7 +58,21 @@ test("takes files a host names without an extension, after ones that have one", 
   expect(bestAssets([gitlab, asset("Game-v0.9.2-win.zip", "windows", "unknown")], "windows", "x64").map((a) => a.filename)).toEqual(["Game-v0.9.2-win.zip"]);
   expect(bestAssets([asset("game.x86_64", "linux")], "linux", "x64")).toHaveLength(1);
   // A file with an extension Quiver can't install is still left out.
-  expect(bestAssets([asset("Game-1.0.dmg", "macos"), asset("Game-1.0.deb", "linux")], "macos", "x64")).toEqual([]);
+  expect(bestAssets([asset("Game-1.0.pkg", "macos"), asset("Game-1.0.deb", "linux")], "macos", "x64")).toEqual([]);
+});
+
+test("a Mac disk image installs on a Mac, and nowhere else", () => {
+  const dmg = asset("Game-macOS-arm64.dmg", "macos", "arm64");
+  expect(bestAssets([dmg], "macos", "arm64")).toEqual([dmg]);
+  expect(installable([dmg], "macos")).toEqual([dmg]);
+  // An archive of the same build comes first, as before.
+  const zip = asset("Game-macOS-arm64.zip", "macos", "arm64");
+  expect(bestAssets([dmg, zip], "macos", "arm64")).toEqual([zip]);
+  // One the site couldn't place is still a Mac's alone: never offered to pick on another system.
+  const unplaced = asset("Game.dmg", "unknown", "unknown");
+  for (const os of ["windows", "linux", "android"] as const) expect(installable([dmg, unplaced], os)).toEqual([]);
+  expect(bestAssets([dmg], "macos", "x64")).toEqual([]);
+  expect(installFormat("Game.dmg")).toBe("archive");
 });
 
 test("every file this computer could install, for the player to pick when none is marked for it", () => {
