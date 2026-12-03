@@ -32,6 +32,9 @@ import { useTicked } from "./library-ticking";
 import type { CardImage, CardSize, LibraryDetail, NameOrder } from "./view";
 
 /** The large name and the small one under it: the app's, and every game it's based on, as the catalog's cards list them. */
+/** A mouse's click (not a key's, a controller's or a finger's): on a library card it does nothing, only the card's buttons do. */
+const byMouse = (e: { detail: number; nativeEvent: Event }) => e.detail > 0 && !["touch", "pen"].includes((e.nativeEvent as PointerEvent).pointerType);
+
 export function namesOf(entry: Entry, order: NameOrder): [string, string | undefined] {
   const games = entry.games.map((g) => g.title).join(", ");
   if (!games || games === entry.projectName) return [entry.projectName, undefined];
@@ -52,12 +55,14 @@ export function copyFor(latest: CatalogEntry, install: Install | undefined, job:
  * Beside the name, what the app wants of the player: Get's symbol for one to download (that can be, here), a cloud for
  * an update; nothing for one ready to play. A download's and a failure's marks always show; the rest only with `marks`.
  */
-function Mark({ copy, marks, gettable }: { copy: Copy; marks: boolean; gettable: boolean }) {
+function Mark({ copy, marks, installed, gettable }: { copy: Copy; marks: boolean; installed?: boolean; gettable: boolean }) {
   if (copy === "withdrawn") return <TriangleAlert className="tile-mark" data-copy={copy} size={15} strokeWidth={2.5} aria-hidden="true" />;
   if (copy === "busy" || copy === "failed") return <span className="tile-mark" data-copy={copy} aria-hidden="true" />;
-  if (!marks || copy === "ready") return null;
-  if (copy === "missing") return gettable ? <Download className="tile-mark" data-copy={copy} size={15} strokeWidth={2.5} aria-hidden="true" /> : null;
-  return <CloudDownload className="tile-mark" data-copy={copy} size={16} strokeWidth={2.5} aria-hidden="true" />;
+  // Show updates: the cloud on one with an update waiting, the download on one not installed. Show installed: a tick on one installed.
+  if (copy === "update" && marks) return <CloudDownload className="tile-mark" data-copy={copy} size={16} strokeWidth={2.5} aria-hidden="true" />;
+  if (copy === "missing") return marks && gettable ? <Download className="tile-mark" data-copy={copy} size={15} strokeWidth={2.5} aria-hidden="true" /> : null;
+  if (!installed) return null;
+  return <Check className="tile-mark" data-copy="installed" size={14} strokeWidth={3} aria-hidden="true" />;
 }
 
 /** Beside the name, an app kept on its version: it gets no updates, so no cloud says when there's one. */
@@ -136,8 +141,10 @@ type TileProps = {
   size: CardSize;
   names: boolean;
   nameOrder: NameOrder;
-  /** The marks for this computer's copy (view.ts). */
+  /** The marks for this computer's copy (view.ts): updates. */
   marks: boolean;
+  /** A tick beside the name of one installed (view.ts). */
+  installedMarks?: boolean;
   /** What it shows with its names (view.ts); unset, the line under the name alone. */
   details?: readonly LibraryDetail[];
   /** In the player's library, not only installed here: its playlists and its menu. */
@@ -204,6 +211,7 @@ const Tile = memo(function Tile({
   names,
   nameOrder,
   marks,
+  installedMarks,
   details = NAME_ONLY,
   inLibrary,
   onAdd,
@@ -303,7 +311,7 @@ const Tile = memo(function Tile({
     >
       {/* TV mode's has no ⋯ button (a mouse's), and its menu, closed, gives the focus back to the card. */}
       {tv && inLibrary && <GameMenu entry={entry} onOpen={open} target={() => card.current} bare where="card" />}
-      <button type="button" className="card-open" onClick={open} aria-label={pulled ? t`${name}, ${pulledLabel} was withdrawn` : name} aria-pressed={ticking ? ticked : undefined}>
+      <button type="button" className="card-open" onClick={(e) => (byMouse(e) && !tv && !ticking ? undefined : open())} aria-label={pulled ? t`${name}, ${pulledLabel} was withdrawn` : name} aria-pressed={ticking ? ticked : undefined}>
         <span className="card-cover">
           {cover}
           {hidden && <HiddenMark />}
@@ -315,7 +323,7 @@ const Tile = memo(function Tile({
               <TileTags entry={entry} details={details} consoleNames={consoleNames} />
               <span className="tile-name">
                 <TileTitle text={large} entry={entry} details={details} image={image} />
-                <Mark copy={copy} marks={marks} gettable={gettable} />
+                <Mark copy={copy} marks={marks} installed={installedMarks} gettable={gettable} />
                 {pinned && marks && <PinMark />}
                 {listed && marks && <ListedMark />}
               </span>
@@ -328,7 +336,7 @@ const Tile = memo(function Tile({
             </>
           ) : (
             <>
-              <Mark copy={copy} marks={marks} gettable={gettable} />
+              <Mark copy={copy} marks={marks} installed={installedMarks} gettable={gettable} />
               {pinned && marks && <PinMark />}
               {listed && marks && <ListedMark />}
             </>
@@ -656,6 +664,7 @@ const Game = memo(
     size,
     names,
     marks,
+    installedMarks,
     details = NAME_ONLY,
     inLibrary,
     action,
@@ -735,7 +744,7 @@ const Game = memo(
                     <TileTags entry={one} ports={ports} details={details} consoleNames={consoleNames} />
                     <span className="tile-name">
                       <TileTitle text={title} entry={one} details={details} image={image} />
-                      <Mark copy={copy} marks={marks} gettable={gettable} />
+                      <Mark copy={copy} marks={marks} installed={installedMarks} gettable={gettable} />
                     </span>
                     {details.includes("subtitle") && (
                       <span className="card-subtitle">
@@ -745,7 +754,7 @@ const Game = memo(
                     <TileLines entry={one} details={details} version={version} update={update} />
                   </>
                 ) : (
-                  <Mark copy={copy} marks={marks} gettable={gettable} />
+                  <Mark copy={copy} marks={marks} installed={installedMarks} gettable={gettable} />
                 )}
               </span>
             </>
@@ -758,7 +767,7 @@ const Game = memo(
             </OverMenu.Provider>
           )}
         </Popover>
-        <div className="tile-overlay">
+        <div className={`tile-overlay${!busy && apps > 1 && chosen ? " has-ports" : ""}`}>
           {!tv && menu && (
             <div className="tile-icons">
               <button type="button" className="tile-icon tile-info" title={t`App page`} onClick={openMine}>
@@ -769,6 +778,17 @@ const Game = memo(
               </button>
               <CardMenu entry={mine} onOpen={openMine} heading={heading} pad={false} />
             </div>
+          )}
+          {/* Its ports, once one is chosen: a small button at the top left, the stack and how many, to choose another. */}
+          {!busy && apps > 1 && chosen && (
+            <Popover label={t`Choose another way to play ${title}`} icon={
+                <>
+                  <Layers size={15} aria-hidden="true" />
+                  <span>{apps}</span>
+                </>
+              } role="menu" className="tile-ports" panel="port-choice-panel" align="center" >
+              {(close) => <PortChoice ports={ports} chosen={chosen} onPick={(port) => (close(), choose(port))} onOpen={(port) => (close(), onOpen(port))} />}
+            </Popover>
           )}
           {!tv && ready && (
             <div className="tile-facts">
@@ -784,27 +804,17 @@ const Game = memo(
             ) : apps > 1 ? (
               // Several ports: Choose… until one is chosen; then its Play (or Install), the stack button over it choosing again.
               chosen ? (
-                // Above its Play (or Install): a short, wide button with the stack, to choose another way to play.
-                <div className="tile-split">
-                  <Popover label={t`Choose another way to play ${title}`} icon={
-                      <>
-                        <Layers size={13} aria-hidden="true" />
-                        <span>{plural(apps, { one: "# port", other: "# ports" })}</span>
-                      </>
-                    } role="menu" className="tile-port-arrow" panel="port-choice-panel" align="center" >
-                    {(close) => <PortChoice ports={ports} chosen={chosen} onPick={(port) => (close(), choose(port))} onOpen={(port) => (close(), onOpen(port))} />}
-                  </Popover>
-                  {chosenReady ? (
-                    <button type="button" className="tile-play" title={t`Play ${chosen.projectName}`} onClick={() => void now.current.play(chosen.id)}>
-                      <Play size={26} fill="currentColor" />
-                      <span className="tile-label">
-                        <Trans comment="Button: start the app">Play</Trans>
-                      </span>
-                    </button>
-                  ) : (
-                    action(chosen)
-                  )}
-                </div>
+                // Its Play (or Install), as any card's; the ports button at the top left chooses another.
+                chosenReady ? (
+                  <button type="button" className="tile-play" title={t`Play ${chosen.projectName}`} onClick={() => void now.current.play(chosen.id)}>
+                    <Play size={26} fill="currentColor" />
+                    <span className="tile-label">
+                      <Trans comment="Button: start the app">Play</Trans>
+                    </span>
+                  </button>
+                ) : (
+                  action(chosen)
+                )
               ) : (
                 <Popover
                   label={t({ message: "Choose…", comment: "Button on a game's card with several ways to play: pick the one its Play starts" })}
@@ -859,6 +869,7 @@ const Game = memo(
     a.size === b.size &&
     a.names === b.names &&
     a.marks === b.marks &&
+    a.installedMarks === b.installedMarks &&
     a.details === b.details &&
     a.letter === b.letter &&
     a.tv === b.tv &&

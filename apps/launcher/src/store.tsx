@@ -936,6 +936,11 @@ const LauncherContext = createContext<Launcher | null>(null);
 
 export const useLauncher = () => useContext(LauncherContext)!;
 
+/** The launcher as something under it should see it instead: Settings' sample cards, with installs made up for them. */
+export function LauncherOverride({ value, children }: { value: Launcher; children: ReactNode }) {
+  return <LauncherContext.Provider value={value}>{children}</LauncherContext.Provider>;
+}
+
 /**
  * A screen kept under a page (Discover, Library, a page lower in the stack) sees the launcher as it was when the page
  * covered it: a change meanwhile (a setting, App details folded) doesn't draw it all again under the page, which held

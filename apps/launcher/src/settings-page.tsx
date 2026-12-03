@@ -5,7 +5,7 @@
  * with a way back to the list; Back from a section goes to the list first.
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
-import { PackagePlus, Volume2, ListCollapse, Plug, Mouse, PanelBottom, Maximize, Palette, Keyboard, ListRestart, RotateCcw, Save, ChevronsDownUp, ChevronsUpDown, AppWindow, ArchiveRestore, Compass, Image as ImageIcon, MonitorSmartphone, Music, SlidersHorizontal, ArrowLeft, ArrowRight, ChevronRight, Clock, Cloud, Disc3, Folder, FolderInput, FolderOpen, Gamepad2, HardDrive, Library, Monitor, RefreshCw, Search, Settings as SettingsIcon, Wrench, X } from "lucide-react";
+import { PanelTop, PackagePlus, Volume2, ListCollapse, Plug, Mouse, PanelBottom, Maximize, Palette, Keyboard, ListRestart, RotateCcw, Save, ChevronsDownUp, ChevronsUpDown, AppWindow, ArchiveRestore, Compass, Image as ImageIcon, MonitorSmartphone, Music, SlidersHorizontal, ArrowLeft, ArrowRight, ChevronRight, Clock, Cloud, Disc3, Folder, FolderInput, FolderOpen, Gamepad2, HardDrive, Library, Monitor, RefreshCw, Search, Settings as SettingsIcon, Wrench, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n, LANGUAGES, type Language } from "@quiverlauncher/i18n";
@@ -1120,12 +1120,19 @@ function LibrarySettings() {
       </section>
       <TagSettings />
       {/* The library's and Discover's own View options, here too (for the search, and a controller): last, and folded at first. */}
-      <SubSection icon={<Library size={17} aria-hidden="true" />} title={t({ message: "Library cards look", comment: "Settings section: how the library's cards look, as the library's View options have it" })}
-        summary={t({ message: "Customise your library's cards", comment: "Settings: short description under the Library cards look heading" })}
-        details={t({ message: "The same options as the library's View menu: the card picture and size, names and what shows under them, layout, sections and the marks on each card, with a preview.", comment: "Settings: description under the Library cards look heading, while it's open" })}
+      <SubSection icon={<PanelTop size={17} aria-hidden="true" />} title={t({ message: "Library look", comment: "Settings section: the library's banners, search bar and playlists, as the library's View options have them" })}
+        summary={t({ message: "Customise your library's banners, search bar and playlists", comment: "Settings: short description under the Library look heading" })}
+        details={t({ message: "The same options as the library's View menu: the banners, the search bar and where the playlists go, with a preview.", comment: "Settings: description under the Library look heading, while it's open" })}
         startFolded
       >
-        <ViewOptions groups inSettings />
+        <ViewOptions inSettings part="library" />
+      </SubSection>
+      <SubSection icon={<Library size={17} aria-hidden="true" />} title={t({ message: "Library cards look", comment: "Settings section: how the library's cards look, as the library's View options have it" })}
+        summary={t({ message: "Customise your library's cards", comment: "Settings: short description under the Library cards look heading" })}
+        details={t({ message: "The same options as the library's View menu: the card layout, names, details and options, and the library's sections, with a preview.", comment: "Settings: description under the Library cards look heading, while it's open" })}
+        startFolded
+      >
+        <ViewOptions groups inSettings part="cards" />
       </SubSection>
       <section className="settings-section" aria-label={t({ message: "Discover cards look", comment: "Settings section: how the catalog's cards look in Discover" })} data-start-folded="">
         <SettingsHeading

@@ -440,6 +440,9 @@ export function TopBarMenu({ x, y, active, onAct, onSettings, onClose }: { x: nu
     <FloatingMenu x={x} y={y} className="top-bar-menu" label={t`Top Bar`} onClose={onClose}>
       {(pick) => (
         <>
+          {/* Its name, over a line. */}
+          <div className="menu-title" aria-hidden="true">{t({ message: "Top bar menu", comment: "Title at the top of the top bar's right-click menu" })}</div>
+          <hr role="separator" />
           {/* The buttons that act, then under a line those that open a page. */}
           {(["account", "layout", "tv", "theme", "announcements", null, "community", "downloads"] as const).map((b) =>
             b === null ? (

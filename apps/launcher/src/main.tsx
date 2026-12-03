@@ -5,6 +5,11 @@ import { I18nProvider, useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { activate, i18n, pick } from "@quiverlauncher/i18n";
 import "@quiverlauncher/ui/fonts.css";
+// The cards' name fonts (View options, Card names): each file loads only once a card uses it. SIL Open Font License 1.1.
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/outfit";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/dm-sans";
 import "./base.css";
 import "@quiverlauncher/ui/controls.css";
 import "@quiverlauncher/ui/catalog.css";
