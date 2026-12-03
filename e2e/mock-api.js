@@ -146,6 +146,10 @@ export async function startMockApi({ pageSize = Infinity } = {}) {
   ];
   const brands = Object.fromEntries(CONSOLES.map((c) => [c.id, c.brand]));
   const catalogQueries = [];
+  /** Every catalog API request's path and query, oldest first. */
+  const apiRequests = [];
+  /** What a test adds to an app's details (catalog:detail), by slug. */
+  const detailExtras = {};
   const downloads = [];
   const downloadProblems = [];
   const saveReports = [];
@@ -278,6 +282,7 @@ export async function startMockApi({ pageSize = Infinity } = {}) {
               },
             }
           : {}),
+        ...detailExtras[slug],
       };
     },
     "catalog:readme": ({ slug }) =>
@@ -689,6 +694,7 @@ export async function startMockApi({ pageSize = Infinity } = {}) {
     }
     // The site's catalog API: each route runs the query the site's does, with the same arguments.
     if (url.pathname.startsWith("/api/v1/") && url.pathname !== "/api/v1/release-status") {
+      apiRequests.push(url.pathname + url.search);
       const p = url.searchParams;
       const [resource, slug, child] = url.pathname.slice("/api/v1/".length).split("/").filter(Boolean).map(decodeURIComponent);
       const paginationOpts = { numItems: Number(p.get("limit") ?? 24), cursor: p.get("cursor") };
@@ -810,6 +816,10 @@ export async function startMockApi({ pageSize = Infinity } = {}) {
     lastQuery: () => lastQuery,
     /** The site's query each catalog API request ran, oldest first: { path, args }. */
     catalogQueries: () => catalogQueries,
+    /** Every catalog API request's path and query, oldest first, whether or not the site has that route. */
+    apiRequests: () => apiRequests,
+    /** Adds to an app's details: what a newer site sends with them (`developerBadges`, `discussionCount`). */
+    setDetail: (slug, more) => (detailExtras[slug] = more),
     /** Every release file downloaded, by name, oldest first. */
     downloads: () => downloads,
     /** Failed downloads the launcher told the site of, oldest first: { slug, version, file, problem }. */
