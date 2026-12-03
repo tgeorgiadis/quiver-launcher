@@ -1077,8 +1077,7 @@ pub(crate) const HELPERS: [&str; 10] = ["unins", "crashpad", "crashreport", "cra
 /// The program to start: the first file matching the catalog's preferred
 /// executables, else the likeliest program, shallowest first.
 pub fn find_executable(dir: &Path, preferred: &[String], os: &str) -> Option<PathBuf> {
-    let mut files = Vec::new();
-    walk(dir, 0, &mut files);
+    let mut files = walk(dir);
     files.sort_by_key(|p| (p.components().count(), p.to_string_lossy().to_lowercase()));
     let name = |p: &PathBuf| p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
     if let Some(hit) = preferred_in(dir, &files, preferred) {
@@ -1172,8 +1171,7 @@ pub fn preferred_missed(dir: &Path, preferred: &[String], os: &str) -> Option<Ve
     if preferred.is_empty() || !dir.is_dir() {
         return None;
     }
-    let mut files = Vec::new();
-    walk(dir, 0, &mut files);
+    let mut files = walk(dir);
     files.sort_by_key(|p| (p.components().count(), p.to_string_lossy().to_lowercase()));
     if preferred_in(dir, &files, preferred).is_some() {
         return None;
@@ -1279,8 +1277,7 @@ fn likeliest<'a>(dir: &Path, programs: Vec<&'a PathBuf>) -> Option<&'a PathBuf> 
 /// The kinds of file in an app's folder (their extensions, never their names), for an error report to say what was
 /// there when no program was found.
 pub fn file_kinds(dir: &Path) -> Vec<String> {
-    let mut files = Vec::new();
-    walk(dir, 0, &mut files);
+    let files = walk(dir);
     let kinds: std::collections::BTreeSet<String> = files
         .iter()
         .filter_map(|p| p.extension())
@@ -1296,8 +1293,7 @@ pub fn file_kinds(dir: &Path) -> Vec<String> {
 /// a Windows build's too on Linux, where Wine runs it.
 pub fn programs(dir: &Path, os: &str) -> Vec<PathBuf> {
     const NOT_PROGRAMS: [&str; 8] = ["unins", "crashpad", "crashreport", "crashhandler", "crashsender", "crash_", "vc_redist", "dxsetup"];
-    let mut files = Vec::new();
-    walk(dir, 0, &mut files);
+    let mut files = walk(dir);
     files.sort_by_key(|p| (p.components().count(), p.to_string_lossy().to_lowercase()));
     files
         .into_iter()
@@ -1315,19 +1311,48 @@ pub fn programs(dir: &Path, os: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else { return };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let is_app_bundle = path.extension().is_some_and(|e| e == "app");
-        if path.is_dir() && !is_app_bundle {
-            if depth < 3 {
-                walk(&path, depth + 1, out);
+/// Folders `walk` goes into below an app's folder.
+const WALK_DEPTH: usize = 3;
+/// Entries `walk` looks at in one folder at most: past that it's a game's data (a RomFS dump or a shader cache can be
+/// tens of thousands of files), not where its programs are.
+const WALK_FOLDER: usize = if cfg!(test) { 500 } else { 5_000 };
+/// Entries `walk` looks at in all at most. A folder of 246,000 files took Play 20 s to look through (issue 634).
+const WALK_ALL: usize = if cfg!(test) { 3_000 } else { 30_000 };
+
+/// The files in an app's folder, a few folders down: level by level, so the shallowest, where its programs are, are
+/// looked at first, and within the limits above, so a huge folder of data can't hold Play up. A folder is told by
+/// its entry, without opening each file (which on Windows is what made it slow); only a link is followed to see.
+fn walk(dir: &Path) -> Vec<PathBuf> {
+    let (mut out, mut looked) = (Vec::new(), 0usize);
+    let mut level = vec![dir.to_path_buf()];
+    for depth in 0..=WALK_DEPTH {
+        let mut next = Vec::new();
+        for dir in &level {
+            let Ok(entries) = fs::read_dir(dir) else { continue };
+            for entry in entries.flatten().take(WALK_FOLDER) {
+                looked += 1;
+                if looked > WALK_ALL {
+                    return out;
+                }
+                let path = entry.path();
+                let folder = match entry.file_type() {
+                    Ok(kind) if !kind.is_symlink() => kind.is_dir(),
+                    _ => path.is_dir(),
+                };
+                if folder && path.extension().is_none_or(|e| e != "app") {
+                    if depth < WALK_DEPTH {
+                        next.push(path);
+                    }
+                } else if path.file_name().is_some_and(|n| n != VERSION_FILE) {
+                    out.push(path);
+                }
             }
-        } else if path.file_name().is_some_and(|n| n != VERSION_FILE) {
-            out.push(path);
         }
+        // In the same order every time, whichever order the disk lists them in.
+        next.sort();
+        level = next;
     }
+    out
 }
 
 #[cfg(unix)]
@@ -2168,6 +2193,38 @@ mod tests {
         // A copy an older launcher left under its versioned name still matches the pattern as written, first.
         fs::write(dir.path().join("SplosionMan-x86_64-2.3.4.AppImage"), "").unwrap();
         assert_eq!(find_executable(dir.path(), &preferred, "linux"), Some(dir.path().join("SplosionMan-x86_64-2.3.4.AppImage")));
+    }
+
+    #[test]
+    fn a_huge_folder_of_data_doesnt_hold_play_up() {
+        // As Mario Kart World Recomp's (issue 634): the game at the top, a RomFS dump and a shader cache beside it.
+        let dir = tempfile::tempdir().unwrap();
+        let at = |p: &str| {
+            let p = dir.path().join(p);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, "").unwrap();
+        };
+        at("mkw.exe");
+        for i in 0..(WALK_FOLDER + 500) {
+            at(&format!("recompdata/spirv/{i}.spv"));
+        }
+        for i in 0..40 {
+            for j in 0..WALK_FOLDER / 5 {
+                at(&format!("recompdata/romfs/d{i}/{j}.bin"));
+            }
+        }
+        // A program under a folder that comes after the big ones, and one deeper than the walk goes.
+        at("tools/zz/Updater.exe");
+        at("a/b/c/d/deep.exe");
+        let start = std::time::Instant::now();
+        let files = walk(dir.path());
+        assert!(files.len() <= WALK_ALL, "{}", files.len());
+        assert!(files.contains(&dir.path().join("tools/zz/Updater.exe")), "a folder beside a huge one is still looked in");
+        assert!(!files.contains(&dir.path().join("a/b/c/d/deep.exe")));
+        assert_eq!(find_executable(dir.path(), &[], "windows"), Some(dir.path().join("mkw.exe")));
+        assert_eq!(find_executable(dir.path(), &["mkw.exe".into()], "windows"), Some(dir.path().join("mkw.exe")));
+        assert_eq!(programs(dir.path(), "windows").first(), Some(&dir.path().join("mkw.exe")));
+        eprintln!("walked {} files in {:?}", files.len(), start.elapsed());
     }
 
     #[test]
