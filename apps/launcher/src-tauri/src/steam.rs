@@ -508,9 +508,9 @@ fn set(m: &mut Vec<(String, Vdf)>, key: &str, value: Vdf) {
 /// Steam's install folders on this computer.
 fn steam_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
-    // End-to-end tests give Quiver a Steam folder of their own, away from the computer's Steam.
+    // End-to-end tests give Quiver a Steam folder of their own, and only that: never the computer's own Steam.
     if let Some(root) = std::env::var_os("QUIVER_STEAM_ROOT") {
-        roots.push(PathBuf::from(root));
+        return PathBuf::from(root).canonicalize().into_iter().filter(|r| r.join("userdata").is_dir()).collect();
     }
     #[cfg(windows)]
     {
