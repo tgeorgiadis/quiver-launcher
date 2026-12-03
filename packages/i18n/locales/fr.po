@@ -1290,6 +1290,11 @@ msgstr "Ajouter des dossiers pour une console"
 msgid "Add folders…"
 msgstr "Ajouter des dossiers…"
 
+#. Heading in the menu over several selected apps: adds the installed ones to Steam
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Add selected to Steam"
+msgstr "Ajouter la sélection à Steam"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -1981,6 +1986,7 @@ msgstr "Par nom"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Bypass Quiver (no cloud saves)"
 msgstr "Contourner Quiver (sans parties dans le cloud)"
 
@@ -4603,6 +4609,7 @@ msgstr "Options de lancement"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Launch through Quiver"
 msgstr "Lancer via Quiver"
 

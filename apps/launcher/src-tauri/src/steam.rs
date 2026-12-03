@@ -18,7 +18,7 @@
 //! Steam closes.
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub const TAG: &str = "QuiverLauncher";
 
@@ -107,7 +107,7 @@ pub fn app_id(exe: &str, name: &str) -> u32 {
 }
 
 /// What gets written, worked out up front so a waiting copy needs nothing else.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Shortcut {
     pub name: String,
     /// Quoted, as Steam stores it.
@@ -599,6 +599,59 @@ pub fn apply(s: &Shortcut) -> Result<(), String> {
     apply_all(std::slice::from_ref(s))
 }
 
+/// How long a copy waits for another to finish writing Steam's files before giving up.
+const LOCK_WAIT: Duration = Duration::from_secs(60);
+/// A lock file this old was left by a copy that ended without removing it: no write takes this long.
+const LOCK_STALE: Duration = Duration::from_secs(30);
+
+/// Keeps two copies of the launcher from writing Steam's files at once: one takes the lock, the other waits. It's
+/// removed when dropped; one left behind by a copy that ended is taken over once it's old enough.
+struct Lock(PathBuf);
+
+impl Lock {
+    /// Takes the lock beside `file`, waiting a while for any other copy to finish with it.
+    fn take(file: &Path) -> Result<Self, String> {
+        Self::take_for(file, LOCK_WAIT)
+    }
+
+    fn take_for(file: &Path, wait: Duration) -> Result<Self, String> {
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "steam".into());
+        let lock = file.with_file_name(format!("{name}.quiver.lock"));
+        let start = Instant::now();
+        loop {
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&lock) {
+                Ok(_) => return Ok(Self(lock)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let stale = std::fs::metadata(&lock)
+                        .and_then(|m| m.modified())
+                        .ok()
+                        .and_then(|at| std::time::SystemTime::now().duration_since(at).ok())
+                        .is_some_and(|age| age > LOCK_STALE);
+                    if stale {
+                        match std::fs::remove_file(&lock) {
+                            Ok(()) => continue,
+                            // Another copy took it over first: wait for that one.
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                            Err(_) => {}
+                        }
+                    }
+                    if start.elapsed() >= wait {
+                        return Err("Another copy of Quiver is still writing to Steam's files. Try again in a moment.".into());
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) => return Err(format!("Couldn't lock Steam's files: {e}")),
+            }
+        }
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 /// Writes the shortcuts in one guarded write of Steam's file, with their artwork and Proton choices. Steam must be
 /// closed.
 pub fn apply_all(all: &[Shortcut]) -> Result<(), String> {
@@ -606,7 +659,10 @@ pub fn apply_all(all: &[Shortcut]) -> Result<(), String> {
         return Err("Steam is open. Close Steam, then try again.".into());
     }
     let (user, root) = account()?;
-    let ids = write_all(&user.join("config/shortcuts.vdf"), all)?;
+    let shortcuts = user.join("config/shortcuts.vdf");
+    // Two waiting copies could otherwise read the same file and write over each other, losing one's shortcuts.
+    let _lock = Lock::take(&shortcuts)?;
+    let ids = write_all(&shortcuts, all)?;
     let config = root.join("config/config.vdf");
     for (s, id) in all.iter().zip(ids) {
         let Some(id) = id else { continue };
@@ -961,6 +1017,33 @@ mod tests {
             let s = Shortcut::new("G", &target(true, "-w"), None);
             assert_eq!((s.exe.as_str(), s.launch_options.as_str(), s.proton), ("\"/games/G/game.exe\"", "-w", true));
         }
+    }
+
+    #[test]
+    fn one_copy_writes_steams_files_at_a_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shortcuts.vdf");
+        let held = Lock::take(&file).unwrap();
+        assert!(file.with_file_name("shortcuts.vdf.quiver.lock").exists());
+        // Another copy waits, and gives up rather than writing over the first.
+        assert!(Lock::take_for(&file, Duration::from_millis(20)).is_err());
+        drop(held);
+        // Let go, the next copy takes it, and lets go of it again.
+        let next = Lock::take_for(&file, Duration::from_millis(20)).unwrap();
+        drop(next);
+        assert!(!file.with_file_name("shortcuts.vdf.quiver.lock").exists());
+    }
+
+    #[test]
+    fn a_lock_left_by_a_copy_that_ended_is_taken_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shortcuts.vdf");
+        let lock = file.with_file_name("shortcuts.vdf.quiver.lock");
+        std::fs::write(&lock, b"").unwrap();
+        let old = std::time::SystemTime::now() - LOCK_STALE - Duration::from_secs(1);
+        std::fs::File::options().write(true).open(&lock).unwrap().set_modified(old).unwrap();
+        let taken = Lock::take_for(&file, Duration::from_millis(20)).unwrap();
+        drop(taken);
     }
 
     fn shortcut(name: &str) -> Shortcut {

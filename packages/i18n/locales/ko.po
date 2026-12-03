@@ -1290,6 +1290,11 @@ msgstr "콘솔별 폴더 추가"
 msgid "Add folders…"
 msgstr "폴더 추가…"
 
+#. Heading in the menu over several selected apps: adds the installed ones to Steam
+#: ../../apps/launcher/src/library-ticking.tsx
+msgid "Add selected to Steam"
+msgstr "선택 항목을 Steam에 추가"
+
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
 msgid "Add to library"
@@ -1981,6 +1986,7 @@ msgstr "이름순"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Bypass Quiver (no cloud saves)"
 msgstr "Quiver 우회 (클라우드 세이브 없음)"
 
@@ -4603,6 +4609,7 @@ msgstr "실행 옵션"
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
+#: ../../apps/launcher/src/library-ticking.tsx
 msgid "Launch through Quiver"
 msgstr "Quiver를 통해 실행"
 
