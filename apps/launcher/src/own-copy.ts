@@ -3,7 +3,7 @@
  * need the player's copy, and what Play tells the game about the ones it gets as an argument or environment variable.
  */
 import type { Entry, SetupFile } from "@quiverlauncher/api";
-import type { LaunchCopy, MissingInput } from "./native";
+import type { LaunchCopy, MissingInput, WrongInput } from "./native";
 import type { Install } from "./store";
 
 /** Whether the launcher gets the copy to the app itself: puts it somewhere, or tells the app where it is. */
@@ -35,18 +35,51 @@ function withPortFiles(files: SetupFile[], asked: SetupFile[] | undefined): Setu
  */
 export function portFilesFor(entry: Pick<Entry, "launcher"> | undefined, install: Pick<Install, "copies" | "portFiles">, missing: MissingInput[]): SetupFile[] {
   const given = (install.portFiles ?? []).filter((f) => install.copies?.[f.id] && !missing.some((m) => m.id === f.portInput));
-  const asked = missing.map((m): SetupFile => {
-    const known = entry?.launcher?.setupFiles?.find((f) => f.portInput === m.id);
-    if (known) return { ...known, required: true };
-    const short = m.label.length > 80 ? `${m.label.slice(0, 79).replace(/\s+\S*$/, "")}…` : m.label;
-    return { id: `port-${m.id}`, portInput: m.id, label: short, prompt: m.label, ...(m.folder ? { kind: "folder" as const } : {}), extensions: m.extensions, accepted: [] };
-  });
-  return [...given, ...asked];
+  return [...given, ...missing.map((m) => portFile(entry, m))];
 }
 
-/** The setup files Play waits for: needed, got to the app by the launcher, and without the player's copy yet. */
+/** A file the port asks for, in the catalog's words when it has it. */
+function portFile(entry: Pick<Entry, "launcher"> | undefined, input: MissingInput): SetupFile {
+  const known = entry?.launcher?.setupFiles?.find((f) => f.portInput === input.id);
+  if (known) return { ...known, required: true };
+  const { label, help } = input;
+  const short = label.length > 80 ? `${label.slice(0, 79).replace(/\s+\S*$/, "")}…` : label;
+  return {
+    id: `port-${input.id}`,
+    portInput: input.id,
+    label: short,
+    prompt: help ? `${/[.!?]$/.test(label) ? label : `${label}.`} ${help}` : label,
+    ...(input.folder ? { kind: "folder" as const } : {}),
+    ...(input.orFolder ? { orFolder: true } : {}),
+    ...(input.asGiven ? { asGiven: true } : {}),
+    extensions: input.extensions,
+    accepted: [],
+  };
+}
+
+/**
+ * The install with the file its setup step says is wrong marked so: it's no longer passed, and is asked for again with
+ * the step's reason. The other files stay as they are.
+ */
+export function withWrongInput<T extends Pick<Install, "copies" | "portFiles">>(entry: Pick<Entry, "launcher"> | undefined, install: T, wrong: WrongInput): T {
+  const known = withPortFiles(entry?.launcher?.setupFiles ?? [], install.portFiles).find((f) => f.portInput === wrong.id);
+  const file = known ?? portFile(entry, wrong.input);
+  return {
+    ...install,
+    ...(known ? {} : { portFiles: [...(install.portFiles ?? []), file] }),
+    copies: { ...install.copies, [file.id]: { path: install.copies?.[file.id]?.path ?? "", wrong: wrong.reason, at: Date.now() } },
+  };
+}
+
+/** Whether Play waits for this file: needed and not given, or given and wrong. */
+export function copyNeeded(file: SetupFile, install: Pick<Install, "copies"> | undefined): boolean {
+  const copy = install?.copies?.[file.id];
+  return delivered(file) && (copy?.wrong !== undefined || (file.required !== false && !copy));
+}
+
+/** The setup files Play waits for: got to the app by the launcher, and needed without the player's copy yet, or with one that's wrong. */
 export function copiesNeeded(entry: Pick<Entry, "launcher"> | undefined, install: Pick<Install, "copies" | "portFiles"> | undefined, os: string): SetupFile[] {
-  return setupFiles(entry, os, install).filter((f) => f.required !== false && delivered(f) && !install?.copies?.[f.id]);
+  return setupFiles(entry, os, install).filter((f) => copyNeeded(f, install));
 }
 
 /**
@@ -59,7 +92,7 @@ export function launchCopies(entry: Pick<Entry, "launcher"> | undefined, install
   for (const file of withPortFiles(entry?.launcher?.setupFiles ?? [], install?.portFiles)) {
     const copy = install?.copies?.[file.id];
     const positional = file.positional === true && !file.flag;
-    if (!copy || copy.yours || (!file.flag && !positional && !file.env && !file.portInput)) continue;
+    if (!copy || copy.yours || copy.wrong !== undefined || (!file.flag && !positional && !file.env && !file.portInput)) continue;
     out.push({
       ...(file.flag ? { flag: file.flag } : {}),
       ...(positional ? { positional: true } : {}),

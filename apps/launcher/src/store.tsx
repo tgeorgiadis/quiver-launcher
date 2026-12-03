@@ -28,7 +28,7 @@ import { followTheme, type Theme } from "./theme";
 import type { LibraryView } from "./view";
 import { nearestInterfaceSize, pageZoom } from "./zoom";
 import { setupFileText } from "./port-setup";
-import { copiesNeeded, launchCopies, portFilesFor } from "./own-copy";
+import { copiesNeeded, launchCopies, portFilesFor, withWrongInput } from "./own-copy";
 import { reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn } from "./saves";
 import { reportMissedPrograms, startPatterns } from "./start-programs";
 import { folderBeforePlay } from "./sync-folder";
@@ -184,6 +184,8 @@ export type OwnCopy = {
   dump?: string;
   /** It matched a dump the catalog lists, not only its kind of file. */
   verified?: boolean;
+  /** The port's setup step says it's the wrong one: why, in its words (may be empty). Not passed, and asked for again. */
+  wrong?: string;
   at: number;
 };
 /** A repository the catalog doesn't list, before it's added: its latest release and the files for this computer. */
@@ -3402,7 +3404,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const prepare = config.os !== "android" && config.os !== "ios" ? await native.portPrepareNeeded(install.folder, install.dir, starting).catch(() => null) : null;
       if (prepare) {
         if (shortcut?.hidden) await native.shortcutWindow(true).catch(() => {});
-        const done = await new Promise<boolean>((resolve) => {
+        const done = await new Promise<boolean | "asked">((resolve) => {
           const attempt = () => {
             setPreparing({ id, name, label: prepare.label, progress: null, failed: null, retry: attempt, stop: () => void native.portPrepareStop(id).catch(() => {}), close: () => (setPreparing(null), resolve(false)) });
             native.portPrepare(id, install.folder, install.dir, patterns, Boolean(install.wine), starting).then(
@@ -3411,12 +3413,21 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
                 const failed: PrepareFailed = e && typeof e === "object" && "lines" in e ? (e as PrepareFailed) : { code: null, lines: [], stuck: false, stopped: false, hint: null, problem: String(e) };
                 track("port_prepare_failed", { ...ref, ...(failed.code !== null ? { code: failed.code } : {}), stuck: failed.stuck, stopped: failed.stopped, started: failed.problem === null });
                 if (failed.stopped) return void (setPreparing(null), resolve(false));
+                // It says which file is wrong: that one is asked for again, and Play goes on from there.
+                const { wrong } = failed;
+                if (wrong) {
+                  setPreparing(null);
+                  setInstalls((i) => (i[id] ? { ...i, [id]: withWrongInput(catalog[id], i[id], wrong) } : i));
+                  setUpCopy({ id, play: true, ...(shortcut ? { shortcut } : {}) });
+                  return resolve("asked");
+                }
                 setPreparing((p) => (p && p.id === id ? { ...p, failed } : p));
               },
             );
           };
           attempt();
         });
+        if (done === "asked") return;
         if (!done) return refuse();
         track("port_prepared", ref);
       }

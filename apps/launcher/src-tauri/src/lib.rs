@@ -22,6 +22,7 @@ mod move_journal;
 mod msi;
 mod own_copy;
 mod port_config;
+mod port_inputs;
 mod port_prepare;
 mod port_setup;
 mod picker;
@@ -545,8 +546,7 @@ fn target(data: &Data, folder: &str, dir: Option<String>, preferred: &[String], 
     // Then what the port's own setup file starts its program with (port_setup.rs).
     let words = app_folder.as_deref().filter(|_| !plain).and_then(|d| {
         let m = port_setup::read(d, setup_file)?;
-        let ran = port_prepare::ran(&data.0, &m, d);
-        port_setup::start_words(&m, d, &exe, windows_paths, &port_config::picks(&data.0, d), ran)
+        Some(port_setup::start_words(&m, d, &exe, windows_paths, &port_config::picks(&data.0, d)))
     });
     if let Some(words) = words {
         copy_args.extend(words.args);
@@ -2504,7 +2504,7 @@ async fn pick_copy(app: tauri::AppHandle, window: tauri::WebviewWindow, file: ow
         wanted.dedup();
     }
     // A copy packed in an archive too: Quiver unpacks it (unpack_copy).
-    if !wanted.is_empty() {
+    if !wanted.is_empty() && !file.as_given {
         for archive in ["zip", "7z", "rar"] {
             if !wanted.contains(&archive) {
                 wanted.push(archive);
@@ -2578,15 +2578,15 @@ struct PrepareAsk {
 async fn port_prepare_needed(data: State<'_, Data>, folder: String, dir: Option<String>, launch: launch::LaunchOptions) -> Result<Option<PrepareAsk>, String> {
     let Ok(app_dir) = present_app_dir(&data, &folder, dir) else { return Ok(None) };
     let Some(m) = port_setup::read(&app_dir, launch.setup_file.as_deref()) else { return Ok(None) };
-    Ok(port_prepare::needed(&data.0, &m, &app_dir, &launch::port_inputs(&launch.copies)).map(|step| PrepareAsk { label: step.label }))
+    Ok(port_prepare::needed(&data.0, &m, &app_dir, &port_inputs::passed(&m, launch::port_inputs(&launch.copies))).map(|step| PrepareAsk { label: step.label }))
 }
 
 /// The files the port's own setup step needs that the player hasn't given (port_prepare.rs), for Play to ask for first.
 #[tauri::command]
-async fn port_prepare_missing(data: State<'_, Data>, folder: String, dir: Option<String>, launch: launch::LaunchOptions) -> Result<Vec<port_prepare::Missing>, String> {
+async fn port_prepare_missing(data: State<'_, Data>, folder: String, dir: Option<String>, launch: launch::LaunchOptions) -> Result<Vec<port_inputs::Ask>, String> {
     let Ok(app_dir) = present_app_dir(&data, &folder, dir) else { return Ok(Vec::new()) };
     let Some(m) = port_setup::read(&app_dir, launch.setup_file.as_deref()) else { return Ok(Vec::new()) };
-    Ok(port_prepare::missing(&data.0, &m, &app_dir, &launch::port_inputs(&launch.copies)))
+    Ok(port_prepare::missing(&data.0, &m, &app_dir, &port_inputs::passed(&m, launch::port_inputs(&launch.copies))))
 }
 
 /// Setup steps running, by app id: set to stop one.
@@ -2617,18 +2617,16 @@ async fn port_prepare(app: tauri::AppHandle, data: State<'_, Data>, preparing: S
     let only = launch::LaunchOptions { executable: Some(exe.to_string_lossy().into_owned()), runner: launch.runner.clone(), windows_runner: launch.windows_runner.clone(), plain: true, ..Default::default() };
     let target = target(&data, &folder, dir, &preferred, wine, None, &only).map_err(problem)?;
     let windows = OS == "linux" && (target.program != target.exe || target.steam_proton);
-    let inputs = launch::port_inputs(&launch.copies);
+    let inputs = port_inputs::passed(&m, launch::port_inputs(&launch.copies));
     let (program, mut args, mut env) = target.command();
     let (step_args, step_env) = port_prepare::words(&step, &app_dir, &inputs, windows);
     args.extend(step_args);
-    let ported = app_dir.join(port_setup::DATA);
-    let _ = std::fs::create_dir_all(&ported);
     let temp = app_dir.join(port_prepare::TEMP);
     let _ = std::fs::remove_dir_all(&temp);
     std::fs::create_dir_all(&temp).map_err(|e| problem(format!("Couldn't make a temp folder for its setup step: {e}")))?;
     let temp_text = port_setup::for_game(&temp, windows);
     env.extend([("TMPDIR", temp_text.clone()), ("TEMP", temp_text.clone()), ("TMP", temp_text)].map(|(k, v)| (k.to_string(), v)));
-    env.extend([("RECOMPLAUNCHER".to_string(), "1".to_string()), ("RECOMPLAUNCHER_DATA".to_string(), port_setup::for_game(&ported, windows))]);
+    env.extend(port_setup::launcher_env(&app_dir, windows));
     env.extend(step_env);
     sandbox::check(&program).map_err(|e| problem(match e.kind() {
         std::io::ErrorKind::NotFound if program == Path::new("wine") => "Wine isn't installed. Install it, or choose a Proton under Run with, in Settings or the app's launch options.".to_string(),
@@ -2656,7 +2654,10 @@ async fn port_prepare(app: tauri::AppHandle, data: State<'_, Data>, preparing: S
         if result.is_ok() {
             port_prepare::record(&data_dir, &m, &app_dir, &inputs);
         }
-        result
+        result.map_err(|mut failed| {
+            failed.wrong = failed.wrong.and_then(|w| port_inputs::ask_again(&m, w));
+            failed
+        })
     })
     .await
     .unwrap_or_else(|e| Err(port_prepare::Failed::problem(e.to_string())));

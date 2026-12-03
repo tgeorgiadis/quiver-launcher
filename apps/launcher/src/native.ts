@@ -185,7 +185,9 @@ export type LaunchCopy = { flag?: string; positional?: boolean; env?: string; po
 /** The port's own setup step (port_prepare.rs), when Play runs it first: what it makes, as the port says. */
 export type PrepareAsk = { label: string | null };
 /** A file the port's own setup step needs that the player hasn't given (port_prepare.rs). */
-export type MissingInput = { id: string; label: string; folder: boolean; extensions: string[] };
+export type MissingInput = { id: string; label: string; help: string | null; folder: boolean; orFolder: boolean; asGiven: boolean; extensions: string[] };
+/** A file the setup step says is wrong, why (in the port's words, or empty), and what to ask for again. */
+export type WrongInput = { id: string; reason: string; input: MissingInput };
 /** How far the setup step has got: 0 to 1 when it said, and what it's doing. */
 export type PrepareProgress = { id: string; fraction: number | null; text: string };
 /** Why the setup step didn't finish. */
@@ -200,6 +202,8 @@ export type PrepareFailed = {
   hint: string | null;
   /** It never started: why. */
   problem: string | null;
+  /** The file it says is wrong, when it's one the player chooses. */
+  wrong?: WrongInput | null;
 };
 /** What checking the player's copy found (own_copy.rs). */
 export type CheckedCopy = {
@@ -394,8 +398,8 @@ export const native = {
   /** Starts an app; `id` names it in `onAppClosed` once it closes. `presence` is what Discord shows the player playing while it runs. */
   launch: (id: string | undefined, folder: string, dir: string | undefined, preferred: string[], wine: boolean, program?: string, launch?: LaunchOptions, presence?: DiscordGame) =>
     invoke<void>("launch", { id, folder, dir, preferred, wine, program, launch, presence }),
-  /** The port's own setup step, when Play should run it before the game (port_prepare.rs). */
   portPrepareMissing: (folder: string, dir: string | undefined, launch: LaunchOptions) => invoke<MissingInput[]>("port_prepare_missing", { folder, dir, launch }),
+  /** The port's own setup step, when Play should run it before the game (port_prepare.rs). */
   portPrepareNeeded: (folder: string, dir: string | undefined, launch: LaunchOptions) => invoke<PrepareAsk | null>("port_prepare_needed", { folder, dir, launch }),
   /** Runs it, as Play would run the game; fails with a PrepareFailed. */
   portPrepare: (id: string, folder: string, dir: string | undefined, preferred: string[], wine: boolean, launch: LaunchOptions) =>

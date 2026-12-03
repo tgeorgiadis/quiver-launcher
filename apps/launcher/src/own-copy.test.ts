@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SetupFile } from "@quiverlauncher/api";
-import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setupFiles, sizeText, withCopyFolder } from "./own-copy";
+import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setupFiles, withWrongInput, sizeText, withCopyFolder } from "./own-copy";
 
 describe("copy folders", () => {
   const folders = { n64: ["D:/roms/n64", "E:/n64"], ps1: ["D:/roms/ps1"], [EVERY_CONSOLE]: ["D:/roms", "E:/n64"] };
@@ -161,7 +161,7 @@ describe("own copy", () => {
 });
 
 describe("what the port's own setup step needs", () => {
-  const missing = (id: string, more = {}) => ({ id, label: "Your base game", folder: false, extensions: ["nsp"], ...more });
+  const missing = (id: string, more = {}) => ({ id, label: "Your base game", help: null, folder: false, orFolder: false, asGiven: false, extensions: ["nsp"], ...more });
   const copy = { path: "D:/g.nsp", at: 1 };
 
   it("is asked for at Play, and handed to the step by the port's name for it", () => {
@@ -174,6 +174,36 @@ describe("what the port's own setup step needs", () => {
     // Kept while the player's copy is there; let go when the step no longer needs it.
     expect(portFilesFor(undefined, given, [])).toEqual(portFiles);
     expect(portFilesFor(undefined, { portFiles }, [])).toEqual([]);
+  });
+
+  it("says whether a folder will do, and what the port says about it", () => {
+    const [game, firmware] = portFilesFor(undefined, {}, [missing("game", { orFolder: true }), missing("firmware", { label: "Your firmware folder", help: "The .nca files.", folder: true, asGiven: true, extensions: [] })]);
+    expect(game).toMatchObject({ orFolder: true, extensions: ["nsp"] });
+    expect(game.kind).toBeUndefined();
+    expect(firmware).toMatchObject({ kind: "folder", asGiven: true, prompt: "Your firmware folder. The .nca files." });
+  });
+
+  it("is asked for again when the step says it's wrong, the others kept", () => {
+    const portFiles = portFilesFor(undefined, {}, [missing("game"), missing("update")]);
+    const install = { portFiles, copies: { "port-game": copy, "port-update": { path: "D:/u.nsp", verified: true, at: 1 } } };
+    expect(copiesNeeded(undefined, install, "windows")).toEqual([]);
+    const after = withWrongInput(undefined, install, { id: "update", reason: "bad file", input: missing("update") });
+    expect(after.copies["port-update"]).toEqual({ path: "D:/u.nsp", wrong: "bad file", at: expect.any(Number) });
+    expect(copiesNeeded(undefined, after, "windows").map((f) => f.id)).toEqual(["port-update"]);
+    expect(launchCopies(undefined, after)).toEqual([{ portInput: "game", path: "D:/g.nsp" }]);
+    // One chosen again is passed.
+    const again = { ...after, copies: { ...after.copies, "port-update": copy } };
+    expect(copiesNeeded(undefined, again, "windows")).toEqual([]);
+    expect(launchCopies(undefined, again)).toHaveLength(2);
+  });
+
+  it("is asked for when it's wrong even if it's optional, or Quiver never asked for it", () => {
+    const dlc: SetupFile = { id: "dlc", portInput: "dlc", label: "DLC", required: false, accepted: [] };
+    const entry = { launcher: { setupFiles: [dlc] } } as unknown as Parameters<typeof setupFiles>[0];
+    const after = withWrongInput(entry, { copies: { dlc: copy } }, { id: "dlc", reason: "", input: missing("dlc") });
+    expect(copiesNeeded(entry, after, "windows")).toEqual([dlc]);
+    const never = withWrongInput(undefined, {}, { id: "dlc", reason: "none given", input: missing("dlc") });
+    expect(copiesNeeded(undefined, never, "windows").map((f) => f.id)).toEqual(["port-dlc"]);
   });
 
   it("uses the catalog's own words and choice, and asks for one the catalog calls optional", () => {
