@@ -1887,6 +1887,11 @@ msgstr "Banners above the library, sliding from one app to the next, to start it
 msgid "Banners place"
 msgstr "Banners place"
 
+#. Library view option: what the mouse wheel does over the banners (Scroll down or Scroll tabs)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Banners scroll"
+msgstr "Banners scroll"
+
 #. Library view option: which apps the banners show (Playing, Updates or All)
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Banners show"
@@ -2030,8 +2035,8 @@ msgstr "Built with some AI assistance"
 
 #. Settings → Top Bar: the group of which buttons show, and their order
 #: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Buttons"
-msgstr "Buttons"
+msgid "Buttons - reorder and hide"
+msgstr "Buttons - reorder and hide"
 
 #. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Top Bar
 #: ../../apps/launcher/src/top-bar-buttons.tsx
@@ -3505,6 +3510,11 @@ msgstr "Fixed in an update ({0})"
 msgid "flagged"
 msgstr "flagged"
 
+#. Top bar colour setting: its usual solid colour
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Flat"
+msgstr "Flat"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Folder"
 msgstr "Folder"
@@ -3747,6 +3757,11 @@ msgstr "Gone from where it was published"
 msgid "Good copy"
 msgstr "Good copy"
 
+#. Top bar colour setting: its usual colour, fading out towards its bottom
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Gradient"
+msgstr "Gradient"
+
 #. A colour for a library group's background
 #: ../../apps/launcher/src/group.ts
 msgid "Green"
@@ -3944,11 +3959,6 @@ msgstr "Hide your feedback for {name}"
 #: ../../apps/launcher/src/cache.ts
 msgid "Hoarder"
 msgstr "Hoarder"
-
-#. Settings → Top Bar: the group of the home button, Quiver's logo
-#: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Home"
-msgstr "Home"
 
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
@@ -4921,6 +4931,11 @@ msgstr "Logo"
 msgid "Logo address"
 msgstr "Logo address"
 
+#. Settings → Top Bar: the group of how the top bar looks, its home button (Quiver's logo) and its style
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Look"
+msgstr "Look"
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Look in another folder…"
 msgstr "Look in another folder…"
@@ -5038,6 +5053,11 @@ msgstr "Managed by Quiver"
 #: ../../apps/launcher/src/library.tsx
 msgid "Manually managed"
 msgstr "Manually managed"
+
+#. Top bar colour setting: the same colour as the page behind it, with no line under it
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Match"
+msgstr "Match"
 
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Matches"
@@ -7311,9 +7331,21 @@ msgstr "Scroll {title} back"
 msgid "Scroll {title} on"
 msgstr "Scroll {title} on"
 
+#. Library view option, Banners: the mouse wheel over them scrolls the page, as anywhere else
 #: ../../apps/launcher/src/spatial.ts
+#: ../../apps/launcher/src/view.ts
 msgid "Scroll down"
 msgstr "Scroll down"
+
+#. Tooltip in the library's View options: Banners scroll
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Scroll down: the mouse wheel over the banners scrolls the page down, as anywhere else. Scroll tabs: it goes to the next or previous banner. It needs Banners."
+msgstr "Scroll down: the mouse wheel over the banners scrolls the page down, as anywhere else. Scroll tabs: it goes to the next or previous banner. It needs Banners."
+
+#. Library view option, Banners: the mouse wheel over them goes to the next or previous slide
+#: ../../apps/launcher/src/view.ts
+msgid "Scroll tabs"
+msgstr "Scroll tabs"
 
 #: ../../apps/launcher/src/tab-scroller.tsx
 msgid "Scroll the tabs back"
@@ -8203,6 +8235,12 @@ msgstr "Storage"
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage limit"
 msgstr "Storage limit"
+
+#. Setting: the top bar's look: flat, matching the page, or fading out
+#. Setting: the top bar's look: flat, matching the page, or fading out
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Style"
+msgstr "Style"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Submit a correction for a release file's platform"

@@ -409,6 +409,7 @@ export function App() {
       <header
         ref={topBar}
         className={buttons === "none" ? "topbar" : "topbar with-window-controls"}
+        data-color={settings.topBarColor}
         onMouseDown={buttons === "window" ? (e) => moveWindow(e, movesByPage(config.x11, maximized)) : undefined}
         onContextMenu={(e) => {
           // Past the tabs, not in TV mode (its own look) nor on the window's buttons.

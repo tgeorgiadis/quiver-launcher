@@ -1557,6 +1557,8 @@ export type Settings = {
   topBarHidden?: string[];
   /** The top bar's home button (Quiver Launcher's logo, to the library): just its icon, or none; unset, the logo and name. */
   topBarHome?: "icon" | "none";
+  /** The top bar's colour: the page's own background with no line under it, or its usual colour fading out downwards; unset, flat (the usual). */
+  topBarColor?: "match" | "gradient";
   /** The top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons. */
   topBarNames?: boolean;
   /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons. */

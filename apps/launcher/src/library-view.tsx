@@ -17,7 +17,7 @@ import { CARD_LOOKS, DETAIL_NAMES, browseCardsOf, sampleEntry, savedBrowseCards,
 import { PLATFORMS, platformsOf, savedPlatforms, type Platform } from "./platforms";
 import { SIDEBAR_SIZES } from "./sidebar";
 import { GRID_GROUP_BYS, GROUP_BYS, gridGroupBy, isGroupBy, type GroupBy } from "./group";
-import { CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
+import { CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
 
 /** This computer's library view, and a way to change it. */
 export function useLibraryView() {
@@ -76,14 +76,16 @@ export function GroupBySelect({ grid, inSearch }: { grid?: boolean; inSearch?: b
     >
       {(close) => (
         <div className="view-options">
-          {options.map(([value, label]) => {
+          {options.map(([value, label], i) => {
             const on = (groupBy ?? "") === value;
-            return (
+            return [
+              // No groups, then a line, then the ways to group.
+              value === "" ? null : i === 1 ? <hr key="no-groups-divider" className="view-divider" /> : null,
               <button key={value} type="button" className={`group-choice${on ? " on" : ""}`} aria-pressed={on} onClick={() => (set({ groupBy: isGroupBy(value) ? value : null }), close())}>
                 {on ? <Check size={15} aria-hidden="true" /> : <span className="menu-check-space" aria-hidden="true" />}
                 {i18n._(label)}
-              </button>
-            );
+              </button>,
+            ];
           })}
           {grid && <hr className="view-divider" />}
           {grid && (
@@ -253,6 +255,14 @@ export function ViewOptions({ groups, inSettings }: { groups?: boolean; inSettin
               value={view.bannerSlides}
               onChange={(bannerSlides) => set({ bannerSlides })}
               tip={t({ message: "How many banners slide by. With the pointer on them, the mouse wheel goes to the next or previous one. It needs Banners.", comment: "Tooltip in the library's View options: Slides" })}
+            />
+            <Choice
+              bare
+              label={t({ message: "Banners scroll", comment: "Library view option: what the mouse wheel does over the banners (Scroll down or Scroll tabs)" })}
+              options={BANNER_SCROLLS}
+              value={view.bannerScroll}
+              onChange={(bannerScroll) => set({ bannerScroll })}
+              tip={t({ message: "Scroll down: the mouse wheel over the banners scrolls the page down, as anywhere else. Scroll tabs: it goes to the next or previous banner. It needs Banners.", comment: "Tooltip in the library's View options: Banners scroll" })}
             />
           </fieldset>
         </ViewSection>
@@ -489,6 +499,8 @@ function CardSizeSlider({ value, onChange }: { value: number; onChange: (scale: 
           max={CARD_SCALE.max}
           step={CARD_SCALE.step}
           value={shown}
+          // How far along it is, for its filled part (app.css).
+          style={{ "--fill": `${((shown - CARD_SCALE.min) / (CARD_SCALE.max - CARD_SCALE.min)) * 100}%` } as CSSProperties}
           onChange={(e) => move(Number(e.target.value))}
           onKeyDown={(e) => {
             // The arrow keys, and a controller's left and right (sent as them): a step each, the same either way.

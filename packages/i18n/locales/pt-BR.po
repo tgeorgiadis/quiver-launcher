@@ -1888,6 +1888,11 @@ msgstr ""
 msgid "Banners place"
 msgstr ""
 
+#. Library view option: what the mouse wheel does over the banners (Scroll down or Scroll tabs)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Banners scroll"
+msgstr ""
+
 #. Library view option: which apps the banners show (Playing, Updates or All)
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Banners show"
@@ -2031,7 +2036,7 @@ msgstr "Feito com alguma ajuda de IA"
 
 #. Settings → Top Bar: the group of which buttons show, and their order
 #: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Buttons"
+msgid "Buttons - reorder and hide"
 msgstr ""
 
 #. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Top Bar
@@ -3506,6 +3511,11 @@ msgstr "Corrigido em uma atualização ({0})"
 msgid "flagged"
 msgstr "sinalizado"
 
+#. Top bar colour setting: its usual solid colour
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Flat"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Folder"
 msgstr "Pasta"
@@ -3748,6 +3758,11 @@ msgstr "Não está mais onde foi publicado"
 msgid "Good copy"
 msgstr "Cópia boa"
 
+#. Top bar colour setting: its usual colour, fading out towards its bottom
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Gradient"
+msgstr ""
+
 #. A colour for a library group's background
 #: ../../apps/launcher/src/group.ts
 msgid "Green"
@@ -3945,11 +3960,6 @@ msgstr "Ocultar seu feedback sobre {name}"
 #: ../../apps/launcher/src/cache.ts
 msgid "Hoarder"
 msgstr "Colecionador"
-
-#. Settings → Top Bar: the group of the home button, Quiver's logo
-#: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Home"
-msgstr ""
 
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
 #. Setting: how the top bar shows the Quiver Launcher logo, which goes to the library
@@ -4922,6 +4932,11 @@ msgstr "Logo"
 msgid "Logo address"
 msgstr "Endereço do logo"
 
+#. Settings → Top Bar: the group of how the top bar looks, its home button (Quiver's logo) and its style
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Look"
+msgstr ""
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Look in another folder…"
 msgstr "Procurar em outra pasta…"
@@ -5039,6 +5054,11 @@ msgstr "Gerenciado pelo Quiver"
 #: ../../apps/launcher/src/library.tsx
 msgid "Manually managed"
 msgstr "Gerenciado manualmente"
+
+#. Top bar colour setting: the same colour as the page behind it, with no line under it
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Match"
+msgstr ""
 
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Matches"
@@ -7312,9 +7332,21 @@ msgstr "Rolar {title} para trás"
 msgid "Scroll {title} on"
 msgstr "Rolar {title} para frente"
 
+#. Library view option, Banners: the mouse wheel over them scrolls the page, as anywhere else
 #: ../../apps/launcher/src/spatial.ts
+#: ../../apps/launcher/src/view.ts
 msgid "Scroll down"
 msgstr "Rolar para baixo"
+
+#. Tooltip in the library's View options: Banners scroll
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Scroll down: the mouse wheel over the banners scrolls the page down, as anywhere else. Scroll tabs: it goes to the next or previous banner. It needs Banners."
+msgstr ""
+
+#. Library view option, Banners: the mouse wheel over them goes to the next or previous slide
+#: ../../apps/launcher/src/view.ts
+msgid "Scroll tabs"
+msgstr ""
 
 #: ../../apps/launcher/src/tab-scroller.tsx
 msgid "Scroll the tabs back"
@@ -8204,6 +8236,12 @@ msgstr ""
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage limit"
 msgstr "Limite de armazenamento"
+
+#. Setting: the top bar's look: flat, matching the page, or fading out
+#. Setting: the top bar's look: flat, matching the page, or fading out
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Style"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Submit a correction for a release file's platform"

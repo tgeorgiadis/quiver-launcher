@@ -61,6 +61,8 @@ export type LibraryView = {
   bannerSlides: BannerSlides;
   /** Where the banners go: at the top, over the search, or under it, as Browse has its featured apps. */
   bannerPlace: BannerPlace;
+  /** What the mouse wheel does over the banners: scroll the page down, as before, or step through the slides. */
+  bannerScroll: BannerScroll;
   /** Each section's name with an icon before it (Group by's menu); one for every section for now. */
   groupIcons: boolean;
   /** Each section on a box of its own, behind its name and its apps (Group by's menu). */
@@ -94,7 +96,7 @@ const sameDetails = (a: readonly LibraryDetail[], b: readonly LibraryDetail[]) =
  * A shelf of box art, medium, with names: unlike Browse's wide catalog cards.
  * A card for each app, as a new player added them; one for each game is the View menu's.
  */
-export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, greyUninstalled: true, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", groupIcons: false, groupBoxes: false, stickySearch: false };
+export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, greyUninstalled: true, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", bannerScroll: "slides", groupIcons: false, groupBoxes: false, stickySearch: false };
 /** TV mode's look (tvModeOn), over the player's own view, which stays saved for when it's left. */
 export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "cardScale" | "size"> = { layout: "grid", playlists: "top", image: "box", cardScale: 1.3, size: "large" };
 
@@ -119,6 +121,11 @@ export type BannerPlace = "top" | "middle";
 export const BANNER_PLACES: [BannerPlace, MessageDescriptor][] = [
   ["top", msg({ message: "Top", comment: "Library view option, Banners: at the top, over the search" })],
   ["middle", msg({ message: "Middle", comment: "Library view option, Banners: under the search, over the library" })],
+];
+export type BannerScroll = "page" | "slides";
+export const BANNER_SCROLLS: [BannerScroll, MessageDescriptor][] = [
+  ["page", msg({ message: "Scroll down", comment: "Library view option, Banners: the mouse wheel over them scrolls the page, as anywhere else" })],
+  ["slides", msg({ message: "Scroll tabs", comment: "Library view option, Banners: the mouse wheel over them goes to the next or previous slide" })],
 ];
 export type BannerSlides = "3" | "5" | "10";
 export const BANNER_SLIDES: [BannerSlides, MessageDescriptor][] = [
@@ -193,6 +200,7 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     tallBanner: typeof saved?.tallBanner === "boolean" ? saved.tallBanner : DEFAULT_VIEW.tallBanner,
     bannerShows: pick(BANNER_SHOWS, saved?.bannerShows, DEFAULT_VIEW.bannerShows),
     bannerPlace: pick(BANNER_PLACES, saved?.bannerPlace, DEFAULT_VIEW.bannerPlace),
+    bannerScroll: pick(BANNER_SCROLLS, saved?.bannerScroll, DEFAULT_VIEW.bannerScroll),
     bannerSlides: BANNER_SLIDES.some(([n]) => n === saved?.bannerSlides) ? (saved!.bannerSlides as BannerSlides) : DEFAULT_VIEW.bannerSlides,
     groupIcons: typeof saved?.groupIcons === "boolean" ? saved.groupIcons : DEFAULT_VIEW.groupIcons,
     groupBoxes: typeof saved?.groupBoxes === "boolean" ? saved.groupBoxes : DEFAULT_VIEW.groupBoxes,

@@ -3157,7 +3157,7 @@ main:has(.tick-bar) { scroll-padding-bottom: 96px; }
 .settings-section[data-folded="true"] > h3[role="button"]::after { margin-top: 0; transform: rotate(-45deg); }
 .settings-section > h3[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .settings-section[data-folded] > :not(h3) { transition: opacity 0.18s ease, display 0.18s allow-discrete; }
-.settings-section[data-folded="true"] > :not(h3) { opacity: 0; display: none; }
+.settings-section[data-folded="true"]:not([data-side-open]) > :not(h3) { opacity: 0; display: none; }
 @starting-style { .settings-section[data-folded="false"] > :not(h3) { opacity: 0; } }
 /* A part's heading lit the dark blue the settings' rows are under the pointer, rounded, out past its sides as they are. */
 .settings-section > h3[role="button"] { position: relative; isolation: isolate; }
@@ -3455,9 +3455,9 @@ button.group-by-button.on, button.group-by-button.on > svg { color: var(--link);
 /* Light theme: a setting under the pointer (its row or its description) gets its darkest name, as dark mode's lightens. */
 :root[data-theme="light"] .settings-page .settings-pane :is(.toggle, .ql-field):not(:has(> input:disabled)):is(:hover, :has(+ p.muted:hover)) { color: var(--strong); }
 /* A folded part's group titles fold away with its settings (their own display was keeping them showing). */
-.settings-pane .settings-section[data-folded="true"] > .settings-group-title { display: none; }
+.settings-pane .settings-section[data-folded="true"]:not([data-side-open]) > .settings-group-title { display: none; }
 /* Folding, its group titles fade with everything else in it: out to nothing as it folds, in from nothing as it opens. */
-.settings-pane .settings-section[data-folded="true"] > .settings-group-title { opacity: 0; }
+.settings-pane .settings-section[data-folded="true"]:not([data-side-open]) > .settings-group-title { opacity: 0; }
 @starting-style { .settings-pane .settings-section[data-folded="false"] > .settings-group-title { opacity: 0; } }
 
 /*
@@ -3528,7 +3528,7 @@ button.group-by-button.on, button.group-by-button.on > svg { color: var(--link);
 .settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3[role="button"]::before { inset: -25px -18px -25px; }
 .settings-pane:not(.settings-results) > .settings-section[data-folded="true"] > h3 { padding-bottom: 0; }
 
-/* A reorder button whose name shows in the top bar: its icon, then its name's first letter and "…", the button wide enough for both. */
+/* A reorder button whose name shows in the top bar: its icon, then its name's first letter, the button wide enough for both. */
 .settings-pane .top-bar-chips .top-bar-chip:has(> .chip-initial) { width: auto; gap: 4px; padding: 0 10px; }
 .top-bar-chips .chip-initial { font-size: 12.5px; font-weight: 600; }
 
@@ -3918,3 +3918,211 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* Stuck at the top, the bar lets View options and Add an app fade away (back as it comes down to the top again). */
 .library-sticky .library-tools > :is(.view-options-button, .add-app) { transition: opacity 0.2s ease, visibility 0.2s; }
 @container scroll-state(stuck: top) { .library-tools > :is(.view-options-button, .add-app) { opacity: 0; visibility: hidden; } }
+/*
+ * The search row, in the usual layout: the search and Sort together, always centred across the window (the scroll
+ * bar's width counted in it), with room kept on both sides for the tools; View options and Add an app on the right.
+ */
+.shell > main { container: page-scroll / scroll-state; }
+.library-bar:not(.stacked, .with-panel) > .search-row, .library-bar:not(.stacked, .with-panel) > .search-row:has(> .search-sort) { display: flex; justify-content: center; box-sizing: border-box; padding-inline: 100px; }
+.library-bar:not(.stacked, .with-panel) > .search-row > .search { flex: 0 1 720px; width: auto; }
+.library-bar:not(.stacked, .with-panel) > .library-tools { grid-column: 1 / -1; justify-self: end; flex-wrap: nowrap; }
+@container page-scroll scroll-state(scrollable: y) { .library-bar:not(.stacked, .with-panel) > .search-row { translate: 6px 0; } }
+/* Add an app: a square with its plus, that opens out to show its name under the pointer, while there's room for it. */
+.library-tools .add-app { min-width: 36px; height: 36px; padding: 0 10px; justify-content: center; gap: 0; overflow: hidden; }
+.library-tools .add-app .tool-label { display: inline-block; max-width: 0; margin-left: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: max-width 0.25s ease, margin-left 0.25s ease, opacity 0.2s ease; }
+@container library-bar (min-width: 1320px) {
+  .library-tools .add-app:is(:hover, :focus-visible) .tool-label { max-width: 160px; margin-left: 6px; opacity: 1; }
+}
+/* View options' panel: its right edge on Add an app's (library.tsx, alignWith); the page's scroll bar; its options centred, the scroll bar's room kept on both sides. */
+.menu.view-panel { scrollbar-gutter: stable both-edges; }
+.menu.view-panel::-webkit-scrollbar { width: 12px; background: transparent; }
+.menu.view-panel::-webkit-scrollbar-track { background: transparent; }
+.menu.view-panel::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid transparent; border-radius: 999px; background-clip: padding-box; }
+.menu.view-panel::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+.menu.view-panel::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+.menu.view-panel::-webkit-scrollbar-button { display: none; }
+/* Light mode, the sticky bar stuck over its dark shade: Sort's icons and text bright, to read on it. */
+@container scroll-state(stuck: top) {
+  :root[data-theme="light"] .search-sort .quiet-select select, :root[data-theme="light"] .search-sort .quiet-select > svg { color: #fff; }
+}
+/* Collapse all groups, in the search bar beside the blue Groups folder: blue too, a little smaller, closer to it. */
+.search-row .search button.search-filters.fold-all { width: 26px; margin-right: -12px; color: var(--link); }
+.search-row .search button.search-filters.fold-all > svg { width: 14px; height: 14px; }
+.search-row .search button.search-filters.fold-all:hover { color: color-mix(in srgb, var(--link) 65%, white); }
+/* View options: a section's single options sit evenly in its box, about as far from its left edge as their switch is from its right. */
+.menu.view-panel .view-options .view-section-body .toggle { margin-left: 4px; margin-right: 0; }
+/* Opening a section leaves its title where it was: the box's room above it goes up, not the title down. */
+.view-section:has(> .view-section-head[aria-expanded="true"]) { margin-top: -4px; }
+/* The card size slider: no outline; its filled part a light blue, the rest a little darker than its box; the handle lights up under the pointer. */
+.card-size input[type="range"] { appearance: none; height: 6px; margin: 0; border: 0; border-radius: 999px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, white) var(--fill, 50%), color-mix(in srgb, var(--strong) 16%, transparent) var(--fill, 50%)); cursor: pointer; }
+.card-size input[type="range"]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 45%, white); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+.card-size input[type="range"]::-webkit-slider-thumb:hover, .card-size input[type="range"]:active::-webkit-slider-thumb { background: color-mix(in srgb, var(--accent) 20%, white); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent), 0 1px 3px rgb(0 0 0 / 0.3); }
+.card-size input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* Multi-choice toggles (segmented.ts): the chosen tile's white box glides from one choice to the next. */
+.segmented { position: relative; isolation: isolate; }
+.segmented[data-glide]::before { content: ""; position: absolute; top: 0; left: 0; z-index: -1; width: var(--seg-w); height: var(--seg-h); transform: translate(var(--seg-x), var(--seg-y)); border-radius: 8px; background: var(--segment-on); box-shadow: 0 1px 3px var(--card-shadow), inset 0 0 0 1px var(--line-strong); pointer-events: none; }
+.segmented[data-glide-ready]::before { transition: transform 0.24s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.24s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.24s ease; }
+.segmented[data-glide] > button[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { .segmented[data-glide-ready]::before { transition: none; } }
+/* Collapse all groups: a little further right, nearer the Groups folder, its lines bolder. */
+.search-row .search button.search-filters.fold-all { margin-left: 6px; margin-right: -18px; }
+.search-row .search button.search-filters.fold-all > svg { stroke-width: 2.75; }
+/* Groups and Filters, off: a light fill inside their outline; on, the full blue fill (above). */
+.search-row .search button.search-filters:not(.filled, .fold-all) > svg { fill: color-mix(in srgb, var(--text-3) 22%, transparent); transition: color 0.2s ease, fill 0.2s ease; }
+.search-row .search button.search-filters.filled > svg { transition: color 0.2s ease, fill 0.2s ease; }
+.search-row .search button.search-filters:not(.filled, .fold-all, :hover) > svg { color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+/* The search shortens as the window narrows, not only once it runs out of room; never under about one and a half times its "Search your library". */
+.library-bar:not(.stacked, .with-panel) > .search-row > .search { flex: 0 1 clamp(210px, 60cqw - 120px, 720px); min-width: 210px; }
+/* A search bar is tinted blue only while you type in it or it has text: not after a click on one of its buttons (Groups, Filters…). */
+.search:focus-within:not(:has(input:focus, input[placeholder]:not(:placeholder-shown))) { background: var(--field); }
+.search:focus-within:not(:has(input:focus, input[placeholder]:not(:placeholder-shown))):hover { background: var(--field-hover); }
+.search:has(input[placeholder]:not(:placeholder-shown)), .search:has(input[placeholder]:not(:placeholder-shown)):hover { background: color-mix(in srgb, var(--accent) 12%, var(--field)); }
+/* Two rows too (the tools on a row of their own, in a narrower window): the search and Sort stay centred together, and the search keeps shortening as the window narrows rather than growing back. */
+.library-bar:not(.with-panel) > .search-row, .library-bar:not(.with-panel) > .search-row:has(> .search-sort) { display: flex; justify-content: center; }
+.library-bar:not(.with-panel) > .search-row > .search { flex: 0 1 clamp(210px, 60cqw - 120px, 720px); width: auto; min-width: 210px; max-width: 720px; }
+/*
+ * An open part's heading, as tall as when it's folded: its name on the left, its longer description at the right by
+ * the chevron as the short one is, on two or three lines rather than pushing the box taller; it reaches further left
+ * only when it needs the room.
+ */
+.settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-text { display: flex; flex: 1; align-items: flex-start; gap: 16px; }
+.settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-title { flex: none; }
+.settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-details { flex: 0 1 auto; min-width: 0; max-width: max(55%, 340px); align-self: center; margin: -10px 0 -10px auto; text-align: right; line-height: 1.3; text-wrap: pretty; }
+/*
+ * Opening a part moves nothing: its box's top is where its folded box's top was (25px over its heading, not 18px),
+ * the heading, its icon, name and chevron staying where they were.
+ */
+.settings-pane:not(.settings-results) > .settings-section:not([data-folded="true"]):has(> h3) { margin-top: -7px; padding-top: 25px; }
+.settings-pane:not(.settings-results) > .settings-section:not([data-folded="true"]) > h3[role="button"]::before { inset: -25px -18px 0; }
+/* Open or folded, a heading's icon and chevron sit at the very same height, level with its name (as set above: flex-start, 3px and 8px). */
+.settings-pane .settings-section > h3[role="button"]::after, .settings-pane .settings-section[data-folded="true"] > h3[role="button"]::after { align-self: flex-start; margin-top: 8px; margin-left: 14px; }
+.settings-pane .settings-section > h3[role="button"]::after { translate: 0 0; }
+.settings-pane .settings-section[data-folded="true"] > h3[role="button"]::after { translate: 0 2px; }
+.settings-pane .settings-section > h3[role="button"] > svg { margin-top: 3px; }
+.settings-pane .settings-section > h3 .heading-title { line-height: 26px; }
+/* An open heading's long description: its lines as even in width as they can be, so it reads as a neat block. */
+.settings-pane .settings-section:not([data-folded="true"], [data-no-fold]) > h3 .heading-details { text-wrap: balance; }
+/* More room between an open part's heading box and its first group's title. */
+.settings-pane .settings-section:not([data-folded="true"]) > h3 + :is(.settings-group-title, *) { margin-top: 12px; }
+/*
+ * Settings, where the window has room beside the pane (settings-page.tsx's useFolding, data-side-mode): the parts'
+ * headings a plain list on the left, each the same whether open or not (its icon and name, its short description
+ * under them, a chevron by its name), lit under the pointer; the open one's settings in the room on the right, from
+ * the pane's top. No movement: nothing fades, turns or changes size.
+ */
+.settings-pane[data-side-mode] { position: relative; max-width: none; grid-template-columns: minmax(0, 680px) minmax(320px, 1fr); column-gap: 56px; align-items: start; }
+.settings-pane[data-side-mode] > * { grid-column: 1; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) + .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) { margin: 0 0 0 -18px; padding: 12px 18px; border-top: 0; background: transparent; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; overflow: visible; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 { display: grid; grid-template-columns: 20px auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center; grid-column: 1; grid-row: 1; margin: 0; padding: 0; border-bottom: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 > svg, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 > svg { grid-column: 1; grid-row: 1; margin: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-text, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-text { display: contents; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-title, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-title { grid-column: 2; grid-row: 1; line-height: 26px; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-summary { display: block; grid-column: 1 / -1; grid-row: 2; margin: 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-details, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-details { display: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::after, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]::after { grid-column: 3; grid-row: 1; align-self: center; margin: 0 0 0 2px; translate: none; transform: rotate(-45deg); transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]::before { inset: -12px -18px; border-radius: 10px; background: transparent; transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 5%, transparent); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]::before, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3[role="button"]:hover::before { background: color-mix(in srgb, var(--strong) 8%, transparent); }
+.settings-pane[data-side-mode] .settings-section > :not(h3), .settings-pane[data-side-mode] .settings-section > h3 { transition: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { grid-column: 2; position: relative; top: var(--side-shift, 0px); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 + * { margin-top: 0; }
+/* The list only as wide as its headings' names and chevrons (a description wraps under them, not widening it); every heading the same width, lit or not, so nothing in it moves. */
+.settings-pane[data-side-mode] { grid-template-columns: max-content minmax(320px, 1fr); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3), .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) + .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) { margin: 0 -18px; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3) > h3 .heading-summary, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > h3 .heading-summary { width: 0; min-width: 100%; }
+.settings-pane[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, 1fr); }
+/* Beside the list: the open part's settings on one rounded grey box, as in one column, and at most twice the list's width. */
+.settings-pane:not(.settings-results)[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, var(--side-max, 600px)); justify-content: start; }
+.settings-pane:not(.settings-results)[data-side-mode][data-side-box]::before { content: ""; position: absolute; top: calc(var(--side-box-top) - 14px); left: calc(var(--side-box-left) - 12px); width: calc(var(--side-box-width) + 24px); height: calc(var(--side-box-height) + 26px); border-radius: 12px; background: color-mix(in srgb, var(--strong) 4%, transparent); pointer-events: none; }
+/*
+ * Beside the pane (data-side-mode), the parts' list is useFolding's own buttons, at the left of the open part: each its
+ * icon, name and chevron, the short description under them, lit under the pointer and while open. The parts' headings
+ * hide, as do the parts not open; the open one sits at the right, level with the list's top.
+ */
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3[role="button"]) > h3 { display: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3[role="button"]):not([data-side-open]) { display: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { grid-column: 2; grid-row: 1; display: block; }
+.settings-pane .settings-side-list { grid-column: 1; grid-row: 1; display: grid; align-content: start; gap: 14px; }
+.settings-pane .settings-side-list > button.settings-side-item {
+  display: grid; grid-template-columns: 20px auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: center;
+  margin: 0 -18px; padding: 12px 18px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--text-2); font: inherit; font-size: 19px; font-weight: 700; text-align: left; justify-content: stretch; min-height: 0; cursor: pointer;
+}
+.settings-pane .settings-side-list > button.settings-side-item > svg { display: block; grid-column: 1; width: 20px; height: 20px; min-width: 20px; }
+.settings-side-name { grid-column: 2; line-height: 26px; }
+.settings-side-chevron { grid-column: 3; width: 7px; height: 7px; margin-left: 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: 0.6; transform: rotate(-45deg); }
+.settings-side-about { grid-column: 1 / -1; width: 0; min-width: 100%; color: color-mix(in srgb, var(--muted) 80%, transparent); font-size: 13px; font-weight: 400; line-height: 1.45; }
+.settings-pane .settings-side-list > button.settings-side-item:hover { color: var(--strong); background: color-mix(in srgb, var(--strong) 5%, transparent); }
+.settings-pane .settings-side-list > button.settings-side-item[data-open] { color: var(--strong); background: color-mix(in srgb, var(--strong) 8%, transparent); }
+.settings-pane .settings-side-list > button.settings-side-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:root[data-theme="light"] .settings-pane .settings-side-list > button.settings-side-item:not(:hover, [data-open]) { color: #536175; }
+:root[data-theme="light"] .settings-pane .settings-side-list > button.settings-side-item:is(:hover, [data-open]) { color: #334155; }
+/* In the three-column Settings (a pane with its parts' list beside it), no "Collapse all" button: nothing there folds. */
+.settings-page:has(.settings-pane[data-side-mode]) .settings-fold-all { display: none; }
+/* The open part's button square on its right, and the grey box of its settings starting at that edge, the same colour: the two joined. */
+.settings-pane .settings-side-list > button.settings-side-item { border-radius: 10px 0 0 10px; }
+.settings-pane:not(.settings-results)[data-side-mode][data-side-box]::before { left: var(--side-join, calc(var(--side-box-left) - 12px)); width: calc(var(--side-box-left) + var(--side-box-width) + 12px - var(--side-join, calc(var(--side-box-left) - 12px))); background: color-mix(in srgb, var(--strong) 8%, transparent); }
+/* The settings column closer: its grey box (12px out past them) starting where the open button (18px out past the list) ends. */
+.settings-pane:not(.settings-results)[data-side-mode] { column-gap: 30px; }
+/* The grey box is the open part itself, from the list's top: its left side (18px out past its settings' column) where the open button (18px out past the list) ends, 36px apart. No measuring. */
+.settings-pane:not(.settings-results)[data-side-mode] { column-gap: 36px; }
+.settings-pane:not(.settings-results)[data-side-mode][data-side-box]::before { content: none; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { border-radius: 12px; background: color-mix(in srgb, var(--strong) 8%, transparent); }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { top: 0; left: calc(-1 * var(--side-pull, 0px)); }
+/* The grey box ending level with its open button: its bottom left corner square, the two's bottom one line. */
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open][data-side-flush]:has(> h3) { border-bottom-left-radius: 0; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open][data-side-flush-top]:has(> h3) { border-top-left-radius: 0; }
+/* The open part's settings spaced as in one column (its 12px gaps, which their -12px margins count on): no option's light over the one above. */
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { grid-column: 1; }
+/* The list's grey and the open part's grey box fade in and out together (0.18s): every part in the settings column's one place, so one fading out as the next fades in. */
+.settings-pane .settings-side-list > button.settings-side-item { transition: background-color 0.18s ease, color 0.18s ease; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3[role="button"]) { grid-column: 2; grid-row: 1; transition: background-color 0.18s ease; }
+@starting-style { .settings-pane:not(.settings-results)[data-side-mode]:not([data-side-steady]) > .settings-section[data-side-open]:has(> h3) { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .settings-pane .settings-side-list > button.settings-side-item, .settings-pane:not(.settings-results)[data-side-mode] > .settings-section:has(> h3[role="button"]) { transition: none; } }
+/* Put away by a click: the grey box and its settings fade out, its button to the pointer's lighter grey, before it closes. Moving from one part to another, the box stays. */
+.settings-pane:not(.settings-results)[data-side-mode][data-side-closing] > .settings-section[data-side-open]:has(> h3) { background-color: transparent; }
+.settings-pane:not(.settings-results)[data-side-mode][data-side-closing] > .settings-section[data-side-open]:has(> h3) > :not(h3) { opacity: 0; transition: opacity 0.18s ease; }
+.settings-pane[data-side-mode][data-side-closing] .settings-side-list > button.settings-side-item[data-open] { background: color-mix(in srgb, var(--strong) 5%, transparent); }
+/* The open part's settings fade in as it opens (and out as it closes, above), with the grey. */
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { transition: opacity 0.18s ease 0.08s; }
+@starting-style { .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:has(> h3) > :not(h3) { transition: none; } }
+/* The list's buttons apart from the grey box (18px), each rounded all round; the box rounded all round too. */
+.settings-pane .settings-side-list > button.settings-side-item { margin-right: 0; border-radius: 10px; }
+.settings-pane:not(.settings-results)[data-side-mode] > .settings-section[data-side-open]:is([data-side-flush], [data-side-flush-top]):has(> h3) { border-radius: 12px; }
+/*
+ * The top bar's colour (Settings → Top Bar → Colour; App.tsx's data-color): the page's own background with no line
+ * under it (match), or its usual colour fading out downwards into the page, no line either (gradient).
+ */
+.shell > .topbar[data-color="match"] { background: var(--bg); border-top-color: var(--bg); border-bottom-color: transparent; }
+.shell > .topbar[data-color="gradient"] { background: linear-gradient(var(--topbar), transparent); border-bottom-color: transparent; }
+.shell > .topbar[data-color="match"][data-overflows] .window-controls { background: var(--bg); }
+/* The open part's button as the picked section is in the first column: a blue line at its left edge, growing from its middle, and its icon blue. */
+.settings-pane .settings-side-list > button.settings-side-item { position: relative; }
+.settings-pane .settings-side-list > button.settings-side-item::after { content: ""; position: absolute; left: 5px; top: 50%; width: 3px; height: 22px; border-radius: 3px; background: var(--accent); transform: translateY(-50%) scaleY(0); opacity: 0; transition: transform 0.18s ease, opacity 0.18s ease; }
+.settings-pane .settings-side-list > button.settings-side-item[data-open]::after { transform: translateY(-50%) scaleY(1); opacity: 1; }
+.settings-pane .settings-side-list > button.settings-side-item > svg { transition: color 0.18s ease; }
+.settings-pane .settings-side-list > button.settings-side-item[data-open] > svg { color: var(--accent); }
+.settings-pane[data-side-mode][data-side-closing] .settings-side-list > button.settings-side-item[data-open]::after { transform: translateY(-50%) scaleY(0); opacity: 0; }
+.settings-pane[data-side-mode][data-side-closing] .settings-side-list > button.settings-side-item[data-open] > svg { color: inherit; }
+/* A switch that's off: its setting's name a little fainter still (its own colour back under the pointer). */
+:root:not([data-theme="light"]) .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover, :has(+ p.muted:hover)) { color: color-mix(in srgb, var(--text-2) 44%, transparent); }
+:root[data-theme="light"] .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover, :has(+ p.muted:hover)) { color: color-mix(in srgb, var(--text-2) 47%, transparent); }
+:root:not([data-theme="light"]) :is(.settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover, :has(+ p.muted:hover)) .option-description, .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover, :has(+ p.muted:hover)) + p.muted) { color: color-mix(in srgb, var(--muted) 52%, transparent); }
+:root[data-theme="light"] :is(.settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover, :has(+ p.muted:hover)) .option-description, .settings-page .settings-pane .toggle:has(> input[type="checkbox"]:not(:checked, :disabled)):not(:hover, :has(+ p.muted:hover)) + p.muted) { color: color-mix(in srgb, var(--muted) 65%, transparent); }
+/* The parts' list stays put as the page scrolls, as the sections' list does (top 20px): only the open part's settings scroll. */
+.settings-pane .settings-side-list { position: sticky; top: 20px; align-self: start; }
+/* The chevron only on the open part's button, at its right, in its middle, sliding in as it opens. */
+.settings-pane .settings-side-list > button.settings-side-item .settings-side-chevron { position: absolute; right: 16px; top: 50%; margin: 0; opacity: 0; transform: translate(-6px, -50%) rotate(-45deg); transition: opacity 0.18s ease, transform 0.18s ease; }
+.settings-pane .settings-side-list > button.settings-side-item[data-open] .settings-side-chevron { opacity: 0.6; transform: translate(0, -50%) rotate(-45deg); }
+.settings-pane[data-side-mode][data-side-closing] .settings-side-list > button.settings-side-item[data-open] .settings-side-chevron { opacity: 0; transform: translate(-6px, -50%) rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) { .settings-pane .settings-side-list > button.settings-side-item .settings-side-chevron { transition: none; } }
+/* Light mode: the banners' slide dots dark, not white (the chosen one still blue). */
+:root[data-theme="light"] .banner-slides .featured-dot:not([aria-current])::before { background: rgb(15 23 42 / 0.4); }
+:root[data-theme="light"] .banner-slides .featured-dot:not([aria-current]):hover::before { background: rgb(15 23 42 / 0.6); }
+/* A button that opens a page: a small blue pill under it, as the top bar's page buttons have their line. */
+.settings-pane .top-bar-chips .top-bar-chip.page-chip::before { content: ""; position: absolute; left: 50%; bottom: 3px; width: 12px; height: 3px; border-radius: 3px; background: var(--accent); transform: translateX(-50%); pointer-events: none; }
+/* On a button that's on (blue), its pill white, as its icon and name are. */
+.settings-pane .top-bar-chips .top-bar-chip.page-chip.on::before { background: currentColor; }

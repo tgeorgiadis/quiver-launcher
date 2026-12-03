@@ -752,7 +752,7 @@ export function LibraryPage({
                 {playlistMenu}
                 {addPlaylist}
                 {/* The way back to a grid or a list. */}
-                <Popover label={t`View options`} icon={<PanelLeft size={16} />} role="group" panel="view-panel">
+                <Popover label={t`View options`} icon={<Palette size={17} />} role="group" panel="view-panel">
                   {() => <ViewOptions />}
                 </Popover>
               </div>
@@ -951,7 +951,7 @@ export function LibraryPage({
   const body = (
     <>
       <PlaylistsTip panel={panel} fits={fits && !tv && !sidebar} onPanel={() => setView({ playlists: "side" })} />
-        {banners.length > 0 && view.bannerPlace === "top" && <BannerSlides banners={banners} tall={view.tallBanner} onOpen={onOpen} action={action} />}
+        {banners.length > 0 && view.bannerPlace === "top" && <BannerSlides banners={banners} tall={view.tallBanner} wheelSlides={view.bannerScroll === "slides"} onOpen={onOpen} action={action} />}
         {/* Sticky search bar (View options): the bar and its filters in a box that stays at the top as the library scrolls. */}
         {stickyWrap(
         <>
@@ -1015,7 +1015,7 @@ export function LibraryPage({
               </span>
             )}
             {platformMenu}
-            <Popover label={t`View options`} icon={<Palette size={17} />} role="group" className="tool icon-only view-options-button" panel="view-panel" align="end">
+            <Popover label={t`View options`} icon={<Palette size={17} />} role="group" className="tool icon-only view-options-button" panel="view-panel" align="end" alignWith=".library-tools">
               {() => <ViewOptions groups={narrow} />}
             </Popover>
             {!tv && (
@@ -1105,7 +1105,7 @@ export function LibraryPage({
         </>,
         )}
         {/* Banners: Middle, under the search and its filters, over the library, as Browse has its featured apps. */}
-        {banners.length > 0 && view.bannerPlace === "middle" && <BannerSlides banners={banners} tall={view.tallBanner} onOpen={onOpen} action={action} />}
+        {banners.length > 0 && view.bannerPlace === "middle" && <BannerSlides banners={banners} tall={view.tallBanner} wheelSlides={view.bannerScroll === "slides"} onOpen={onOpen} action={action} />}
         {notes}
         {/* Empty but for other platforms' apps: the way to them under it. */}
         {nothing && (
@@ -1399,7 +1399,7 @@ type Banner = { entry: Entry; played?: number };
  * pointer or with the focus in them; the arrows and dots under them, and the mouse wheel over them, step to the next or
  * previous one.
  */
-function BannerSlides({ banners, tall, onOpen, action }: { banners: Banner[]; tall: boolean; onOpen: (entry: Entry) => void; action: (entry: Entry) => ReactNode }) {
+function BannerSlides({ banners, tall, wheelSlides, onOpen, action }: { banners: Banner[]; tall: boolean; wheelSlides: boolean; onOpen: (entry: Entry) => void; action: (entry: Entry) => ReactNode }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = banners.length;
@@ -1410,13 +1410,14 @@ function BannerSlides({ banners, tall, onOpen, action }: { banners: Banner[]; ta
     const timer = setTimeout(() => setIndex((i) => (i + 1) % count), 8000);
     return () => clearTimeout(timer);
   }, [paused, count, current]);
-  // The wheel over them steps instead of scrolling the page: once a turn of it, not once each of its notches.
+  // With Scroll tabs (View options), the wheel over them steps instead of scrolling the page: once a turn of it, not
+  // once each of its notches. With Scroll down, it scrolls the page as anywhere else.
   const box = useRef<HTMLDivElement>(null);
   const step = useRef(go);
   step.current = go;
   useEffect(() => {
     const el = box.current;
-    if (!el || count < 2) return;
+    if (!el || count < 2 || !wheelSlides) return;
     let last = 0;
     const wheel = (e: WheelEvent) => {
       const by = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -1428,7 +1429,7 @@ function BannerSlides({ banners, tall, onOpen, action }: { banners: Banner[]; ta
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
-  }, [count]);
+  }, [count, wheelSlides]);
   return (
     <div
       ref={box}
@@ -1805,6 +1806,7 @@ export function Popover({
   role,
   up,
   align,
+  alignWith,
   className = "menu-button",
   panel: panelClass,
   panelLabel,
@@ -1819,6 +1821,8 @@ export function Popover({
   up?: boolean;
   /** "end": the panel lines up with the button's right edge, for a button at the right of the page; "center": centred on the card the button is on (or the button). */
   align?: "end" | "center";
+  /** With align "end": the panel lines up with the right edge of what this selector finds around the button (a row of tools) instead. */
+  alignWith?: string;
   className?: string;
   /** More classes on the panel. */
   panel?: string;
@@ -1890,10 +1894,11 @@ export function Popover({
     // The interface size zooms the page; the panel's position is set in unzoomed pixels (zoom.ts).
     const [z, box] = [boxZoom(), windowBox()];
     const card = (button.current!.closest(".entry-card") ?? button.current!).getBoundingClientRect();
+    const edge = ((alignWith && button.current!.closest(alignWith)) || button.current!).getBoundingClientRect();
     setAt({
       center: (card.left + card.width / 2) / z,
       left: r.left / z,
-      right: (box.width - r.right) / z,
+      right: (box.width - edge.right) / z,
       top: r.bottom / z + 6,
       bottom: (box.height - r.top) / z + 6,
       ...(keys ? { keys: true } : {}),

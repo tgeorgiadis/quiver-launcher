@@ -38,7 +38,7 @@ import { SyncFolderSettings } from "./sync-folder-page";
 import { ConsoleFolders } from "./console-folders";
 import type { Theme } from "./theme";
 import type { Entry } from "@quiverlauncher/api";
-import { INTERFACE_SIZES } from "./zoom";
+import { INTERFACE_SIZES, boxZoom } from "./zoom";
 import { GameCopySettings } from "./own-copy-settings";
 import { foldersOn, shortcutsOn, useConsolePicks } from "./detail";
 import { filterSettings, highlightMatches } from "./settings-search";
@@ -433,31 +433,210 @@ function useFolding(page: { current: HTMLElement | null }) {
           const left = settingsRememberFolds ? settingsFolds?.[at] : undefined;
           if (left ?? (Boolean(settingsStartFolded) || h.parentElement!.hasAttribute("data-start-folded"))) folded.current.add(at);
         }
-        const shut = folded.current.has(at);
         if (h.getAttribute("role") !== "button") (h.setAttribute("role", "button"), (h.tabIndex = 0));
-        if (h.getAttribute("aria-expanded") !== String(!shut)) h.setAttribute("aria-expanded", String(!shut));
-        const part = h.parentElement!;
-        if (shut && part.getAttribute("data-folded") !== "true") part.setAttribute("data-folded", "true");
       }
+      place();
       report();
+    };
+    /*
+     * Where the window leaves room beside the pane (sideFits), the parts open beside their list instead of under their
+     * headings: the one under the pointer opens on its own, its settings in the room at the right, from the pane's top;
+     * a click on its heading puts them away, until the pointer moves to another heading. Narrower, each folds by its
+     * heading as above. Whichever, `folded` keeps how the parts were left in the usual layout.
+     */
+    const PANE = ".settings-pane:not(.settings-results)";
+    let side = false;
+    let shown: string | null = null;
+    let quiet: string | null = null;
+    const sideFits = () => {
+      const pane = root.querySelector<HTMLElement>(PANE);
+      if (!pane || !pane.querySelector(HEADINGS)) return false;
+      return root.getBoundingClientRect().right - pane.getBoundingClientRect().left >= 1120 * boxZoom();
+    };
+    /*
+     * Beside the pane, the parts' list is its own (their headings hide): a button for each, with its icon, name, chevron
+     * and short description, lit under the pointer and while its part is open at the right. Nothing in it changes size.
+     */
+    let list: HTMLElement | null = null;
+    let listed = "";
+    const build = (pane: HTMLElement) => {
+      const hs = [...pane.querySelectorAll<HTMLElement>(":scope > .settings-section:not([data-no-fold]) > h3")];
+      const now = hs.map(keyOf).join("\n");
+      if (list && list.parentElement === pane && now === listed) return;
+      list?.remove();
+      listed = now;
+      list = document.createElement("div");
+      list.className = "settings-side-list";
+      for (const h of hs) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "settings-side-item";
+        b.dataset.key = keyOf(h);
+        const icon = h.querySelector(":scope > svg");
+        if (icon) b.append(icon.cloneNode(true));
+        const name = document.createElement("span");
+        name.className = "settings-side-name";
+        name.textContent = (h.querySelector(".heading-title") ?? h).textContent;
+        const chevron = document.createElement("span");
+        chevron.className = "settings-side-chevron";
+        b.append(name, chevron);
+        const about = h.querySelector(".heading-summary")?.textContent;
+        if (about) {
+          const p = document.createElement("span");
+          p.className = "settings-side-about";
+          p.textContent = about;
+          b.append(p);
+        }
+        list.append(b);
+      }
+      pane.prepend(list);
+    };
+    // Each part open or folded as it is now, and the one open beside the list moved up level with the pane's top.
+    const place = () => {
+      const pane = root.querySelector<HTMLElement>(PANE);
+      // Whether a part was open beside the list already: the grey box fades in only where there was none.
+      const had = !!pane?.querySelector(":scope > .settings-section[data-side-open]");
+      pane?.toggleAttribute("data-side-mode", side);
+      if (side && pane) build(pane);
+      else if (list) {
+        list.remove();
+        [list, listed] = [null, ""];
+      }
+      for (const b of list?.querySelectorAll<HTMLElement>(".settings-side-item") ?? []) {
+        const lit = b.dataset.key === shown;
+        b.toggleAttribute("data-open", lit);
+        b.setAttribute("aria-expanded", String(lit));
+      }
+      for (const h of root.querySelectorAll<HTMLElement>(HEADINGS)) {
+        const part = h.parentElement!;
+        const open = side ? keyOf(h) === shown : !folded.current.has(keyOf(h));
+        // Beside the list every part stays folded as it looks (the open one only shown by data-side-open), so nothing in the list moves.
+        const shut = String(side || !open);
+        if (part.getAttribute("data-folded") !== shut) part.setAttribute("data-folded", shut);
+        if (h.getAttribute("aria-expanded") !== String(open)) h.setAttribute("aria-expanded", String(open));
+        const beside = side && open;
+        if (beside !== part.hasAttribute("data-side-open")) part.toggleAttribute("data-side-open", beside);
+        if (!beside) {
+          part.style.removeProperty("--side-shift");
+          part.style.removeProperty("--side-pull");
+          part.style.removeProperty("min-height");
+          part.removeAttribute("data-side-flush");
+          part.removeAttribute("data-side-flush-top");
+          part.style.removeProperty("height");
+        }
+      }
+      const open = side ? pane?.querySelector<HTMLElement>(":scope > .settings-section[data-side-open]") : null;
+      const first = pane?.querySelector<HTMLElement>(":scope > *");
+      if (open && first) {
+        const h = open.querySelector<HTMLElement>(":scope > h3")!;
+        // As tall as its heading, as it is folded: its settings beside the list don't push the parts under it down.
+        const style = getComputedStyle(open);
+        const top = open.offsetTop + parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+        open.style.setProperty("--side-shift", `${first.offsetTop - top}px`);
+        // One rounded box behind all its settings, as an open part has in one column.
+        const box = pane!.getBoundingClientRect();
+        const z = boxZoom();
+        let t = Infinity, l = Infinity, r = -Infinity, b = -Infinity;
+        for (const el of open.querySelectorAll<HTMLElement>(":scope > :not(h3)")) {
+          const at = el.getBoundingClientRect();
+          if (!at.width && !at.height) continue;
+          [t, l, r, b] = [Math.min(t, at.top), Math.min(l, at.left), Math.max(r, at.right), Math.max(b, at.bottom)];
+        }
+        if (t < Infinity) {
+          pane!.style.setProperty("--side-box-top", `${(t - box.top) / z}px`);
+          pane!.style.setProperty("--side-box-left", `${(l - box.left) / z}px`);
+          // Its left side against the list's buttons' right side, the two joined.
+          const tile = list?.querySelector(".settings-side-item");
+          if (tile) pane!.style.setProperty("--side-join", `${(tile.getBoundingClientRect().right - box.left) / z}px`);
+          pane!.style.setProperty("--side-box-width", `${(r - l) / z}px`);
+          pane!.style.setProperty("--side-box-height", `${(b - t) / z}px`);
+          // Its settings 12px in from the grey box's left side (the open part's own), whatever their indent.
+          const was = parseFloat(open.style.getPropertyValue("--side-pull")) || 0;
+          open.style.setProperty("--side-pull", `${Math.max(0, (l - open.getBoundingClientRect().left) / z - 12 + was)}px`);
+        }
+      }
+      // The grey box at least down to its button's bottom, the two touching along the button's whole side.
+      const lit = list?.querySelector<HTMLElement>(".settings-side-item[data-open]");
+      // (From the list's own top, level with the box's at rest: the same however far the page is scrolled, the list staying put.)
+      if (open && lit && list) open.style.minHeight = `${(lit.getBoundingClientRect().bottom - list.getBoundingClientRect().top) / boxZoom()}px`;
+      // Where they end level, the box's bottom left corner square: the two's bottom one line.
+      if (open) open.toggleAttribute("data-side-flush", !!lit && Math.abs(open.getBoundingClientRect().bottom - lit.getBoundingClientRect().bottom) < 1);
+      // And where they start level (the list's first part), its top left corner square.
+      if (open) open.toggleAttribute("data-side-flush-top", !!lit && Math.abs(open.getBoundingClientRect().top - lit.getBoundingClientRect().top) < 1);
+      pane?.toggleAttribute("data-side-box", !!open);
+      pane?.toggleAttribute("data-side-steady", had && !!open);
+      if (side && pane) {
+        // Its settings at most twice as wide as the list.
+        const list = parseFloat(getComputedStyle(pane).gridTemplateColumns);
+        if (list) pane.style.setProperty("--side-max", `${list * 2}px`);
+      }
     };
     const fold = (h: HTMLElement, shut: boolean) => {
       const key = keyOf(h);
       if (shut === folded.current.has(key)) return;
       if (shut) folded.current.add(key);
       else folded.current.delete(key);
-      h.parentElement!.setAttribute("data-folded", String(shut));
-      h.setAttribute("aria-expanded", String(!shut));
       changed[key] = shut;
     };
-    const flip = (h: HTMLElement) => (fold(h, !folded.current.has(keyOf(h))), report(), save());
+    const flip = (h: HTMLElement) => {
+      fold(h, !folded.current.has(keyOf(h)));
+      place();
+      report();
+      save();
+    };
+    // Beside the list: a click puts the open one away (until the pointer goes to another), or opens another.
+    // Put away, the open part and its button's grey fade out first (app.css's data-side-closing), then it closes.
+    let closing = 0;
+    const settle = () => {
+      clearTimeout(closing);
+      closing = 0;
+      root.querySelector(PANE)?.removeAttribute("data-side-closing");
+    };
+    const pick = (k: string) => {
+      settle();
+      if (shown !== k) {
+        [shown, quiet] = [k, null];
+        return place();
+      }
+      quiet = k;
+      root.querySelector(PANE)?.setAttribute("data-side-closing", "");
+      closing = window.setTimeout(() => {
+        settle();
+        shown = null;
+        place();
+      }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
+    };
+    const item = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>(".settings-side-item") : null);
+    const over = (e: PointerEvent) => {
+      const k = item(e)?.dataset.key;
+      if (!side || !k || k === quiet || (k === shown && !closing)) return;
+      settle();
+      [shown, quiet] = [k, null];
+      place();
+    };
+    const out = (e: PointerEvent) => {
+      if (!quiet) return;
+      const from = item(e);
+      if (from?.dataset.key === quiet && item({ target: e.relatedTarget } as Event) !== from) quiet = null;
+    };
+    const fit = () => {
+      const now = sideFits();
+      if (now !== side) {
+        side = now;
+        [shown, quiet] = [null, null];
+      }
+      place();
+    };
     foldAll.current = (shut) => {
       for (const h of root.querySelectorAll<HTMLElement>(HEADINGS)) fold(h, shut);
+      place();
       report();
       save();
     };
     const heading = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>(HEADINGS) : null);
     const click = (e: MouseEvent) => {
+      const k = item(e)?.dataset.key;
+      if (k) return pick(k);
       const h = heading(e);
       if (h) flip(h);
     };
@@ -467,16 +646,33 @@ function useFolding(page: { current: HTMLElement | null }) {
       e.preventDefault();
       flip(h);
     };
+    side = sideFits();
     mark();
     // Parts come and go (another section picked, a setting that loads): marked as they come.
-    const watch = new MutationObserver(mark);
+    const ours = (n: Node) => n instanceof Element && !!n.closest(".settings-side-list");
+    const watch = new MutationObserver((records) => {
+      // Not the list beside the pane, which this puts there itself.
+      if (records.every((r) => ours(r.target) || [...r.addedNodes, ...r.removedNodes].every(ours))) return;
+      const now = sideFits();
+      if (now !== side) [side, shown, quiet] = [now, null, null];
+      mark();
+    });
     watch.observe(root, { childList: true, subtree: true });
+    const resize = new ResizeObserver(fit);
+    resize.observe(root);
     root.addEventListener("click", click);
     root.addEventListener("keydown", key);
+    root.addEventListener("pointerover", over);
+    root.addEventListener("pointerout", out);
     return () => {
+      settle();
       watch.disconnect();
+      list?.remove();
+      resize.disconnect();
       root.removeEventListener("click", click);
       root.removeEventListener("keydown", key);
+      root.removeEventListener("pointerover", over);
+      root.removeEventListener("pointerout", out);
     };
   }, [page]);
   return { allShut, foldAll: (shut: boolean) => foldAll.current(shut) };
@@ -771,7 +967,7 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
  */
 const PREFERENCES: (keyof Settings)[] = [
   "windowsRunner", "projectDetailsClosed", "tvMode", "fullscreen", "systemTitleBar", "closeToTray", "discordPresenceOff",
-  "topBarOrder", "topBarHidden", "topBarHome", "topBarNames", "topBarPageNames", "scale", "scrollSpeed", "smoothScrollOff",
+  "topBarOrder", "topBarHidden", "topBarHome", "topBarColor", "topBarNames", "topBarPageNames", "scale", "scrollSpeed", "smoothScrollOff",
   "settingsStartFolded", "settingsRememberFolds", "settingsFolds", "music", "musicVolume", "libraryBackground",
   "libraryBackgroundOpacity", "theme", "language", "portableByDefault", "runSetupPrograms", "downloadsAtOnce",
   "askWhereToInstall", "groupByConsole", "systemFolderNames", "updatesBannerOff", "keys", "pad", "padOff", "padHintsOff",
