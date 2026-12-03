@@ -826,9 +826,9 @@ main.app-main { padding: 0 0 40px; }
   .app-page:not(.game-page, [data-tv]) .backdrop-inner > * { grid-column: 1 / -1; }
   .app-page:not(.game-page, [data-tv]) .back-link { justify-self: start; }
   .app-page:not(.game-page, [data-tv]) :is(.app-hero, .app-heading) { display: contents; }
-  .app-page:not(.game-page, [data-tv]) .app-hero > .artwork { grid-column: 1; grid-row: 2 / span 2; width: 60px; height: 60px; padding: 6px; border-radius: 12px; }
+  .app-page:not(.game-page, [data-tv]) .app-hero > .artwork { grid-column: 1; grid-row: 2; width: 60px; height: 60px; padding: 6px; border-radius: 12px; }
   .app-page:not(.game-page, [data-tv]) .app-heading > .eyebrow { grid-column: 2; grid-row: 2; align-self: end; font-size: 10px; letter-spacing: 1.4px; }
-  .app-page:not(.game-page, [data-tv]) .app-heading > .app-title { grid-column: 2; grid-row: 3; align-self: start; margin-top: -6px; }
+  .app-page:not(.game-page, [data-tv]) .app-heading > .app-title { grid-column: 2; grid-row: 2; align-self: center; }
   .app-page:not(.game-page, [data-tv]) .app-hero h1 { font-size: 24px; line-height: 1.2; margin: 0; }
   .app-page:not(.game-page, [data-tv]) .app-heading > :is(.app-tagline, .based-on) { grid-column: 1 / -1; }
   .app-page:not(.game-page, [data-tv]) .app-tagline { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; }
@@ -843,6 +843,17 @@ main.app-main { padding: 0 0 40px; }
   .app-page:not(.game-page, [data-tv]) .app-actions > button.more-actions { width: 44px; }
   .app-page:not(.game-page, [data-tv]) .app-actions .progress { flex: 1; width: auto; min-width: 0; height: 44px; }
   .app-page:not(.game-page, [data-tv]) .app-feedback-spot { margin-top: 2px; }
+  /* The top line in two rows at most: the way back, then the console and the game, whose name is cut short ("…") when it's long. */
+  .app-page:not(.game-page, [data-tv]) .app-path { align-self: stretch; gap: 4px 12px; min-width: 0; }
+  .app-page:not(.game-page, [data-tv]) .app-path .back-link { flex: 0 0 100%; min-width: 0; letter-spacing: 1.2px; text-align: left; }
+  .app-page:not(.game-page, [data-tv]) .app-path .eyebrow { flex: none; }
+  .app-page:not(.game-page, [data-tv]) .app-path-games { flex: 1 1 0; flex-wrap: nowrap; }
+  .app-page:not(.game-page, [data-tv]) .app-path-games .game-chip { min-width: 0; max-width: 100%; }
+  .app-page:not(.game-page, [data-tv]) .app-path-games :is(.ways-game, .game-chip:not(.ways-chip)) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-page:not(.game-page, [data-tv]) .app-path-games .ways-count { flex: none; }
+  /* What it is, under the name and over the version and the buttons (it comes last in the page's markup). */
+  .app-page:not(.game-page, [data-tv]) :is(.app-version, .app-main-actions, .app-feedback-spot) { order: 1; }
+  .app-page:not(.game-page, [data-tv]) .backdrop-inner > .app-tagline { margin: 0; }
 }
 
 /* Search: the results line, and the games that match above the apps (the website's CatalogPage). */
@@ -4461,23 +4472,24 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* An app page coming in: the big cover fades in, then the path, then the icon and what it is, then the buttons */
 @keyframes app-cover-in { from { opacity: 0; } }
 @keyframes app-part-in { from { opacity: 0; translate: 0 12px; } }
-.app-page .app-backdrop .backdrop-art { animation: app-cover-in 0.9s ease both; }
-.app-page .backdrop-inner > .app-path { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both; }
+/* Quick: each part starts 40 ms after the one before, and the last (the tab's content) is whole half a second after the page opens. Slower, the page's buttons and its README kept the player waiting each time. */
+.app-page .app-backdrop .backdrop-art { animation: app-cover-in 0.35s ease both; }
+.app-page .backdrop-inner > .app-path { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .app-page .backdrop-inner > .app-hero > .artwork,
 .app-page .backdrop-inner > .app-hero > .app-heading > *,
-.app-page .backdrop-inner > .app-hero > .app-version { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both; }
-.app-page .backdrop-inner > .app-tagline { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
-.app-page .backdrop-inner > :is(.app-main-actions, .app-feedback-spot) { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both; }
+.app-page .backdrop-inner > .app-hero > .app-version { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
+.app-page .backdrop-inner > .app-tagline { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+.app-page .backdrop-inner > :is(.app-main-actions, .app-feedback-spot) { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both; }
 @media (prefers-reduced-motion: reduce) {
   .app-page .app-backdrop .backdrop-art,
   .app-page .backdrop-inner > :is(.app-path, .app-tagline, .app-main-actions, .app-feedback-spot),
   .app-page .backdrop-inner > .app-hero > :is(.artwork, .app-version),
   .app-page .backdrop-inner > .app-hero > .app-heading > * { animation: none; }
 }
-.app-page .backdrop-inner > .app-tagline[data-open] { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both, tagline-open 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.app-page .backdrop-inner > .app-tagline[data-open] { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both, tagline-open 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 /* After the cover area: the tabs, then what the tab shows */
-.app-page .detail-bar { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both; }
-.app-page .app-columns { animation: app-part-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1s both; }
+.app-page .detail-bar { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+.app-page .app-columns { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
 @media (prefers-reduced-motion: reduce) { .app-page :is(.detail-bar, .app-columns) { animation: none; } }
 /* The app icon on its own: no box behind it, just a soft shadow under its shape */
 .app-page:not(.game-page) .app-hero > .artwork { border: 0; background: none; box-shadow: none; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.45)); }

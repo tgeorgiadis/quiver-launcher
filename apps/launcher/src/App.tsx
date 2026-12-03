@@ -543,7 +543,7 @@ export function App() {
               <KeptLauncher shown={i === stack.length - 1}>
                 <ErrorBoundary fallback={(error) => <PageProblem error={error} back={backFrom(i)} onBack={goBack} />}>
                   {view.kind === "app" ? (
-                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1]} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
+                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1] && tab === "library"} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
                   ) : view.kind === "downloads" ? (
                     <DownloadsPage back={backFrom(i)} onBack={goBack} onOpen={openApp} action={downloadAction} />
                   ) : view.kind === "settings" ? (
