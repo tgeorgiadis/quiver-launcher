@@ -1413,10 +1413,6 @@ msgstr "Tutti gli annunci"
 msgid "All apps"
 msgstr "Tutte le app"
 
-#: ../../apps/launcher/src/library.tsx
-msgid "All consoles"
-msgstr "Tutte le console"
-
 #: ../../apps/launcher/src/discussions.tsx
 msgid "All discussions"
 msgstr ""
@@ -1438,6 +1434,10 @@ msgstr "Tutte le piattaforme"
 #: ../../apps/launcher/src/library.tsx
 msgid "All project types"
 msgstr "Tutti i tipi di progetto"
+
+#: ../../apps/launcher/src/library.tsx
+msgid "All systems"
+msgstr "Tutti i sistemi"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "All tags"
@@ -1520,11 +1520,6 @@ msgstr "Qualsiasi uso dell'IA"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library.tsx
-msgid "Any console"
-msgstr "Qualsiasi console"
-
-#: ../../apps/launcher/src/App.tsx
-#: ../../apps/launcher/src/library.tsx
 msgid "Any project type"
 msgstr "Qualsiasi tipo di progetto"
 
@@ -1535,6 +1530,11 @@ msgstr "Qualsiasi configurazione"
 #: ../../apps/launcher/src/library.tsx
 msgid "Any source"
 msgstr "Qualsiasi origine"
+
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "Any system"
+msgstr "Qualsiasi sistema"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "Any tag"
@@ -2629,11 +2629,6 @@ msgstr "Port e ricreazioni della community"
 #: ../../apps/launcher/src/spatial.ts
 msgid "Confirm / Select"
 msgstr "Conferma / Seleziona"
-
-#: ../../apps/launcher/src/App.tsx
-#: ../../apps/launcher/src/library.tsx
-msgid "Console"
-msgstr "Console"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Consoles"
@@ -8065,6 +8060,13 @@ msgstr ""
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Sync saves through a folder"
 msgstr ""
+
+#. Filter by the console or system an app is for
+#. Filter by the console or system an app is for
+#: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "System"
+msgstr "Sistema"
 
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "System folder names and places"
