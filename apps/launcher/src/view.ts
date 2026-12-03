@@ -15,7 +15,7 @@ import { CARD_DETAILS, coverOf, type CardDetail } from "@quiverlauncher/ui";
  */
 export type Layout = "grid" | "sidebar";
 /** Where the grid's tabs and playlists go: in a row along the top, or down a panel on the left, as 3.x's tag filters were. */
-export type PlaylistsPlace = "top" | "side";
+export type PlaylistsPlace = "top" | "side" | "none";
 /** Cover: the wide library art, as the catalog shows it. Box art: the portrait capsule. Icon: the app's icon on a plain tile. */
 export type CardImage = "cover" | "box" | "icon";
 /** The size the cards' finer points go by (app.css's size-*): the slider's scale, in three steps. */
@@ -24,7 +24,7 @@ export type CardSize = "small" | "medium" | "large";
 export type NameOrder = "game" | "app";
 export type LibraryView = {
   layout: Layout;
-  /** The grid's playlists: along the top, or a side panel (wide windows only, not TV mode). */
+  /** The grid's playlists: along the top, or a side panel (wide windows only, not TV mode), or nowhere ("none"). */
   playlists: PlaylistsPlace;
   image: CardImage;
   /** How big the cards are, from the slider: their width over a Medium card's. */
@@ -45,6 +45,14 @@ export type LibraryView = {
   byGame: boolean;
   /** What the grid's cards show with their names, as Browse's can (browse-cards.ts): the line under the name, at first. */
   details: readonly LibraryDetail[];
+  /** The grid's names (and the line under them) wrap onto more lines, rather than being cut short and scrolling on hover. */
+  wrapNames: boolean;
+  /** Sorted by name: each first letter starts a row of its own, in each section (Group by's menu). */
+  letterRows: boolean;
+  /** Each section's name with an icon before it (Group by's menu); one for every section for now. */
+  groupIcons: boolean;
+  /** Each section on a box of its own, behind its name and its apps (Group by's menu). */
+  groupBoxes: boolean;
 };
 
 /** A detail a library card can show: Browse's, and the version installed here and the update to it, which only the library knows. */
@@ -72,7 +80,7 @@ const sameDetails = (a: readonly LibraryDetail[], b: readonly LibraryDetail[]) =
  * A shelf of box art, medium, with names: unlike Browse's wide catalog cards.
  * A card for each app, as a new player added them; one for each game is the View menu's.
  */
-export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, greyUninstalled: true, byGame: false, details: ["icon", "subtitle"] };
+export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, greyUninstalled: true, byGame: false, details: ["icon", "subtitle"], wrapNames: false, letterRows: false, groupIcons: false, groupBoxes: false };
 
 // The choices' names put in the language when shown (i18n._), not here, where the module loads before any is picked.
 export const LAYOUTS: [Layout, MessageDescriptor][] = [
@@ -80,8 +88,9 @@ export const LAYOUTS: [Layout, MessageDescriptor][] = [
   ["sidebar", msg({ message: "List", comment: "Library layout, inspired by Steam's: a list of names down the left, the app picked in it open beside it" })],
 ];
 export const PLAYLISTS_PLACES: [PlaylistsPlace, MessageDescriptor][] = [
-  ["top", msg({ message: "Top of library", comment: "Where the library grid's playlists go: tabs along the top" })],
-  ["side", msg({ message: "Side panel", comment: "Where the library grid's playlists go: a panel down the left" })],
+  ["top", msg({ message: "Top", comment: "Where the library grid's playlists go: tabs along the top" })],
+  ["side", msg({ message: "Side", comment: "Where the library grid's playlists go: a panel down the left" })],
+  ["none", msg({ message: "None", comment: "Where the library's playlists go: nowhere, the library shows none" })],
 ];
 /** The narrowest window, in CSS pixels at the interface size, the sidebar fits beside an app's page in. */
 export const SIDEBAR_MIN_WIDTH = 900;
@@ -137,6 +146,10 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     greyUninstalled: typeof saved?.greyUninstalled === "boolean" ? saved.greyUninstalled : DEFAULT_VIEW.greyUninstalled,
     byGame: typeof saved?.byGame === "boolean" ? saved.byGame : DEFAULT_VIEW.byGame,
     details: detailsOf(saved?.details),
+    wrapNames: typeof saved?.wrapNames === "boolean" ? saved.wrapNames : DEFAULT_VIEW.wrapNames,
+    letterRows: typeof saved?.letterRows === "boolean" ? saved.letterRows : DEFAULT_VIEW.letterRows,
+    groupIcons: typeof saved?.groupIcons === "boolean" ? saved.groupIcons : DEFAULT_VIEW.groupIcons,
+    groupBoxes: typeof saved?.groupBoxes === "boolean" ? saved.groupBoxes : DEFAULT_VIEW.groupBoxes,
   };
 }
 
@@ -196,6 +209,11 @@ export type LibraryFilters = {
    * playlist. Not kept for next time, nor saved with a playlist.
    */
   hidden?: "show" | "only";
+  /**
+   * Apps on `some` of the player's own playlists (picked for one, or matching its filters), or on `none`: the ones still to
+   * sort. On All, Updates and Hidden, not a playlist's tab. Not kept for next time, nor saved with a playlist.
+   */
+  playlists?: "some" | "none";
 };
 
 /**

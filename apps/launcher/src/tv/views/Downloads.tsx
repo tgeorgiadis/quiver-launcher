@@ -32,6 +32,8 @@ function statusOf(row: Extract<DownloadRow, { kind: "app" }>) {
   const { app, status } = row;
   if (status === "active") {
     if (app.phase === "installing") return t`Installing…`;
+    // Behind others while Settings' Downloads at once is reached.
+    if (app.phase === "waiting") return t`Waiting its turn`;
     if (app.progress === null) return t`Downloading…`;
     const percent = Math.round(app.progress * 100);
     return t`Downloading ${percent}%`;

@@ -6,8 +6,8 @@
  * file manager; an app's menu has Select too, for a touch screen and a controller. While any are selected, a click
  * or Confirm selects or unselects instead of opening or playing, a right-click or Options opens the selected apps'
  * menu, Ctrl+A selects everything showing, and Escape or Back stops. A bar along the foot says how many and has the
- * changes to make: playlists, tags, hiding, updates, installing and uninstalling, each made with what one app's menu
- * changes for one app (ticking.ts), so there's one way of changing an app.
+ * changes to make: playlists, tags, hiding, updates, installing, uninstalling and Steam shortcuts, each made with what
+ * one app's menu changes for one app (ticking.ts), so there's one way of changing an app.
  *
  * Cards and rows say which apps they are with `data-tick` (a game's card: its ports in the library, space apart);
  * the page takes their clicks first, so they need nothing more than `useTicked` to show a tick.
@@ -17,11 +17,12 @@ import { Check, ChevronDown, EyeOff, ListPlus, Minus, MoreHorizontal, Tag, Trash
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
-import { PORTABLE_FILE, canGet, hasUpdate, pulledVerified, updatesByItself, useLauncher, type Install } from "./store";
-import { Dialog, Popover, newKey } from "./library";
+import { PORTABLE_FILE, canGet, hasUpdate, pulledVerified, setupBatch, updatesByItself, useLauncher, type Install } from "./store";
+import { Dialog, Popover, newKey, withOverrides } from "./library";
 import { menuArrows } from "./card-menu";
 import { tickRange, tickState, tickToggled, withIds, withOwnTag, type TickState } from "./ticking";
 import { native } from "./native";
+import { shortcutRequest, shortcutsOn, steamRunsUsNote } from "./detail";
 import { track } from "./telemetry";
 import { zoom } from "./zoom";
 
@@ -29,17 +30,41 @@ import { zoom } from "./zoom";
 type Tick = { ticked: ReadonlySet<string>; toggle: (ids: string[]) => void; select: (ids: string[]) => void };
 const TickContext = createContext<Tick | null>(null);
 
-/** Whether the library is selecting, and whether these apps (a card's, a game card's ports) are selected; null outside the library. */
-export function useTicked(ids: readonly string[]): { ticking: boolean; ticked: boolean } {
+/**
+ * Whether the page is selecting, and whether these apps (a card's, a game card's ports) are selected; `selectable`,
+ * whether the card is somewhere that selects (the library, Browse), not another page's.
+ */
+export function useTicked(ids: readonly string[]): { ticking: boolean; ticked: boolean; selectable: boolean } {
   const tick = useContext(TickContext);
-  return { ticking: Boolean(tick?.ticked.size), ticked: Boolean(tick && ids.length && ids.every((id) => tick.ticked.has(id))) };
+  return { ticking: Boolean(tick?.ticked.size), ticked: Boolean(tick && ids.length && ids.every((id) => tick.ticked.has(id))), selectable: Boolean(tick) };
 }
 
-/** Selects an app, or unselects it, from its menu: none outside the library. */
+/** Selects an app, or unselects it, from its menu: none outside the library and Browse. */
 export const useTickToggle = () => useContext(TickContext)?.toggle;
+
+/** Selects just these, as Undo after hiding them does. */
+export const useTickSelect = () => useContext(TickContext)?.select;
+
+/**
+ * Installs these apps, each as its Install would. Where the player chooses where each new app goes, they choose once
+ * for them all, rather than a prompt for each that would leave only the last.
+ */
+export function useInstallAll() {
+  const { get, askPlace, settings, config } = useLauncher();
+  return (entries: Entry[]) => {
+    const desktop = config.os !== "android" && config.os !== "ios";
+    if (settings.askWhereToInstall && desktop && entries.length > 1) return askPlace(entries[0], undefined, undefined, entries.slice(1));
+    // Asked once for them all where their setup windows would open (`SetupBatch`).
+    const setups = setupBatch();
+    for (const entry of entries) void get(entry, undefined, { setups });
+  };
+}
 
 /** What's selecting and not: Escape and Back close these first. */
 const OVER = '[role="dialog"], [role="menu"], [role="listbox"], .menu.floating, .page-layer:not([hidden])';
+
+/** What a selecting area's bar is given: the apps selected, what shows, its right-click menu's opener, Select all and Done. */
+export type BarProps = { ids: string[]; shown: readonly string[]; menu: { current: ((x: number, y: number) => void) | null }; onSelectAll: () => void; onDone: () => void };
 
 /**
  * Around the library's apps: takes clicks on its cards and rows first while selecting (or with Ctrl or Shift), and
@@ -48,10 +73,22 @@ const OVER = '[role="dialog"], [role="menu"], [role="listbox"], .menu.floating, 
  */
 export function TickArea({ shown, playlist, children }: { shown: readonly string[]; playlist?: string; children: ReactNode }) {
   const { library } = useLauncher();
-  const [all, setTicked] = useState<ReadonlySet<string>>(new Set());
   // Only apps still in the library: one removed meanwhile drops out.
   const inLibrary = new Set(library.map((i) => i.id));
-  const ticked = [...all].some((id) => !inLibrary.has(id)) ? new Set([...all].filter((id) => inLibrary.has(id))) : all;
+  return (
+    <SelectArea shown={shown} keep={(id) => inLibrary.has(id)} bar={(props) => <TickBar {...props} playlist={playlist} />}>
+      {children}
+    </SelectArea>
+  );
+}
+
+/**
+ * Selecting cards (`data-tick`) on a page, the library's or Browse's: takes their clicks first while selecting (or
+ * with Ctrl or Shift), and shows `bar` along the page's foot. `keep`: which of those selected still count.
+ */
+export function SelectArea({ shown, keep, bar, children }: { shown: readonly string[]; keep?: (id: string) => boolean; bar: (props: BarProps) => ReactNode; children: ReactNode }) {
+  const [all, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const ticked = keep && [...all].some((id) => !keep(id)) ? new Set([...all].filter(keep)) : all;
   const ticking = ticked.size > 0;
   // The card clicked last, which Shift+click selects from.
   const anchor = useRef<string>(undefined);
@@ -68,8 +105,8 @@ export function TickArea({ shown, playlist, children }: { shown: readonly string
     return () => document.documentElement.removeAttribute("data-ticking");
   }, [ticking]);
   // The page's own listeners, ahead of the cards' (React's, and a menu's opener): what the cards would do waits.
-  const now = useRef({ ticking, toggle });
-  now.current = { ticking, toggle };
+  const now = useRef({ ticking, toggle, shown });
+  now.current = { ticking, toggle, shown };
   useEffect(() => {
     // The cards and rows showing, in the order they show (across sections, in any layout).
     const order = () => [...document.querySelectorAll<HTMLElement>("[data-tick]")].flatMap((el) => el.dataset.tick!.split(" "));
@@ -111,14 +148,15 @@ export function TickArea({ shown, playlist, children }: { shown: readonly string
         const r = card.getBoundingClientRect();
         return openMenu(card, (r.left + 12) * zoom(), (r.top + 12) * zoom());
       }
-      // Escape and Back stop selecting, and Ctrl+A selects everything showing, unless something's open over the library.
+      // Escape and Back stop selecting, and Ctrl+A selects everything showing, unless something's open over the page.
       if (document.querySelector(OVER)) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         setTicked(new Set());
       } else if (e.key.toLowerCase() === "a" && (e.ctrlKey || e.metaKey) && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
         e.preventDefault();
-        const shown = order();
+        // What Select all selects: Browse's front page has its shelves' cards too, which aren't the list's.
+        const shown = now.current.shown;
         setTicked((t) => new Set([...t, ...shown]));
       }
     };
@@ -132,27 +170,13 @@ export function TickArea({ shown, playlist, children }: { shown: readonly string
     <TickContext.Provider value={tick}>
       {children}
       {ticking && <div className="tick-space" aria-hidden="true" />}
-      {ticking && <TickBar ids={[...ticked]} shown={shown} playlist={playlist} menu={menu} onSelectAll={() => setTicked((t) => new Set([...t, ...shown]))} onDone={() => setTicked(new Set())} />}
+      {ticking && bar({ ids: [...ticked], shown, menu, onSelectAll: () => setTicked((t) => new Set([...t, ...shown])), onDone: () => setTicked(new Set()) })}
     </TickContext.Provider>
   );
 }
 
 /** Along the foot while apps are selected: how many, Select all and Done, and what to change on them. */
-function TickBar({
-  ids,
-  shown,
-  playlist,
-  menu,
-  onSelectAll,
-  onDone,
-}: {
-  ids: string[];
-  shown: readonly string[];
-  playlist?: string;
-  menu: { current: ((x: number, y: number) => void) | null };
-  onSelectAll: () => void;
-  onDone: () => void;
-}) {
+function TickBar({ ids, shown, playlist, menu, onSelectAll, onDone }: BarProps & { playlist?: string }) {
   const [uninstalling, setUninstalling] = useState<"uninstall" | "remove" | null>(null);
   const count = ids.length;
   const away = ids.filter((id) => !shown.includes(id)).length;
@@ -242,7 +266,7 @@ function useHide(ids: string[], onDone: () => void) {
 type Part = "playlists" | "tags" | "more" | "all";
 
 /** A box ticked, half-ticked or not, by how many of the selected apps have it. */
-function TickBox({ state }: { state: TickState }) {
+export function TickBox({ state }: { state: TickState }) {
   return <span className="game-menu-check">{state === "all" ? <Check size={14} /> : state === "some" ? <Minus size={14} /> : null}</span>;
 }
 
@@ -306,8 +330,13 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
   const busy = (id: string) => Boolean(jobs[id] && !("error" in jobs[id]));
   const gettable = ids.filter((id) => !installs[id] && !busy(id) && catalog[id] && canGet(catalog[id], config.os) && !pulledVerified(catalog[id]));
   const updatable = ids.filter((id) => installs[id] && !busy(id) && catalog[id] && hasUpdate(catalog[id], installs[id]));
+  const installAll = useInstallAll();
   const getAll = (list: string[], action: string) => {
-    for (const id of list) void get(catalog[id]);
+    if (action === "install") installAll(list.map((id) => catalog[id]));
+    else {
+      const setups = setupBatch();
+      for (const id of list) void get(catalog[id], undefined, { setups });
+    }
     did(action, list.length);
   };
   // How they update: the choice they all have ticked; "Install automatically" only where some can (updatesByItself).
@@ -325,6 +354,17 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
     </button>
   );
   const notInstalled = n - ids.filter((id) => installs[id]).length;
+  // The installed ones, each asked for as its own menu asks: a name and pictures the player chose, and how it starts.
+  const steamable = ids.filter((id) => installs[id]);
+  const addAllToSteam = (bypass: boolean) => {
+    const requests = steamable.map((id) => shortcutRequest(withOverrides(catalog[id], library.find((i) => i.id === id)?.overrides), installs[id], settings));
+    void native.addSelectedToSteam(requests, bypass).then(
+      (text) => setNotice(text),
+      (e) => setNotice(String(e), { stays: true }),
+    );
+    did(bypass ? "steam_bypass" : "steam", requests.length);
+    onDone();
+  };
 
   return (
     <div className="game-menu tick-menu" data-arrows="" onKeyDown={menuArrows}>
@@ -404,6 +444,23 @@ function TickedItems({ ids, part, playlist, close, onDone, onUninstall }: { ids:
               {updatesItem("ask", t({ message: "Offer them", comment: "Updates: offer new releases to install" }))}
               {auto && updatesItem("auto", t`Install automatically`)}
               {updatesItem("pinned", t({ message: "Stay on the installed version", comment: "How the selected apps update: never, each staying on the version it has" }))}
+            </>
+          )}
+          {steamable.length > 0 && shortcutsOn(config.os) && (
+            <>
+              <hr />
+              <div className="game-menu-heading">
+                <Trans comment="Heading in the menu over several selected apps: adds the installed ones to Steam">Add selected to Steam</Trans>
+              </div>
+              {/* Steam running Quiver can't take a shortcut on Windows (lib.rs): say why, as one app's menu does. On Linux it can. */}
+              {config.steamRunsUs && config.os !== "linux" ? (
+                <p className="game-menu-note">{steamRunsUsNote()}</p>
+              ) : (
+                <>
+                  {item(t`Launch through Quiver`, () => addAllToSteam(false))}
+                  {item(t`Bypass Quiver (no cloud saves)`, () => addAllToSteam(true))}
+                </>
+              )}
             </>
           )}
           <hr />

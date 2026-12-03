@@ -6,8 +6,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Tags, Trash2 } from "lucide-react";
 import { Button } from "@quiverlauncher/ui/controls";
 import { tagLabel } from "@quiverlauncher/ui";
 import { useLauncher, type LibraryItem } from "./store";
@@ -84,9 +85,12 @@ export function TagSettings() {
   const any = own.length > 0 || theirs.length > 0;
   return (
     <section ref={section} className="settings-section" aria-label={t`Tags`}>
-      <h3>
-        <Trans comment="Settings section: the player's own tags and the catalog's">Tags</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<Tags size={17} aria-hidden="true" />}
+        title={<Trans comment="Settings section: the player's own tags and the catalog's">Tags</Trans>}
+        summary={t({ message: "Manage your tags", comment: "Settings: short description under the Tags heading" })}
+        details={t({ message: "Rename or delete your own tags on every app at once, and hide the catalog's tags you don't want to see on this computer.", comment: "Settings: description under the Tags heading, while it's open" })}
+      />
       <p className="muted">
         {any ? (
           <Trans>Your own tags, which you can rename or delete on every app at once, and the tags your apps have from the catalog, which you can hide on this computer.</Trans>
@@ -96,6 +100,10 @@ export function TagSettings() {
       </p>
       {any && (
         <div className="tags-summary">
+          {/* First, at the line's start: Down from the Platforms above lands on it, not on the next section's button. */}
+          <Button variant="main" onClick={() => setOpen(own.length || !theirs.length ? "yours" : "catalog")}>
+            <Trans comment="Button: opens the window listing the player's tags and the catalog's">Manage tags</Trans>
+          </Button>
           <span role="status" className="tags-summary-counts">
             <span>
               <strong>{own.length}</strong> <span className="muted">{plural(own.length, { one: "of your tags", other: "of your tags" })}</span>
@@ -109,9 +117,6 @@ export function TagSettings() {
               </span>
             </span>
           </span>
-          <Button variant="main" onClick={() => setOpen(own.length || !theirs.length ? "yours" : "catalog")}>
-            <Trans comment="Button: opens the window listing the player's tags and the catalog's">Manage tags</Trans>
-          </Button>
         </div>
       )}
       {(theirs.length > 0 || hidden?.hideNew) && (

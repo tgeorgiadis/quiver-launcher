@@ -2,9 +2,11 @@
 Type=Application
 Name=Quiver Launcher
 Comment=Find, install and play games, emulators and mods
-Exec=quiver-launcher
+Exec=quiver-launcher %u
 Icon=com.quiverlauncher.QuiverLauncher
 Terminal=false
 Categories=Game;
 Keywords=games;emulators;mods;launcher;
-StartupWMClass=com.quiverlauncher.app
+MimeType=x-scheme-handler/quiverlauncher;
+# The window's X11 class is the program's name, as winit gives it (CEF draws through X11, XWayland on Wayland).
+StartupWMClass=quiver-launcher

@@ -252,7 +252,10 @@ fn program_in(location: &Path, preferred: &[String], keep: Option<&Path>, entry:
 
 /// Runs a download's setup program and waits for it. `dir` is the app's folder, `keep` the program the app started
 /// with before (kept while it's there), `version` what the folder is marked with once it's in.
+/// One setup window at a time, as Windows Installer's are (`msi::RUNNING`): apps updated together open theirs in turn,
+/// not all at once.
 pub fn install(installer: &Path, kind: Kind, dir: &Path, preferred: &[String], keep: Option<&Path>, version: &str) -> Result<Outcome, String> {
+    let _turn = crate::msi::RUNNING.lock().unwrap_or_else(|e| e.into_inner());
     run(installer, kind, dir, preferred, keep, version, &start, &registered, 8)
 }
 

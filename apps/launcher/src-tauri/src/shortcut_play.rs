@@ -64,6 +64,7 @@ struct Listening {
 #[derive(Serialize, Deserialize)]
 struct Ask {
     token: String,
+    #[serde(default)]
     app: String,
     /// Arguments the player gave the shortcut after Quiver's own, which go after the game's.
     #[serde(default)]
@@ -71,6 +72,9 @@ struct Ask {
     /// The helper started this Quiver to answer it.
     #[serde(default)]
     hidden: bool,
+    /// Not a shortcut: a link for Quiver to open (links.rs), from a Quiver it started. Quiver answers true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    link: Option<String>,
 }
 
 /// The game's command, as Play would start it (lib.rs `target`).
@@ -275,6 +279,13 @@ fn asked(app: &AppHandle, stream: TcpStream) {
     if ask.token != *host.token.lock().unwrap() || ask.token.is_empty() {
         return;
     }
+    if let Some(link) = ask.link {
+        let Some(target) = crate::links::parse(&link) else { return };
+        crate::links::arrived(app, target);
+        let mut stream = stream;
+        let _ = send(&mut stream, &true);
+        return;
+    }
     let request = host.next.fetch_add(1, Ordering::SeqCst) + 1;
     if let Some(data) = app.try_state::<Data>() {
         note(&data.0, &format!("{}: a shortcut asks to play it", ask.app));
@@ -434,8 +445,10 @@ pub fn shortcut_window(app: AppHandle, show: bool) {
     crate::gamepad::unseen(!show);
     if show {
         let _ = window.show();
+        #[cfg(desktop)]
         let _ = window.unminimize();
         let _ = window.set_focus();
+        #[cfg(desktop)]
         if crate::in_game_mode() {
             let _ = window.set_fullscreen(true);
         }
@@ -467,13 +480,23 @@ fn quit_if_done(app: &AppHandle) {
 /// system starts it (the Flatpak through `flatpak run`, an AppImage as itself). Quiver works out the game's command
 /// each time, so a shortcut follows the player's launch options and the program they chose as those change.
 pub fn shortcut_target(id: &str) -> crate::shortcut::Target {
+    quiver_target_with(&[LAUNCH.to_string(), id.to_string()])
+}
+
+/// What a Steam shortcut to Quiver itself starts (Add Quiver Launcher to Steam): this Quiver as the system starts it,
+/// with no app to launch.
+pub fn quiver_target() -> crate::shortcut::Target {
+    quiver_target_with(&[])
+}
+
+fn quiver_target_with(extra: &[String]) -> crate::shortcut::Target {
     let (program, mut args) = match (crate::sandbox::id(), crate::update::kind()) {
         (Some(flatpak), _) => (crate::flatpak::program(), vec!["run".to_string(), flatpak]),
         (None, crate::update::Kind::AppImage(image)) => (image, vec![]),
         _ => (std::env::current_exe().unwrap_or_else(|_| PathBuf::from("quiver-launcher")), vec![]),
     };
     args.extend(data_args());
-    args.extend([LAUNCH.to_string(), id.to_string()]);
+    args.extend(extra.iter().cloned());
     let dir = if crate::sandbox::id().is_some() { dirs::home_dir().unwrap_or_default() } else { program.parent().map(Path::to_path_buf).unwrap_or_default() };
     crate::shortcut::Target { exe: program.clone(), program, args, env: vec![], dir, extract_appimage: false, steam_proton: false, options: Default::default() }
 }
@@ -613,6 +636,15 @@ fn connect(data: &Path) -> Option<(TcpStream, String)> {
     Some((stream, listening.token))
 }
 
+/// Hands a link to the Quiver that's open (links.rs): Some(true) when it took it.
+pub fn hand_link(link: &str) -> Option<bool> {
+    let data = data_dir()?;
+    let (mut stream, token) = connect(&data)?;
+    stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
+    send(&mut stream, &Ask { token, app: String::new(), args: vec![], hidden: false, link: Some(link.to_string()) }).ok()?;
+    read::<bool>(&mut BufReader::new(stream)).ok()
+}
+
 /// The shortcut's arguments: the app, and what follows `--` (or anything else after it) for the game.
 pub fn parse(args: &[String]) -> Option<(String, Vec<String>)> {
     let at = args.iter().position(|a| a == LAUNCH)?;
@@ -707,7 +739,7 @@ pub fn helper(args: &[String]) -> i32 {
     if hidden {
         hand_off_on_stop(data.clone(), app.clone());
     }
-    let code = play(&mut stream, Ask { token, app: app.clone(), args: extra, hidden });
+    let code = play(&mut stream, Ask { token, app: app.clone(), args: extra, hidden, link: None });
     // On Linux the Quiver it started runs among Steam's processes, and from its AppImage or Flatpak sandbox: it ends
     // when this does, so it's given the time to send the saves.
     if let Some(mut host) = host {
@@ -772,6 +804,17 @@ mod tests {
 
     fn s(words: &[&str]) -> Vec<String> {
         words.iter().map(|w| w.to_string()).collect()
+    }
+
+    #[test]
+    fn quiver_s_own_shortcut_starts_it_as_an_app_s_does_but_launches_nothing() {
+        let own = quiver_target();
+        let app = shortcut_target("abc");
+        assert_eq!((&own.program, &own.dir), (&app.program, &app.dir));
+        assert!(!own.args.iter().any(|a| a == LAUNCH));
+        assert_eq!(&app.args[app.args.len() - 2..], &s(&[LAUNCH, "abc"])[..]);
+        assert_eq!(own.args, app.args[..app.args.len() - 2]);
+        assert_eq!(parse(&std::iter::once("quiver".to_string()).chain(own.args).collect::<Vec<_>>()), None);
     }
 
     #[test]

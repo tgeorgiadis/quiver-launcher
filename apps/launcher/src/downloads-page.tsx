@@ -11,7 +11,7 @@ import { Trans } from "@lingui/react/macro";
 import { i18n } from "@quiverlauncher/i18n";
 import type { Entry } from "@quiverlauncher/api";
 import { Artwork, cardSources, coverOf } from "@quiverlauncher/ui";
-import { updateFor, useLauncher } from "./store";
+import { updateFor, useJobs, useLauncher } from "./store";
 import { downloadsLine, downloadsOf, leftOutOfUpdateAll, offersUpdates, sizeLabel, updateAllLabel, updateAllOf, updateKeysOf, type Downloads } from "./downloads";
 import { LauncherNotes, useLauncherUpdate } from "./update";
 import { namesOf } from "./library-tile";
@@ -26,7 +26,8 @@ import { clearCacheFiles, fetchNow, useFetchState, type CacheFile } from "./cach
 
 /** What's downloading and waiting, and the apps by the player's names for them. */
 function useDownloads() {
-  const { library, catalog, installs, jobs, settings } = useLauncher();
+  const { library, catalog, installs, settings } = useLauncher();
+  const jobs = useJobs();
   const launcher = useLauncherUpdate();
   const downloads = downloadsOf(library, jobs, installs, catalog, settings.hidden);
   const entryOf = (id: string): Entry | undefined => catalog[id] && withOverrides(catalog[id], library.find((i) => i.id === id)?.overrides);
@@ -38,7 +39,8 @@ function useDownloads() {
 }
 
 /** The top bar's Downloads button: a ring while something downloads, and a count of what's waiting. */
-export function DownloadsButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+/** `name`: shown beside the icon (Settings → Top Bar's Show button names). */
+export function DownloadsButton({ open, onOpen, name }: { open: boolean; onOpen: () => void; name?: string }) {
   const { downloads, waiting } = useDownloads();
   const busy = downloads.active.length > 0;
   const active = downloads.active.length;
@@ -56,7 +58,7 @@ export function DownloadsButton({ open, onOpen }: { open: boolean; onOpen: () =>
   const around = 94.25;
   return (
     <button
-      className={`icon downloads-button${open ? " active" : ""}`}
+      className={`icon page-button downloads-button${open ? " active" : ""}${name ? " named" : ""}`}
       aria-label={said.length ? t`Downloads: ${list}` : t`Downloads`}
       title={t`Downloads`}
       aria-current={open ? "page" : undefined}
@@ -77,6 +79,7 @@ export function DownloadsButton({ open, onOpen }: { open: boolean; onOpen: () =>
         </svg>
       )}
       <Download size={18} />
+      {name && <span className="topbar-name">{name}</span>}
       {waiting > 0 && (
         <span className="downloads-count" aria-hidden="true">
           {waiting > 99 ? "99+" : waiting}
@@ -223,7 +226,9 @@ export function DownloadsPage({
                   : t`Didn't finish`
                 : going.phase === "installing"
                   ? t`Installing`
-                  : size
+                  : going.phase === "waiting"
+                    ? t`Waiting its turn`
+                    : size
                     ? t`${received} of ${size}`
                     : going.received
                       ? t`${received} so far`

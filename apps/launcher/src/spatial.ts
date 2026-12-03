@@ -309,13 +309,15 @@ function ahead(direction: Direction, current: HTMLElement, among: HTMLElement[])
 /**
  * What Up and Down keep to, leaving only once nothing more in it is that way,
  * so the page beside one isn't left for it (Play's Down is the page's tabs, not
- * the library's sidebar): the top bar, the library's sidebar, Settings' list,
- * and a panel open over the page (View options), which the page's Up and Down
+ * the library's sidebar): the top bar, the library's sidebar, Settings' list (and its search over it), the
+ * column beside a wide app page's tab (the README's Down reads on down it, not into the app's details), a discussion
+ * open beside Community's list (its comments' Down reads on down them, not into the list), and a
+ * panel open over the page (View options), which the page's Up and Down
  * don't go into either. Sideways, only the top bar keeps to itself (the
  * account's Left is Browse, not the page under the bar). A panel, once in it,
  * is never left by a direction at all (move).
  */
-const AREAS = ".topbar, .library-sidebar, .settings-nav, .menu.floating";
+const AREAS = ".topbar, .library-sidebar, .settings-side, .app-rail, .thread-pane[data-beside], .menu.floating";
 
 /** Where a library starts for the d-pad: Continue playing's Play, else the app open beside its sidebar, else its first card. */
 const libraryStart = (all: HTMLElement[]) => all.find((el) => el.matches(".continue-play, .library-sidebar [aria-current], .library-grid .card-open"));
@@ -349,6 +351,13 @@ function landing(direction: Direction, current: HTMLElement, best: HTMLElement, 
   const vertical = direction === "up" || direction === "down";
   const among = (el: HTMLElement | null) => (el && all.includes(el) ? el : undefined);
   const list = best.closest(".settings-nav, .library-sidebar");
+  // Down from Settings' search: into what it found, else the list's first section (not the open one's, nor the
+  // section's first control, which may be nearer).
+  if (direction === "down" && current.closest(".settings-search")) {
+    const results = document.querySelector(".settings-results");
+    const to = results ? all.find((el) => results.contains(el)) : all.find((el) => el.closest(".settings-nav"));
+    if (to) return to;
+  }
   if (list && !list.contains(current) && !(vertical && best.closest(".sidebar-top"))) return among(list.querySelector<HTMLElement>("[aria-current]")) ?? best;
   if (!vertical) return best;
   // Up from the library's search, on its row under the tabs and tools: the sort, the tools' first, rather than
@@ -726,8 +735,11 @@ export function buttonsNow(): [Action, string][] {
           : focused.matches("article .card-open")
             ? t({ message: "Open", comment: "Controller hint: what Confirm does on an app card" })
             : t({ message: "Select", comment: "Controller hint: what Confirm does on any other control" });
-    now.push(["confirm", does]);
-    if (tick) now.push(["options", t({ message: "Edit selected", comment: "Controller hint, and a button over the apps selected in the library: what can change on all of them at once" })]);
+    const held = focused.closest("[data-held]");
+    now.push(["confirm", held ? t({ message: "Place", comment: "Controller hint: what Confirm does on a button picked up to move it, putting it down" }) : does]);
+    if (held) now.push(["options", t({ message: "Place", comment: "Controller hint: what Confirm does on a button picked up to move it, putting it down" })]);
+    else if (focused.closest("[data-reorder]")) now.push(["options", t({ message: "Move", comment: "Controller hint: what Options does on a button the player can move, picking it up" })]);
+    else if (tick) now.push(["options", t({ message: "Edit selected", comment: "Controller hint, and a button over the apps selected in the library: what can change on all of them at once" })]);
     else if (focused.closest("[data-menu]")) now.push(["options", t({ message: "Menu", comment: "Controller hint: what Options does, opening a menu" })]);
     // A game's card (library-tile.tsx): the list of its ports, which Confirm opens too where none is installed to play.
     else if (focused.closest(".game-tile")) now.push(["options", t`Ways to play`]);
@@ -884,8 +896,8 @@ function placeHalo() {
   const el = haloFor;
   const rect = el?.isConnected && !pointing && el !== document.body ? el.getBoundingClientRect() : null;
   const on = Boolean(rect && rect.width && rect.height);
-  document.documentElement.toggleAttribute("data-halo", on);
-  halo.hidden = !on;
+  ringUnder(on);
+  showHalo(on);
   if (!on) [haloWas, haloDrawn, haloGlide] = [null, null, null];
   if (!on || !rect || !el) return;
   // The interface size zooms the page, the box with it; its place is in unzoomed pixels (zoom.ts).
@@ -919,8 +931,8 @@ function placeHalo() {
   const inset = [box.y - top, box.x + box.w - far, box.y + box.h - low, box.x - left].map((d, i) => Math.max(i === 0 || i === 3 ? -d : d, -glow));
   if (inset[0] + inset[2] >= box.h || inset[1] + inset[3] >= box.w) {
     // Scrolled out of sight: no box, and none to glide from once it's back.
-    halo.hidden = true;
-    document.documentElement.toggleAttribute("data-halo", false);
+    showHalo(false);
+    ringUnder(false);
     [haloWas, haloDrawn, haloGlide] = [el, null, null];
     return;
   }
@@ -958,6 +970,25 @@ function placeHalo() {
   [haloWas, haloDrawn] = [el, drawn];
   if (haloGlide) queueHalo();
 }
+/**
+ * The box shown or not, by a class of its own rather than hidden: the page's :has() rules name [hidden] (app.css's
+ * main:has(> div:not([hidden]) ...)), so each time the box came or went, as the mouse or the controller took over, the
+ * webview restyled every element of a large library's page, some 24,000 and 90 ms.
+ */
+const showHalo = (on: boolean) => halo?.classList.toggle("off", !on);
+const haloOff = () => !halo || halo.classList.contains("off");
+/**
+ * What has the focus, marked while the box stands in for its ring (app.css's [data-halo-ring]): the one element, where a
+ * mark on html for it restyled the whole page each time the box came or went.
+ */
+let ringed: Element | null = null;
+function ringUnder(on: boolean) {
+  const el = on && document.activeElement !== document.body ? document.activeElement : null;
+  if (el === ringed) return;
+  ringed?.removeAttribute("data-halo-ring");
+  el?.setAttribute("data-halo-ring", "");
+  ringed = el;
+}
 const glideBox = (a: HaloBox, b: HaloBox, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
 const queueHalo = () => void (suspended || (haloFrame ||= requestAnimationFrame(placeHalo)));
 /** What has the focus moved with no scroll or transition to say so (a panel placed again under its button): the box with it. */
@@ -985,11 +1016,11 @@ const follow = (now: number) => {
 const moves = (e: Event) => e.target instanceof Element && e.target !== halo && !halo?.contains(e.target) && Boolean(haloFor && (e.target === haloFor || e.target.contains(haloFor)));
 function startHalo() {
   halo = document.createElement("div");
-  halo.className = "pad-halo";
-  halo.hidden = true;
+  halo.className = "pad-halo off";
   halo.setAttribute("aria-hidden", "true");
   document.body.appendChild(halo);
-  document.addEventListener("focusin", (e) => ((haloFor = e.target instanceof Element ? haloTarget(e.target) : null), queueHalo()), true);
+  // The ring under the box at once, as the focus comes, rather than a frame later as the box is drawn.
+  document.addEventListener("focusin", (e) => ((haloFor = e.target instanceof Element ? haloTarget(e.target) : null), haloOff() || ringUnder(true), queueHalo()), true);
   document.addEventListener("focusout", (e) => e.relatedTarget === null && ((haloFor = null), queueHalo()), true);
   // Along with the page as it scrolls (a held d-pad's eased scroll too) and the window as it changes size.
   window.addEventListener("scroll", queueHalo, { capture: true, passive: true });
@@ -1014,6 +1045,15 @@ function noteFocus(e: FocusEvent) {
   const { scrollLeft, scrollTop } = pageArea();
   const zoom = boxZoom();
   last = { el, dialog, page: pageShowing(), x: (r.left + r.width / 2) / zoom + scrollLeft, y: (r.top + r.height / 2) / zoom + scrollTop };
+}
+
+/**
+ * The focus put in a page that has just come in place of the one that had it (App.tsx, before it's drawn), rather than
+ * once the page has changed (startSpatialNavigation's wait): the page shows with its focus, and the button hints that
+ * go with it (pad-hints.tsx), from its first frame, not a moment after.
+ */
+export function focusShownPage() {
+  refocus();
 }
 
 function refocus() {
@@ -1201,7 +1241,8 @@ function act(action: Action) {
   else if (action === "forward") window.dispatchEvent(new Event(FORWARD));
   // A card's or sidebar row's menu, else the focused app's page.
   else if (action === "options") {
-    const owner = focused?.closest("[data-menu]");
+    // Or a button the player moves (Settings → Top Bar), which Options picks up and puts down.
+    const owner = focused?.closest("[data-menu], [data-reorder]");
     if (owner) owner.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
     else focused?.closest("article")?.querySelector<HTMLElement>(".card-open")?.click();
   }

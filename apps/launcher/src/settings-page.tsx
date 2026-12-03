@@ -4,23 +4,25 @@
  * large interface size) the list is the page, and a section opens on its own
  * with a way back to the list; Back from a section goes to the list first.
  */
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Clock, Cloud, Disc3, Folder, FolderInput, FolderOpen, Gamepad2, HardDrive, Library, Monitor, RefreshCw, Wrench } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { PackagePlus, Volume2, ListCollapse, Plug, Mouse, PanelBottom, Maximize, Palette, Keyboard, ListRestart, RotateCcw, Save, ChevronsDownUp, ChevronsUpDown, AppWindow, ArchiveRestore, Compass, Image as ImageIcon, MonitorSmartphone, Music, SlidersHorizontal, ArrowLeft, ArrowRight, ChevronRight, Clock, Cloud, Disc3, Folder, FolderInput, FolderOpen, Gamepad2, HardDrive, Library, Monitor, RefreshCw, Search, Settings as SettingsIcon, Wrench, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n, LANGUAGES, type Language } from "@quiverlauncher/i18n";
 import { Button, Field, Panel } from "@quiverlauncher/ui/controls";
+import { FaSteam } from "react-icons/fa6";
 import type { MessageDescriptor } from "@lingui/core";
-import { consoleHome, folderClash, parentOf, samePath, useLauncher, type AppsFolder as AppsFolderRow, type StaysReason } from "./store";
+import { consoleHome, folderClash, parentOf, samePath, useLauncher, type AppsFolder as AppsFolderRow, type Settings, type StaysReason } from "./store";
 import { WHEEL_SPEEDS, pageArea } from "./spatial";
 import { native, type AppsMoving } from "./native";
 import { DEFAULT_MUSIC_VOLUME, musicProblem, watchMusicProblem } from "./music";
 import { DEFAULT_BACKGROUND_OPACITY, useBackgroundImage } from "./library-background";
+import { enter, useEnterOnChange } from "./motion";
 import { BrowseCardOptions, PlatformChoice, ViewOptions } from "./library-view";
 import { Snapshots } from "./recovery";
 import { FindOldLibrary } from "./old-library";
 import { TagSettings } from "./tag-settings";
-import { ControlSettings } from "./controls";
+import { BindingSettings, ControlSettings } from "./controls";
 import { WindowsRunnerSetting } from "./launch-options";
 import { PortableDefaultSetting } from "./app-files";
 import { UpdateSettings } from "./update";
@@ -38,20 +40,20 @@ import type { Theme } from "./theme";
 import type { Entry } from "@quiverlauncher/api";
 import { INTERFACE_SIZES } from "./zoom";
 import { GameCopySettings } from "./own-copy-settings";
-import { foldersOn, useConsolePicks } from "./detail";
+import { foldersOn, shortcutsOn, useConsolePicks } from "./detail";
+import { filterSettings, highlightMatches } from "./settings-search";
+import { OptionText, SettingsDivider, SettingsGroup, SettingsHeading } from "./settings-heading";
+import { TopBarSettings } from "./top-bar-buttons";
 
-type Section = "general" | "library" | "apps" | "copies" | "cloud" | "cache" | "controllers" | "updates" | "advanced";
+type Section = "general" | "library" | "apps" | "controllers" | "updates" | "advanced";
 // Names put in the language when shown, not here, where the module loads before any is picked.
 const SECTIONS: [Section, MessageDescriptor, ReactNode][] = [
   ["general", msg`General`, <Monitor size={17} />],
-  ["library", msg`Library`, <Library size={17} />],
-  ["apps", msg`Apps folder`, <FolderOpen size={17} />],
-  ["copies", msg`Game copies`, <Disc3 size={17} />],
-  ["cloud", msg`Cloud saves`, <Cloud size={17} />],
-  ["cache", msg({ message: "Cache", comment: "Settings section: the download cache" }), <HardDrive size={17} />],
+  ["library", msg({ message: "Library + Discover", comment: "Settings section: the library's and Discover's settings" }), <Library size={17} />],
+  ["apps", msg({ message: "Apps", comment: "Settings section: where apps install, Windows apps, game copies, cloud saves and the download cache" }), <FolderOpen size={17} />],
   ["controllers", msg`Controllers`, <Gamepad2 size={17} />],
-  ["updates", msg`Updates`, <RefreshCw size={17} />],
-  ["advanced", msg`Advanced`, <Wrench size={17} />],
+  ["updates", msg({ message: "Quiver App", comment: "Settings section: Quiver Launcher itself: its and the apps' updates, bringing a library back from Quiver Launcher 3 or a backup, and setup again" }), <RefreshCw size={17} />],
+  ["advanced", msg({ message: "Integration", comment: "Settings section: connecting Quiver to other services, such as GitHub, GitLab and other hosts' tokens" }), <Plug size={17} />],
 ];
 /** The narrowest window, in CSS pixels at the interface size, the list fits beside a section in. */
 const SIDE_BY_SIDE_WIDTH = 720;
@@ -77,27 +79,83 @@ export function SettingsPage({
   onRunSetup,
   onOpen,
   start,
+  anchor,
 }: {
   back: string;
   onBack: () => void;
   onRunSetup: () => void;
   /** An app's page, from the download cache's selected titles. */
   onOpen: (entry: Entry) => void;
-  start?: Section;
+  /** "copies", "cloud": Apps, at its Game copies or App cloud saves. */
+  start?: Section | "copies" | "cloud" | "app-updates";
+  /** A part of the section to show: "v3", bringing over a Quiver Launcher 3 library (the library's banner); "top-bar", General's Top Bar (the top bar's menu). */
+  anchor?: "v3" | "top-bar";
 }) {
   const sideBySide = useSideBySide();
   const { config } = useLauncher();
-  // Game copies are for computers: a phone keeps an app's files to itself.
-  // So are cloud saves, which ride on save backups.
-  const sections = SECTIONS.filter(([key]) => (key !== "copies" || foldersOn(config.os)) && (key !== "cloud" || savesOn(config.os)));
-  // Side by side, General shows until another is picked; narrow, the list does.
-  const [picked, setPicked] = useState<Section | null>(start ?? null);
+  // Cloud saves are for computers, riding on save backups.
+  const sections = SECTIONS;
+  // Side by side, General shows until another is picked; narrow, the list does. Game copies and cloud saves are parts of Apps folder.
+  const [picked, setPicked] = useState<Section | null>(start === "copies" || start === "cloud" || start === "app-updates" ? "apps" : (start ?? null));
   const section = picked ?? (sideBySide ? "general" : null);
   const label = sections.find(([key]) => key === section)?.[1];
   const name = label && i18n._(label);
   const backLink = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLElement>(null);
   const left = useRef<Section | null>(null);
+  // The search (settings-search.ts): every section at once, what doesn't match hidden.
+  const [query, setQuery] = useState("");
+  const typed = query.trim();
+  const searching = typed !== "";
+  const field = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  // The sections something matched in; null until the first look.
+  const [found, setFound] = useState<string[] | null>(null);
+  useLayoutEffect(() => {
+    const root = results.current;
+    if (!searching || !root) {
+      setFound(null);
+      highlightMatches(document.body, "");
+      return;
+    }
+    // Again as a section's settings come in or change (a token's limits, the cache's size…).
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      const now = filterSettings(root, query);
+      setFound((was) => (was && was.join() === now.join() ? was : now));
+      highlightMatches(root, query);
+    };
+    look();
+    const watch = new MutationObserver(() => void (frame ||= requestAnimationFrame(look)));
+    watch.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [searching, query]);
+  useEffect(() => () => highlightMatches(document.body, ""), []);
+  // Ctrl+F (⌘F) goes to the search, from anywhere on the page; Escape, or a controller's Back, empties it before it leaves the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"], [role="menu"], [role="listbox"], .menu.floating')) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        if (!sideBySide) setPicked(null);
+        requestAnimationFrame(() => {
+          field.current?.focus();
+          field.current?.select();
+        });
+      } else if (e.key === "Escape" && searching) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        setQuery("");
+        field.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [sideBySide, searching]);
   // Narrow, Escape or a controller's Back leaves the section for the list, ahead of the page's own Back; a dialog over the page takes it instead.
   useEffect(() => {
     if (sideBySide || !picked) return;
@@ -117,71 +175,406 @@ export function SettingsPage({
     else if (left.current) list.current?.querySelector<HTMLElement>(`[data-section="${left.current}"]`)?.focus({ preventScroll: true });
     left.current = picked;
   }, [sideBySide, picked]);
+  // Another section's settings come in as it opens, as a screen's cards do (motion.ts); the list of sections stays put.
+  const page = useRef<HTMLElement>(null);
+  const folding = useFolding(page);
+  // The pointer on a setting's dropdown itself, not just its row (app.css lights the one or the other): a label's
+  // :hover reaches the control it names, so CSS alone can't tell them apart.
+  useEffect(() => {
+    const root = page.current;
+    if (!root) return;
+    let marked: Element | null = null;
+    const over = (e: PointerEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const row = target?.closest("select") ? target.closest(".ql-field") : null;
+      if (row === marked) return;
+      marked?.removeAttribute("data-on-control");
+      row?.setAttribute("data-on-control", "");
+      marked = row;
+    };
+    const out = () => (marked?.removeAttribute("data-on-control"), (marked = null));
+    root.addEventListener("pointerover", over);
+    root.addEventListener("pointerleave", out);
+    return () => {
+      root.removeEventListener("pointerover", over);
+      root.removeEventListener("pointerleave", out);
+    };
+  }, []);
+  // Another section picked shows at once, its pane fading in (app.css's settings-pane-in, the pane new for each section).
+  const pick = (key: Section) => setPicked(key);
+  // The new section's parts put folded or open as it shows, at once: their own fades (app.css) left out while it does,
+  // so the page's one fade is all that plays.
+  useLayoutEffect(() => {
+    const root = page.current;
+    if (!root) return;
+    root.setAttribute("data-switching", "");
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => root.removeAttribute("data-switching"))));
+    return () => cancelAnimationFrame(frame);
+  }, [section]);
   return (
-    <section className="settings-page" aria-label={t`Settings`} data-side-by-side={sideBySide || undefined}>
-      {sideBySide || !section ? (
-        <button className="back-link" onClick={onBack}>
-          <ArrowLeft size={15} /> {back}
-        </button>
-      ) : (
+    <section ref={page} className="settings-page" aria-label={t`Settings`} data-side-by-side={sideBySide || undefined}>
+      {/* No link back to the page under Settings (the top bar's tabs, Escape and Back leave it); narrow, one back to the list from a section. */}
+      {!sideBySide && section && (
         <button ref={backLink} className="back-link" onClick={() => setPicked(null)}>
           <ArrowLeft size={15} /> <Trans>Settings</Trans>
         </button>
       )}
-      <h1>{sideBySide || !name ? t`Settings` : name}</h1>
+      {/* No heading shown over the page: its search is above the sections' list. Narrow, a section opened has its name. The page's one h1 is there either way, for screen readers (DESIGN.md's One Heading Rule). */}
+      {!sideBySide && section ? <h1>{name}</h1> : <h1 className="sr-only">{t`Settings`}</h1>}
       <div className="settings-columns">
         {(sideBySide || !section) && (
-          <nav ref={list} className="settings-nav" aria-label={t`Settings sections`}>
-            {sections.map(([key, label, icon]) => (
-              <button key={key} data-section={key} aria-current={key === section ? "page" : undefined} onClick={() => setPicked(key)}>
-                {icon}
-                <span>{i18n._(label)}</span>
-                {!sideBySide && <ChevronRight size={16} className="settings-nav-more" aria-hidden="true" />}
-              </button>
-            ))}
-          </nav>
-        )}
-        {section && (
-          <div className="settings-pane" role="region" aria-label={name}>
-            {sideBySide && <h2>{name}</h2>}
-            {section === "general" ? (
-              <GeneralSettings onRunSetup={onRunSetup} />
-            ) : section === "library" ? (
-              <LibrarySettings />
-            ) : section === "apps" ? (
-              <>
-                <AppsFolder />
-                <PortableDefaultSetting />
-                <WindowsRunnerSetting />
-              </>
-            ) : section === "copies" ? (
-              <GameCopySettings />
-            ) : section === "cloud" ? (
-              <>
-                <CloudSavesSettings />
-                <SyncFolderSettings />
-              </>
-            ) : section === "cache" ? (
-              <CacheSettingsSection onOpen={onOpen} />
-            ) : section === "controllers" ? (
-              <ControlSettings />
-            ) : section === "updates" ? (
-              <>
-                <AppUpdatesSetting />
-                <UpdateSettings />
-              </>
-            ) : (
-              <>
-                <GithubTokenSetting />
-                <GitlabTokenSetting />
-                <RepositoryTokens />
-              </>
+          <div className="settings-side">
+            <label className="search settings-search">
+              <Search size={17} aria-hidden="true" />
+              <input
+                ref={field}
+                type="text"
+                aria-label={t`Search settings`}
+                placeholder={t`Search settings`}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <button type="button" className="search-clear" aria-label={t`Clear search`} onClick={() => (setQuery(""), field.current?.focus())}>
+                  <X size={14} />
+                </button>
+              )}
+            </label>
+            {/* Searching, the sections something matched in, each a way to its part of the results; narrow, the results are the page. */}
+            {(sideBySide || !searching) && (
+              <nav ref={list} className="settings-nav" aria-label={t`Settings sections`}>
+                {sections
+                  .filter(([key]) => !searching || !found || found.includes(key))
+                  .map(([key, label, icon]) => (
+                    <button
+                      key={key}
+                      data-section={key}
+                      aria-current={!searching && key === section ? "page" : undefined}
+                      // A double-click on the picked section folds all its parts away, or opens them all (as its button at the end does).
+                      onDoubleClick={sideBySide && !searching && key === section ? () => folding.foldAll(!folding.allShut) : undefined}
+                      onClick={() =>
+                        searching
+                          ? results.current?.querySelector(`.settings-search-group[data-section="${key}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" })
+                          : pick(key)
+                      }
+                    >
+                      {icon}
+                      <span>{i18n._(label)}</span>
+                      {!sideBySide && <ChevronRight size={16} className="settings-nav-more" aria-hidden="true" />}
+                    </button>
+                  ))}
+                {/* At the picked section's right edge (app.css): all its parts folded away, or all open. */}
+                {sideBySide && !searching && section && (
+                  <button
+                    type="button"
+                    className="settings-fold-all"
+                    // For a mouse, over its section's row: the d-pad and Tab fold each part by its heading instead.
+                    tabIndex={-1}
+                    aria-label={folding.allShut ? t`Expand all` : t`Collapse all`}
+                    title={folding.allShut ? t`Expand all` : t`Collapse all`}
+                    onClick={() => folding.foldAll(!folding.allShut)}
+                  >
+                    {folding.allShut ? <ChevronsUpDown size={16} aria-hidden="true" /> : <ChevronsDownUp size={16} aria-hidden="true" />}
+                  </button>
+                )}
+              </nav>
             )}
           </div>
+        )}
+        {searching ? (
+          <div ref={results} className="settings-pane settings-results" role="region" aria-label={t`Search results`}>
+            {sections.map(([key, label]) => (
+              <div key={key} className="settings-search-group" data-section={key}>
+                <h2>{i18n._(label)}</h2>
+                <SectionBody section={key} onRunSetup={onRunSetup} onOpen={onOpen} />
+              </div>
+            ))}
+            {found?.length === 0 && (
+              <p className="settings-no-match" role="status">
+                <Trans>No settings match “{typed}”.</Trans>
+              </p>
+            )}
+          </div>
+        ) : (
+          section && (
+            <div key={section} className="settings-pane" role="region" aria-label={name}>
+              {/* No heading repeating the section's name, picked in the list beside it: its first heading is its own (General, or its first part's). */}
+              <SectionBody section={section} v3={anchor === "v3"} topBar={anchor === "top-bar"} part={start === "copies" || start === "cloud" || start === "app-updates" ? start : undefined} onRunSetup={onRunSetup} onOpen={onOpen} />
+            </div>
+          )
         )}
       </div>
     </section>
   );
+}
+
+/**
+ * Apps folder's Game copies: the folders the player keeps their ROMs and disc images in, on a computer (a phone keeps
+ * an app's files to itself). `shown`: opened for it (Game copies' banner), so scrolled to.
+ */
+function GameCopiesPart({ shown }: { shown?: boolean }) {
+  const { config } = useLauncher();
+  const part = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (shown) part.current?.scrollIntoView({ block: "start" });
+  }, [shown]);
+  if (!foldersOn(config.os)) return null;
+  return (
+    <SubSection ref={part} icon={<Disc3 size={17} aria-hidden="true" />} title={t`Game copies`}
+      summary={t({ message: "Manage your game files", comment: "Settings: short description under the Game copies heading" })}
+      details={t({ message: "When an app needs your own copy of a game, like a ROM or a disc image, Quiver looks for it in these folders, and nowhere else.", comment: "Settings: description under the Game copies heading, while it's open" })}
+    >
+      <GameCopySettings />
+    </SubSection>
+  );
+}
+
+/**
+ * Apps folder's App cloud saves: backups of saves kept with the player's account, and a folder of their own they're
+ * kept in too; where saves are backed up (a computer). `shown`: opened for it (the full cloud's prompt), so scrolled to.
+ */
+function CloudSavesPart({ shown }: { shown?: boolean }) {
+  const { config } = useLauncher();
+  const part = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (shown) part.current?.scrollIntoView({ block: "start" });
+  }, [shown]);
+  if (!savesOn(config.os)) return null;
+  return (
+    <SubSection ref={part} icon={<Save size={17} aria-hidden="true" />} title={t({ message: "Saves", comment: "Heading in Settings → Apps: where apps' save backups are also kept: with the player's account (Cloud saves), and a sync folder of their own" })}
+      summary={t({ message: "Back up and sync your saves", comment: "Settings: short description under the Saves heading" })}
+      details={t({ message: "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers.", comment: "Settings: description under the Saves heading, while it's open" })}
+    >
+      {/* Its two places, each under a heading of its own, as Sync folder has. */}
+      <section className="settings-section" aria-label={t`Cloud saves`}>
+        <SettingsHeading
+          icon={<Cloud size={17} aria-hidden="true" />}
+          title={<Trans>Cloud saves</Trans>}
+          summary={t({ message: "Keep saves in your account", comment: "Settings: short description under the Cloud saves heading" })}
+          details={t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use.", comment: "Settings: description under the Cloud saves heading, while it's open" })}
+        />
+        <CloudSavesSettings />
+      </section>
+      <SyncFolderSettings />
+    </SubSection>
+  );
+}
+
+/** Apps' App updates (app-updates.tsx). `shown`: opened for it (App updates' banner), so scrolled to. */
+function AppUpdatesPart({ shown }: { shown?: boolean }) {
+  // Found once drawn: no wrapper round it, which would take it out of the pane's own parts (app.css).
+  useEffect(() => {
+    if (shown) document.querySelector(".settings-pane .app-updates")?.scrollIntoView({ block: "start" });
+  }, [shown]);
+  return <AppUpdatesSetting />;
+}
+
+/** A part of a section: its heading, with its icon, over its settings (which it folds away, settings-page.tsx's useFolding). */
+function SubSection({ icon, title, summary, details, children, ref, startFolded }: { icon: ReactNode; title: string; summary: string; details: string; children: ReactNode; ref?: Ref<HTMLElement>; startFolded?: boolean }) {
+  return (
+    <section ref={ref} className="settings-section" aria-label={title} data-start-folded={startFolded ? "" : undefined}>
+      <SettingsHeading icon={icon} title={title} summary={summary} details={details} />
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Every part of a section with a heading folds away and back by its heading: clicked, or Enter, Space or a
+ * controller's Confirm on it, its settings fading out (app.css). Remembered while Settings is open, per section, and
+ * not in the search's results, which show everything that matches.
+ */
+function useFolding(page: { current: HTMLElement | null }) {
+  const folded = useRef(new Set<string>());
+  // The parts seen so far: one marked data-start-folded is folded the first time, then as the player leaves it.
+  const seen = useRef(new Set<string>());
+  // Whether every part of the section showing is folded, for its button in the list (Expand all, or Collapse all).
+  const [allShut, setAllShut] = useState(false);
+  const foldAll = useRef<(shut: boolean) => void>(() => {});
+  // How parts start, and whether and how they were left (store.tsx), for the listeners below to read as they run.
+  const { settings, setSettings } = useLauncher();
+  const prefs = useRef({ settings, setSettings });
+  prefs.current = { settings, setSettings };
+  // Before the first paint, so a part folded at first doesn't show for a frame.
+  useLayoutEffect(() => {
+    const root = page.current;
+    if (!root) return;
+    // Not a part' title that doesn't fold (data-no-fold: Restore and Reset's three).
+    const HEADINGS = ".settings-pane:not(.settings-results) .settings-section:not([data-no-fold]) > h3";
+    // By the section and the heading's name (not its description, which says more or less as it folds).
+    const keyOf = (h: Element) => `${h.closest(".settings-pane")?.getAttribute("aria-label") ?? ""}/${(h.querySelector(".heading-title") ?? h).textContent ?? ""}`;
+    // Kept between starts, where the player asked (Settings → General → Behavior): each part changed, saved at once.
+    const changed: Record<string, boolean> = {};
+    const save = () => {
+      if (!prefs.current.settings.settingsRememberFolds || !Object.keys(changed).length) return;
+      const now = { ...changed };
+      for (const k of Object.keys(changed)) delete changed[k];
+      prefs.current.setSettings((s) => ({ ...s, settingsFolds: { ...s.settingsFolds, ...now } }));
+    };
+    const report = () => {
+      const all = [...root.querySelectorAll<HTMLElement>(HEADINGS)];
+      setAllShut(all.length > 0 && all.every((h) => folded.current.has(keyOf(h))));
+    };
+    // Each heading a button saying whether it's open, its part folded as it was left.
+    const mark = () => {
+      // A title that doesn't fold is never a button, nor its part folded, whatever it was before.
+      for (const h of root.querySelectorAll<HTMLElement>(".settings-section[data-no-fold] > h3[role]")) {
+        h.removeAttribute("role");
+        h.removeAttribute("aria-expanded");
+        h.removeAttribute("tabindex");
+        h.parentElement!.removeAttribute("data-folded");
+      }
+      for (const h of root.querySelectorAll<HTMLElement>(HEADINGS)) {
+        const at = keyOf(h);
+        if (!seen.current.has(at)) {
+          seen.current.add(at);
+          // As the player left it, where that's remembered; else as Settings' parts start, or as this one does.
+          const { settingsRememberFolds, settingsFolds, settingsStartFolded } = prefs.current.settings;
+          const left = settingsRememberFolds ? settingsFolds?.[at] : undefined;
+          if (left ?? (Boolean(settingsStartFolded) || h.parentElement!.hasAttribute("data-start-folded"))) folded.current.add(at);
+        }
+        const shut = folded.current.has(at);
+        if (h.getAttribute("role") !== "button") (h.setAttribute("role", "button"), (h.tabIndex = 0));
+        if (h.getAttribute("aria-expanded") !== String(!shut)) h.setAttribute("aria-expanded", String(!shut));
+        const part = h.parentElement!;
+        if (shut && part.getAttribute("data-folded") !== "true") part.setAttribute("data-folded", "true");
+      }
+      report();
+    };
+    const fold = (h: HTMLElement, shut: boolean) => {
+      const key = keyOf(h);
+      if (shut === folded.current.has(key)) return;
+      if (shut) folded.current.add(key);
+      else folded.current.delete(key);
+      h.parentElement!.setAttribute("data-folded", String(shut));
+      h.setAttribute("aria-expanded", String(!shut));
+      changed[key] = shut;
+    };
+    const flip = (h: HTMLElement) => (fold(h, !folded.current.has(keyOf(h))), report(), save());
+    foldAll.current = (shut) => {
+      for (const h of root.querySelectorAll<HTMLElement>(HEADINGS)) fold(h, shut);
+      report();
+      save();
+    };
+    const heading = (e: Event) => (e.target instanceof Element ? e.target.closest<HTMLElement>(HEADINGS) : null);
+    const click = (e: MouseEvent) => {
+      const h = heading(e);
+      if (h) flip(h);
+    };
+    const key = (e: KeyboardEvent) => {
+      const h = heading(e);
+      if (!h || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      flip(h);
+    };
+    mark();
+    // Parts come and go (another section picked, a setting that loads): marked as they come.
+    const watch = new MutationObserver(mark);
+    watch.observe(root, { childList: true, subtree: true });
+    root.addEventListener("click", click);
+    root.addEventListener("keydown", key);
+    return () => {
+      watch.disconnect();
+      root.removeEventListener("click", click);
+      root.removeEventListener("keydown", key);
+    };
+  }, [page]);
+  return { allShut, foldAll: (shut: boolean) => foldAll.current(shut) };
+}
+
+/** What a section has. */
+function SectionBody({ section, v3, topBar, part, onRunSetup, onOpen }: { section: Section; v3?: boolean; topBar?: boolean; part?: "copies" | "cloud" | "app-updates"; onRunSetup: () => void; onOpen: (entry: Entry) => void }) {
+  switch (section) {
+    case "general":
+      // Its own headings: Interface, Behavior, then Top Bar.
+      return <GeneralSettings onRunSetup={onRunSetup} topBar={topBar} />;
+    case "library":
+      return <LibrarySettings />;
+    case "apps":
+      return (
+        <>
+          <SubSection icon={<FolderOpen size={17} aria-hidden="true" />} title={t({ message: "App install folders", comment: "Heading in Settings → Apps folder: the folders apps install in, and how new installs go there" })}
+            summary={t({ message: "Manage where apps install", comment: "Settings: short description under the App install folders heading" })}
+            details={t({ message: "The folders apps install into and the space left in them, whether Quiver asks where to install each app, a folder for each system, and how new installs are set up.", comment: "Settings: description under the App install folders heading, while it's open" })}
+          >
+            <SettingsGroup icon={<FolderOpen size={16} aria-hidden="true" />} title={<Trans comment="Settings → App install folders: the group of the folders apps install in">Folders</Trans>} />
+            <AppsFolder />
+            <SettingsGroup icon={<PackagePlus size={16} aria-hidden="true" />} title={<Trans comment="Settings → App install folders: the group of how new installs are set up">New installs</Trans>} />
+            <PortableDefaultSetting />
+          </SubSection>
+          {/* How the catalog's apps update (Quiver Launcher's own updates are in Quiver App). */}
+          <AppUpdatesPart shown={part === "app-updates"} />
+          <WindowsRunnerSetting />
+          <GameCopiesPart shown={part === "copies"} />
+          <CloudSavesPart shown={part === "cloud"} />
+          {/* The download cache. */}
+          <CacheSettingsSection onOpen={onOpen} />
+        </>
+      );
+    case "controllers":
+      return (
+        <>
+          <SubSection icon={<Gamepad2 size={17} aria-hidden="true" />} title={t({ message: "Controls", comment: "Heading in Settings → Controllers: using controllers, the hints, swapping buttons and closing a game" })}
+            summary={t({ message: "Set up your controllers", comment: "Settings: short description under the Controls heading" })}
+            details={t({ message: "The controllers Quiver sees, whether they move around Quiver, the hints along the bottom, swapping Confirm and Back, and the buttons that close a game.", comment: "Settings: description under the Controls heading, while it's open" })}
+          >
+            <ControlSettings />
+          </SubSection>
+          <SubSection icon={<Keyboard size={17} aria-hidden="true" />} title={t({ message: "Bindings", comment: "Heading in Settings → Controllers: the key and the controller button for each action" })}
+            summary={t({ message: "Change keys and buttons", comment: "Settings: short description under the Bindings heading" })}
+            details={t({ message: "Which key and which controller button does each action, such as Confirm, Back or moving around. Pick one, then press the key or button to use.", comment: "Settings: description under the Bindings heading, while it's open" })}
+          >
+            <BindingSettings />
+          </SubSection>
+        </>
+      );
+    case "updates":
+      return (
+        <>
+          {/* Quiver Launcher's own version and updates (the apps' are in Apps). */}
+          <SubSection
+            icon={<RefreshCw size={17} aria-hidden="true" />}
+            title={t({ message: "Quiver updates", comment: "Heading in Settings → Quiver App: Quiver Launcher's own version and updates" })}
+            summary={t({ message: "Keep Quiver up to date", comment: "Settings: short description under the Quiver updates heading" })}
+            details={t({ message: "The version of Quiver Launcher you have, a way to check for a newer one now, and whether to get preview updates before everyone else.", comment: "Settings: description under the Quiver updates heading, while it's open" })}
+          >
+            <UpdateSettings />
+          </SubSection>
+          {/* Bringing the apps over from Quiver Launcher 3: a part of its own (its banner opens here, at it). */}
+          <FindOldLibrary shown={v3} />
+          {/* Putting the library back from a backup, and the setup again. */}
+          <SubSection
+            icon={<RotateCcw size={17} aria-hidden="true" />}
+            title={t({ message: "Restore and Reset", comment: "Heading in Settings → Quiver App: bringing a library back from Quiver Launcher 3 or a backup, and running the setup again" })}
+            summary={t({ message: "Restore your library or start over", comment: "Settings: short description under the Restore and Reset heading" })}
+            details={t({ message: "Put your library back as it was in one of its backups, or run the first start's setup again.", comment: "Settings: description under the Restore and Reset heading, while it's open" })}
+          >
+            {/* Two parts of it, each a title of its own that doesn't fold (data-no-fold) over its button, a line between them. */}
+            <section className="settings-section" aria-label={t`Restore from backup`} data-no-fold="">
+              <SettingsHeading
+                icon={<ArchiveRestore size={17} aria-hidden="true" />}
+                title={<Trans>Restore from backup</Trans>}
+                summary={t({ message: "Restore an earlier library", comment: "Settings: short description under the Restore from backup heading" })}
+                details={t({ message: "Quiver keeps backups of your library as it changes. Choose one to bring your library back as it was then.", comment: "Settings: description under the Restore from backup heading, while it's open" })}
+              />
+              <Snapshots />
+            </section>
+            <SettingsDivider />
+            <RunSetupAgain onRunSetup={onRunSetup} />
+            <SettingsDivider />
+            <ResetEverything />
+          </SubSection>
+        </>
+      );
+    case "advanced":
+      return (
+        <>
+          <GithubTokenSetting />
+          <GitlabTokenSetting />
+          <RepositoryTokens />
+        </>
+      );
+  }
 }
 
 /**
@@ -198,7 +591,7 @@ function TraySettings() {
     <>
       <label className="toggle">
         <input type="checkbox" checked={Boolean(settings.closeToTray)} onChange={(e) => setSettings({ ...settings, closeToTray: e.target.checked || undefined })} />
-        <Trans>Close to the system tray (Quiver Launcher keeps running and updating apps)</Trans>
+        <OptionText name={<Trans comment="Setting: closing the window leaves Quiver running in the system tray">Close to tray</Trans>} description={<Trans comment="Under the Close to tray setting">Quiver keeps running and updating apps in the system tray.</Trans>} />
       </label>
       <label className="toggle">
         <input
@@ -213,7 +606,8 @@ function TraySettings() {
             );
           }}
         />
-        <Trans>Start with Windows, in the system tray</Trans>
+        <OptionText name={<Trans comment="Setting: Quiver starts when Windows does">Start with Windows</Trans>} description={<Trans comment="Under the Start with Windows setting">Opens in the system tray when Windows starts.</Trans>} />
+        <span hidden data-search={t({ message: "startup autostart login boot", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Start with Windows" })} />
       </label>
     </>
   );
@@ -244,10 +638,47 @@ export function useDiscordPresence() {
 const onComputer = (os: string) => os === "windows" || os === "linux" || os === "macos";
 
 /** The window, the interface size and theme, the language, usage data, and the first start's setup again. */
-function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
+/** Interface's first settings: the interface size, the theme and the language. */
+function InterfaceLook() {
+  const { settings, setSettings } = useLauncher();
+  return (
+    <>
+      <Field label={<Trans>Interface size</Trans>}>
+        <select data-search={t({ message: "zoom scale text", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Interface size" })} value={settings.scale ?? 1} onChange={(e) => setSettings({ ...settings, scale: Number(e.target.value) })}>
+          {INTERFACE_SIZES.map((size) => (
+            <option key={size} value={size}>
+              {new Intl.NumberFormat(i18n.locale, { style: "percent" }).format(size)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={<Trans>Theme</Trans>}>
+        <select
+          data-search={t({ message: "appearance dark mode light mode colors", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Theme" })}
+          value={settings.theme ?? "system"}
+          onChange={(e) => setSettings({ ...settings, theme: e.target.value === "system" ? undefined : (e.target.value as Theme) })}
+        >
+          <option value="system">{t`Same as the system`}</option>
+          <option value="light">{t({ message: "Light", comment: "Theme" })}</option>
+          <option value="dark">{t({ message: "Dark", comment: "Theme" })}</option>
+        </select>
+      </Field>
+      <LanguageSetting />
+    </>
+  );
+}
+
+function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBar?: boolean }) {
   const { settings, setSettings, config } = useLauncher();
   return (
     <>
+      <SubSection icon={<AppWindow size={17} aria-hidden="true" />} title={t({ message: "Interface", comment: "Heading in Settings → General: how the launcher looks (full screen, TV mode, size, theme, language)" })}
+        summary={t({ message: "Change how Quiver looks", comment: "Settings: short description under the Interface heading" })}
+        details={t({ message: "How big Quiver's text and controls are, light or dark, the language it uses, and whether it fills the screen or switches to TV mode for a controller.", comment: "Settings: description under the Interface heading, while it's open" })}
+      >
+      <SettingsGroup icon={<Palette size={16} aria-hidden="true" />} title={<Trans comment="Settings → Interface: the group of its first settings, the size, theme and language">General UI</Trans>} />
+      <InterfaceLook />
+      <SettingsGroup icon={<Maximize size={16} aria-hidden="true" />} title={<Trans comment="Settings → Interface: the group of full screen and TV mode">Fullscreen</Trans>} />
       <label className="toggle">
         <input
           type="checkbox"
@@ -263,6 +694,7 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
       </label>
       <Field label={<Trans comment="Setting: the launcher's larger, full-screen look for a controller">TV mode</Trans>}>
         <select
+          data-search={t({ message: "big picture couch controller", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: TV mode" })}
           value={settings.tvMode ?? "auto"}
           onChange={(e) => setSettings({ ...settings, tvMode: e.target.value === "auto" ? undefined : (e.target.value as "on" | "off") })}
         >
@@ -271,31 +703,21 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
           <option value="off">{t({ message: "Off", comment: "TV mode setting" })}</option>
         </select>
       </Field>
-      {(config.os === "windows" || config.os === "linux") && (
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={Boolean(settings.systemTitleBar)}
-            onChange={(e) => {
-              setSettings({ ...settings, systemTitleBar: e.target.checked });
-              void native.setSystemTitleBar(e.target.checked);
-            }}
-          />
-          <Trans>Use the system's title bar (instead of Quiver's own window buttons)</Trans>
-        </label>
+      {/* The window's title bar is in Top Bar (top-bar-buttons.tsx). */}
+      </SubSection>
+      <SubSection icon={<SlidersHorizontal size={17} aria-hidden="true" />} title={t({ message: "Behavior", comment: "Heading in Settings → General: how the launcher behaves (the tray, scrolling, Discord)" })}
+        summary={t({ message: "Change launch behavior and more", comment: "Settings: short description under the Behavior heading" })}
+        details={t({ message: "How Quiver starts and runs, how scrolling feels, and how it works with other apps.", comment: "Settings: description under the Behavior heading, while it's open" })}
+      >
+      {config.os === "windows" && (
+        <>
+          <SettingsGroup icon={<PanelBottom size={16} aria-hidden="true" />} title={<Trans comment="Settings → Behavior: the group of closing to the tray and starting with Windows">System tray</Trans>} />
+          <TraySettings />
+        </>
       )}
-      {config.os === "windows" && <TraySettings />}
-      <Field label={<Trans>Interface size</Trans>}>
-        <select value={settings.scale ?? 1} onChange={(e) => setSettings({ ...settings, scale: Number(e.target.value) })}>
-          {INTERFACE_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {new Intl.NumberFormat(i18n.locale, { style: "percent" }).format(size)}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <SettingsGroup icon={<Mouse size={16} aria-hidden="true" />} title={<Trans comment="Settings → Behavior: the group of the mouse wheel's speed and smooth scrolling">Scrolling</Trans>} />
       <Field label={<Trans>Mouse wheel speed</Trans>}>
-        <select value={settings.scrollSpeed ?? 1} onChange={(e) => setSettings({ ...settings, scrollSpeed: Number(e.target.value) === 1 ? undefined : Number(e.target.value) })}>
+        <select data-search={t({ message: "scroll", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Mouse wheel speed" })} value={settings.scrollSpeed ?? 1} onChange={(e) => setSettings({ ...settings, scrollSpeed: Number(e.target.value) === 1 ? undefined : Number(e.target.value) })}>
           {WHEEL_SPEEDS.map((speed) => (
             <option key={speed} value={speed}>
               {speed === 1 ? t({ message: "Normal", comment: "Mouse wheel speed: the system's" }) : t({ message: `${speed}×`, comment: "Mouse wheel speed: times as far as the system's, such as 2×" })}
@@ -307,34 +729,159 @@ function GeneralSettings({ onRunSetup }: { onRunSetup: () => void }) {
         <input type="checkbox" checked={!settings.smoothScrollOff} onChange={(e) => setSettings({ ...settings, smoothScrollOff: e.target.checked ? undefined : true })} />
         <Trans comment="Setting: the mouse wheel and a controller's steps ease the page there, rather than jumping">Smooth scrolling</Trans>
       </label>
-      <Field label={<Trans>Theme</Trans>}>
-        <select
-          value={settings.theme ?? "system"}
-          onChange={(e) => setSettings({ ...settings, theme: e.target.value === "system" ? undefined : (e.target.value as Theme) })}
-        >
-          <option value="system">{t`Same as the system`}</option>
-          <option value="light">{t({ message: "Light", comment: "Theme" })}</option>
-          <option value="dark">{t({ message: "Dark", comment: "Theme" })}</option>
-        </select>
-      </Field>
-      <LanguageSetting />
-      {config.os !== "android" && config.os !== "ios" && <MusicSetting />}
+      {(onComputer(config.os) || shortcutsOn(config.os)) && <SettingsGroup icon={<Plug size={16} aria-hidden="true" />} title={<Trans comment="Settings → Behavior: the group of showing what's played on Discord, and adding Quiver to Steam">Discord and Steam</Trans>} />}
       {onComputer(config.os) && (
         <label className="toggle">
           <input type="checkbox" checked={!settings.discordPresenceOff} onChange={(e) => setSettings({ ...settings, discordPresenceOff: e.target.checked ? undefined : true })} />
-          <Trans>Show on Discord what I'm playing, or that I'm in Quiver Launcher</Trans>
+          <OptionText name={<Trans comment="Setting: Discord shows what the player is playing">Show on Discord</Trans>} description={<Trans comment="Under the Show on Discord setting">What you're playing, or that you're in Quiver.</Trans>} />
         </label>
       )}
+      {shortcutsOn(config.os) && <AddQuiverToSteam />}
+      <SettingsGroup icon={<ListCollapse size={16} aria-hidden="true" />} title={<Trans comment="Settings → Behavior: the group of how Settings' own sections open">Settings sections</Trans>} />
+      {/* Settings' own parts: how they start, and whether they stay as they were left (useFolding). */}
+      <Field label={<OptionText name={<Trans comment="Setting: whether the parts of a Settings section start open or folded away">Sections start</Trans>} description={<Trans comment="Under the Sections start setting">Whether Settings sections open expanded or collapsed.</Trans>} />}>
+        <select value={settings.settingsStartFolded ? "folded" : "open"} onChange={(e) => setSettings({ ...settings, settingsStartFolded: e.target.value === "folded" || undefined })}>
+          <option value="open">{t({ message: "Expanded", comment: "Settings sections start: open" })}</option>
+          <option value="folded">{t({ message: "Collapsed", comment: "Settings sections start: folded away" })}</option>
+        </select>
+      </Field>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={Boolean(settings.settingsRememberFolds)}
+          onChange={(e) => {
+            const { settingsFolds: _, ...rest } = settings;
+            setSettings(e.target.checked ? { ...rest, settingsRememberFolds: true } : { ...rest, settingsRememberFolds: undefined });
+          }}
+        />
+        <OptionText name={<Trans comment="Setting: Settings' sections open or collapsed as the player left them, kept for next time">Remember sections</Trans>} description={<Trans comment="Under the Remember sections setting">Keep Settings sections open or collapsed as you left them.</Trans>} />
+      </label>
+      </SubSection>
+      <TopBarSettings shown={topBar} />
+      {config.os !== "android" && config.os !== "ios" && <MusicSetting />}
       <TelemetrySetting />
-      <div className="settings-section">
-        <Button onClick={onRunSetup}>
-          <Trans>Run setup again</Trans>
-        </Button>
-        <p className="muted">
-          <Trans>The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in.</Trans>
-        </p>
-      </div>
     </>
+  );
+}
+
+/**
+ * The settings that are choices, how Quiver looks and behaves, which Reset everything puts back to their defaults. Not
+ * the player's own things (hidden apps, their folders, the download cache, the sync folder, tokens and sign-ins), nor
+ * what they've answered (the setup, notices, usage data, cloud saves turned off: a reset never starts sending saves).
+ */
+const PREFERENCES: (keyof Settings)[] = [
+  "windowsRunner", "projectDetailsClosed", "tvMode", "fullscreen", "systemTitleBar", "closeToTray", "discordPresenceOff",
+  "topBarOrder", "topBarHidden", "topBarHome", "topBarNames", "topBarPageNames", "scale", "scrollSpeed", "smoothScrollOff",
+  "settingsStartFolded", "settingsRememberFolds", "settingsFolds", "music", "musicVolume", "libraryBackground",
+  "libraryBackgroundOpacity", "theme", "language", "portableByDefault", "runSetupPrograms", "downloadsAtOnce",
+  "askWhereToInstall", "groupByConsole", "systemFolderNames", "updatesBannerOff", "keys", "pad", "padOff", "padHintsOff",
+  "closeComboOff", "closeCombo", "byConsole", "groupBy", "browseShowsLibrary", "browseCards", "librarySort", "libraryTab",
+  "libraryFilters", "platforms", "library", "sidebarWidth", "appUpdates", "autoUpdates", "prereleases",
+  "previewUpdates", "preferredInstallFormat", "preferFlatpak",
+];
+
+/** Restore and Reset's last: every choice back to its default, asked about first, as it can't be undone. */
+function ResetEverything() {
+  const { settings, setSettings, setNotice } = useLauncher();
+  const [asking, setAsking] = useState(false);
+  const reset = () => {
+    const next = { ...settings };
+    for (const key of PREFERENCES) delete next[key];
+    setSettings(next);
+    // The window as the defaults have it: not full screen, Quiver's own title bar.
+    void native.setFullscreen(false, false).catch(() => {});
+    void native.setSystemTitleBar(false).catch(() => {});
+    setAsking(false);
+    setNotice(t`Settings are back to their defaults.`);
+  };
+  return (
+    <section className="settings-section" aria-label={t`Reset everything to default`} data-no-fold="">
+      <SettingsHeading
+        icon={<ListRestart size={17} aria-hidden="true" />}
+        title={<Trans comment="Heading in Settings → Quiver App → Restore and Reset">Reset everything to default</Trans>}
+        summary={t({ message: "Put every setting back as it was", comment: "Settings: short description under the Reset everything to default heading" })}
+        details={t({ message: "Every setting goes back to how Quiver first came: its look, the top bar, controls, how apps update and more. Your apps, library, hidden apps, folders and sign-ins stay as they are.", comment: "Settings: description under the Reset everything to default heading" })}
+      />
+      {asking ? (
+        <div className="reset-confirm" role="group" aria-label={t`Reset everything to default?`}>
+          <span>
+            <Trans>Reset every setting? This can't be undone.</Trans>
+          </span>
+          <Button onClick={reset} className="danger">
+            <Trans comment="Button: confirms putting every setting back to its default">Reset</Trans>
+          </Button>
+          <Button onClick={() => setAsking(false)}>
+            <Trans>Cancel</Trans>
+          </Button>
+        </div>
+      ) : (
+        <Button onClick={() => setAsking(true)}>
+          <Trans>Reset everything to default…</Trans>
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** The first start's setup, again (Settings → Updates + Restore). */
+function RunSetupAgain({ onRunSetup }: { onRunSetup: () => void }) {
+  return (
+    <section className="settings-section" aria-label={t`Run setup again`} data-no-fold="">
+      <SettingsHeading
+        icon={<RefreshCw size={17} aria-hidden="true" />}
+        title={<Trans comment="Heading in Settings → Quiver App → Restore and Reset">Setup</Trans>}
+        summary={t({ message: "Run the first start's setup again", comment: "Settings: short description under the Setup heading" })}
+        details={t({ message: "The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in.", comment: "Settings: description under the Setup heading" })}
+      />
+      <Button onClick={onRunSetup}>
+        <Trans>Run setup again</Trans>
+      </Button>
+    </section>
+  );
+}
+
+/**
+ * Quiver Launcher itself in Steam, with its own artwork (src-tauri/steam-art), as Add to Steam puts a game there: to
+ * start it from Steam's library, Big Picture or a Steam Deck's Game Mode.
+ */
+function AddQuiverToSteam() {
+  const { config } = useLauncher();
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  // As for a game: Steam running Quiver writes its shortcuts as it closes, over Quiver's (lib.rs put_in_steam).
+  const blocked = config.steamRunsUs && config.os !== "linux";
+  const add = () => {
+    setMessage(null);
+    setBusy(true);
+    native.addQuiverToSteam().then(
+      (text) => setMessage({ text }),
+      (e) => setMessage({ text: String(e), error: true }),
+    ).finally(() => setBusy(false));
+  };
+  return (
+    <div className="settings-section steam-row">
+      {/* One row as a setting's: its name and a short line on the left, the button on the right. */}
+      <div className="steam-row-line">
+        <span className="steam-row-text">
+          <span className="steam-row-name">
+            <Trans comment="Setting: adds Quiver Launcher to Steam">Add to Steam</Trans>
+          </span>
+          <span className="muted">
+            <Trans comment="Settings → Behavior: under Add Quiver Launcher to Steam">Start Quiver from Steam and its Big Picture.</Trans>
+          </span>
+        </span>
+        <Button disabled={blocked} busy={busy} onClick={add} data-search={t({ message: "shortcut big picture game mode steam deck non-steam", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Add Quiver Launcher to Steam" })}>
+          <Trans comment="Button: adds Quiver Launcher to Steam">Add</Trans>
+          <FaSteam size={15} className="steam-logo" aria-hidden="true" />
+        </Button>
+      </div>
+      {blocked && <p className="muted">{t`Steam is running Quiver, so it can't add it now. Close Steam and start Quiver on its own, then add it from there.`}</p>}
+      {message && (
+        <p className={message.error ? "job-error" : "muted"} role="status">
+          {message.text}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -344,6 +891,7 @@ export function LanguageSetting() {
   return (
     <Field label={<Trans>Language</Trans>}>
       <select
+        data-search={t({ message: "translation", comment: "Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Language" })}
         value={settings.language ?? "system"}
         onChange={(e) => setSettings({ ...settings, language: e.target.value === "system" ? undefined : (e.target.value as Language) })}
       >
@@ -364,27 +912,33 @@ function LibrarySettings() {
   const { config } = useLauncher();
   return (
     <>
-      <ViewOptions groups />
       {config.os !== "android" && config.os !== "ios" && <BackgroundSetting />}
-      <section className="settings-section" aria-label={t`Browse cards`}>
-        <h3>
-          <Trans comment="Settings section: how the catalog's cards look in Browse">Browse cards</Trans>
-        </h3>
-        <BrowseCardOptions />
-      </section>
       <section className="settings-section" aria-label={t`Platforms`}>
-        <h3>
-          <Trans>Platforms</Trans>
-        </h3>
+        <SettingsHeading
+          icon={<MonitorSmartphone size={17} aria-hidden="true" />}
+          title={<Trans>Platforms</Trans>}
+          summary={t({ message: "Choose which apps you see", comment: "Settings: short description under the Platforms heading" })}
+          details={t({ message: "Choose which systems' apps your library lists: Windows, macOS, Linux or Android. At least one stays ticked.", comment: "Settings: description under the Platforms heading, while it's open" })}
+        />
         <PlatformChoice />
       </section>
       <TagSettings />
-      <FindOldLibrary />
-      <section className="settings-section" aria-label={t`Restore from backup`}>
-        <h3>
-          <Trans>Restore from backup</Trans>
-        </h3>
-        <Snapshots />
+      {/* The library's and Discover's own View options, here too (for the search, and a controller): last, and folded at first. */}
+      <SubSection icon={<Library size={17} aria-hidden="true" />} title={t({ message: "Library cards look", comment: "Settings section: how the library's cards look, as the library's View options have it" })}
+        summary={t({ message: "Customise your library's cards", comment: "Settings: short description under the Library cards look heading" })}
+        details={t({ message: "The same options as the library's View menu: the card picture and size, names and what shows under them, layout, sections and the marks on each card, with a preview.", comment: "Settings: description under the Library cards look heading, while it's open" })}
+        startFolded
+      >
+        <ViewOptions groups inSettings />
+      </SubSection>
+      <section className="settings-section" aria-label={t({ message: "Discover cards look", comment: "Settings section: how the catalog's cards look in Discover" })} data-start-folded="">
+        <SettingsHeading
+          icon={<Compass size={17} aria-hidden="true" />}
+          title={<Trans comment="Settings section: how the catalog's cards look in Discover">Discover cards look</Trans>}
+          summary={t({ message: "Customise Discover's cards", comment: "Settings: short description under the Discover cards look heading" })}
+          details={t({ message: "The same options as Discover's View menu: the card style, long names, and what each card shows, with a preview.", comment: "Settings: description under the Discover cards look heading, while it's open" })}
+        />
+        <BrowseCardOptions />
       </section>
     </>
   );
@@ -410,9 +964,12 @@ function BackgroundSetting() {
   };
   return (
     <section className="settings-section" aria-label={t`Library background`}>
-      <h3>
-        <Trans>Library background</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<ImageIcon size={17} aria-hidden="true" />}
+        title={<Trans>Library background</Trans>}
+        summary={t({ message: "Customise your library's backdrop", comment: "Settings: short description under the Library background heading" })}
+        details={t({ message: "Show a picture of your own behind the library's grid, as faint or strong as you like. The List layout doesn't show it.", comment: "Settings: description under the Library background heading, while it's open" })}
+      />
       <p className="muted">{name ?? <Trans>Show a picture of your own behind the library's grid. The List layout doesn't show it.</Trans>}</p>
       {url && broken !== url && (
         <div className="background-preview">
@@ -459,18 +1016,28 @@ function MusicSetting() {
     if (picked) setSettings({ ...settings, music: picked });
   };
   return (
-    <section className="settings-section" aria-label={t`Background music`}>
-      <h3>
-        <Trans>Background music</Trans>
-      </h3>
-      <p className="muted">{name ?? <Trans>Play a music file of your own while Quiver is open. It fades out while you play.</Trans>}</p>
-      <div className="music-buttons">
-        <Button onClick={() => void choose()}>{music ? <Trans>Change…</Trans> : <Trans>Choose music…</Trans>}</Button>
-        {music && (
-          <Button onClick={() => setSettings({ ...settings, music: undefined })}>
-            <Trans comment="Button: no background music, or no background picture">Remove</Trans>
-          </Button>
-        )}
+    <section className="settings-section" aria-label={t({ message: "Sounds", comment: "Settings → General: the sounds Quiver plays, such as background music" })}>
+      <SettingsHeading
+        icon={<Volume2 size={17} aria-hidden="true" />}
+        title={<Trans comment="Settings → General: the sounds Quiver plays, such as background music">Sounds</Trans>}
+        summary={t({ message: "Customise Quiver's sounds", comment: "Settings: short description under the Sounds heading" })}
+        details={t({ message: "The sounds Quiver plays, such as music of your own in the background while it's open.", comment: "Settings: description under the Sounds heading, while it's open" })}
+      />
+      <SettingsGroup icon={<Music size={16} aria-hidden="true" />} title={<Trans comment="Settings → Sounds: the group of background music's settings">Background music</Trans>} />
+      {/* One row as a setting's: its short name and the file (or none) under it, the buttons on the right. */}
+      <div className="steam-row-line">
+        <OptionText
+          name={<Trans comment="Setting: the music file played behind Quiver">Music file</Trans>}
+          description={name ?? <Trans comment="Under the Music file setting, while no music is chosen">None chosen. It fades out while you play.</Trans>}
+        />
+        <div className="music-buttons">
+          <Button onClick={() => void choose()}>{music ? <Trans>Change…</Trans> : <Trans>Choose music…</Trans>}</Button>
+          {music && (
+            <Button onClick={() => setSettings({ ...settings, music: undefined })}>
+              <Trans comment="Button: no background music, or no background picture">Remove</Trans>
+            </Button>
+          )}
+        </div>
       </div>
       {music && (
         <Field label={<Trans comment="Background music's volume">Volume</Trans>}>
@@ -893,11 +1460,11 @@ export function AppsFolder({ inSetup, onBusy }: { inSetup?: boolean; onBusy?: (b
         <>
           <label className="toggle">
             <input type="checkbox" checked={Boolean(settings.askWhereToInstall)} onChange={(e) => setSettings({ ...settings, askWhereToInstall: e.target.checked || undefined })} />
-            <Trans>Ask where to install each app</Trans>
+            <OptionText name={<Trans comment="Setting: every new install asks where it goes">Ask each time</Trans>} description={<Trans comment="Under the Ask each time setting">Ask where to install each new app.</Trans>} />
           </label>
           <label className="toggle">
             <input type="checkbox" checked={Boolean(settings.groupByConsole)} onChange={(e) => setSettings({ ...settings, groupByConsole: e.target.checked || undefined })} />
-            <Trans>Put new apps in a folder for their system</Trans>
+            <OptionText name={<Trans comment="Setting: new installs go in a folder for their system">System folders</Trans>} description={<Trans comment="Under the System folders setting">Put each new app in a folder for its system.</Trans>} />
           </label>
         </>
       )}
@@ -1088,7 +1655,7 @@ export function MoveOldApps({ dirs, onBusy, onKeep }: { dirs: string[]; onBusy: 
             <Clock size={22} aria-hidden="true" />
             <span>
               <strong>{t`Keep them there for now`}</strong>
-              <small>{t`Don't delete your Quiver Launcher 3 folder yet. Move them anytime in Settings › Apps folder.`}</small>
+              <small>{t`Don't delete your Quiver Launcher 3 folder yet. Move them anytime in Settings › Apps.`}</small>
             </span>
           </button>
         </div>

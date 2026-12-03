@@ -7,20 +7,20 @@
 //! itself, at once: `steam://addnonsteamgame/<path>` (add_now), which is what
 //! a Steam Deck's own Add to Steam uses. The path is a small `.desktop` naming
 //! the app; a shortcut made that way survives Steam's exit, because Steam is
-//! the one that wrote it. The desktop names the app's own program
+//! the one that wrote it. A shortcut that launches through Quiver names Quiver
+//! (shortcut_play.rs); one that bypasses it names the app's own program
 //! (Launcher::write), so Steam stores it as the shortcut's program and starts
 //! it in the game's folder; a game that needs environment variables is named
-//! through a script instead, since an `Exec` Steam reads can't carry them.
-//! Quiver's own shortcuts name Quiver (shortcut_play.rs), which runs a Windows
-//! game with Proton itself. Where the live add
-//! isn't available (Windows, or a Steam without the handler), the write still
+//! through a script instead, since an `Exec` Steam reads can't carry them. A
+//! Windows game on Linux keeps Steam's own Proton (Launcher::write_proton).
+//! Where the live add isn't available (Windows, or a Steam without the handler), the write still
 //! waits in a separate copy of the launcher (`--add-to-steam <file>`) until
 //! Steam closes.
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-const TAG: &str = "QuiverLauncher";
+pub const TAG: &str = "QuiverLauncher";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Vdf {
@@ -107,7 +107,7 @@ pub fn app_id(exe: &str, name: &str) -> u32 {
 }
 
 /// What gets written, worked out up front so a waiting copy needs nothing else.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Shortcut {
     pub name: String,
     /// Quoted, as Steam stores it.
@@ -122,6 +122,14 @@ pub struct Shortcut {
     pub proton: bool,
     /// Downloaded artwork: grid file suffix ("", "p", "_hero", "_logo", "_icon") to a PNG.
     pub art: Vec<(String, PathBuf)>,
+    /// The shortcut already in Steam to change, by its app id: one the player asked to make in the other way.
+    /// Only that one is changed, its name and the rest left as the player has them, and none is added if it's gone.
+    #[serde(default)]
+    pub appid: Option<u32>,
+    /// Takes away a compat tool Steam has for the shortcut: one that runs Quiver, not a Windows game, mustn't run
+    /// through Proton.
+    #[serde(default)]
+    pub drop_proton: bool,
 }
 
 fn quoted(path: &Path) -> String {
@@ -130,7 +138,7 @@ fn quoted(path: &Path) -> String {
 
 /// A program's arguments as Steam stores a desktop's launch options: each quoted.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-fn options_of(args: &[String]) -> String {
+pub fn options_of(args: &[String]) -> String {
     args.iter().map(|a| format!("\"{a}\"")).collect::<Vec<_>>().join(" ")
 }
 
@@ -169,6 +177,8 @@ impl Shortcut {
             icon: icon.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
             proton,
             art: Vec::new(),
+            appid: None,
+            drop_proton: false,
         }
     }
 }
@@ -193,6 +203,11 @@ pub struct Launcher {
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 impl Launcher {
+    /// The launcher file a shortcut for `folder` uses, which `write` and `write_proton` fill in.
+    pub fn desktop_at(data: &Path, folder: &str) -> PathBuf {
+        data.join("steam").join(format!("{folder}.desktop"))
+    }
+
     /// Writes the launcher's `.desktop` under `data/steam`, returning it. A
     /// native game's own program is named in the `Exec`, so Steam stores the
     /// game as the shortcut's program and starts it in the game's folder. When
@@ -202,7 +217,7 @@ impl Launcher {
     pub fn write(data: &Path, folder: &str, name: &str, target: &crate::shortcut::Target, icon: Option<&Path>) -> Result<Launcher, String> {
         let dir = data.join("steam");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let desktop = dir.join(format!("{folder}.desktop"));
+        let desktop = Self::desktop_at(data, folder);
         let (program, args, env) = target.command();
         if env.is_empty() {
             // The desktop names the game itself: Steam reads its Exec's first
@@ -241,6 +256,32 @@ impl Launcher {
         };
         std::fs::write(&desktop, crate::shortcut::desktop_entry(&runs, name, icon)).map_err(|e| e.to_string())?;
         Ok(Launcher { desktop, exe: quoted(&script), script: Some(script), launch_options: String::new() })
+    }
+
+    /// Writes a `.desktop` naming the game itself, under `data/steam`: Steam
+    /// stores the game as the shortcut's program and runs it with its own
+    /// Proton. The player's launch options follow the game in the `Exec`, as
+    /// Steam reads them for its LaunchOptions.
+    pub fn write_proton(data: &Path, folder: &str, name: &str, target: &crate::shortcut::Target, icon: Option<&Path>) -> Result<Launcher, String> {
+        let dir = data.join("steam");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        // Steam only keeps a shortcut's program when it can be executed, so a
+        // game whose archive never marked it runnable is made so here, whether
+        // it was installed before or after Quiver started doing it (install.rs).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if let Ok(meta) = std::fs::metadata(&target.exe) {
+                let mode = meta.permissions().mode();
+                if mode & 0o111 == 0 {
+                    let _ = std::fs::set_permissions(&target.exe, std::fs::Permissions::from_mode(mode | 0o755));
+                }
+            }
+        }
+        let shortcut = Shortcut::new(name, target, icon);
+        let desktop = Self::desktop_at(data, folder);
+        std::fs::write(&desktop, proton_desktop(&shortcut, &target.dir, icon)).map_err(|e| e.to_string())?;
+        Ok(Launcher { desktop, exe: shortcut.exe, script: None, launch_options: shortcut.launch_options })
     }
 
     pub fn desktop(&self) -> &Path {
@@ -295,8 +336,29 @@ impl Launcher {
             icon: icon.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
             proton: false,
             art,
+            appid: None,
+            // Quiver or a native game mustn't run under a Proton Steam had for a shortcut of the app before; a Windows
+            // game Steam runs with its own Proton keeps it.
+            drop_proton: !target.steam_proton,
         }
     }
+}
+
+/// A `.desktop` for Steam to run with its own Proton: the `Exec` is the game,
+/// so Steam stores it as the program and applies a compat tool; the player's
+/// launch options follow, as Steam reads them for its LaunchOptions.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn proton_desktop(s: &Shortcut, dir: &Path, icon: Option<&Path>) -> String {
+    let value = |x: &str| x.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t");
+    let exec = if s.launch_options.is_empty() { s.exe.clone() } else { format!("{} {}", s.exe, s.launch_options) };
+    format!(
+        "[Desktop Entry]\nType=Application\nName={}\nExec={}\nPath={}\nIcon={}\nTerminal=false\nCategories=Game;\nComment=Play {}\n",
+        value(&s.name),
+        value(&exec),
+        value(&dir.to_string_lossy()),
+        value(&icon.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()),
+        value(&s.name),
+    )
 }
 
 /// The shell script a Linux shortcut runs: its folder, environment and command.
@@ -334,7 +396,25 @@ fn shell_word(word: &str) -> String {
 }
 
 /// Adds or updates the shortcut in a shortcuts.vdf's contents; returns its app id.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn upsert(file: Option<&[u8]>, s: &Shortcut) -> Result<(Vec<u8>, u32), String> {
+    let (bytes, ids) = upsert_all(file, std::slice::from_ref(s))?;
+    Ok((bytes, ids[0].ok_or(GONE)?))
+}
+
+const GONE: &str = "That shortcut isn't in Steam any more.";
+
+/// A shortcuts.vdf entry is one that starts its game through Quiver (`--launch`, shortcut_play.rs).
+pub fn through_quiver(m: &[(String, Vdf)]) -> bool {
+    let get = |key: &str| m.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v);
+    ["exe", "LaunchOptions"]
+        .iter()
+        .any(|key| matches!(get(key), Some(Vdf::Str(s)) if s.split_whitespace().any(|w| w.trim_matches('"') == crate::shortcut_play::LAUNCH)))
+}
+
+/// Adds or updates each shortcut in a shortcuts.vdf's contents; returns their app ids, none for one to change by its
+/// id that isn't there.
+pub fn upsert_all(file: Option<&[u8]>, all: &[Shortcut]) -> Result<(Vec<u8>, Vec<Option<u32>>), String> {
     let mut root = match file {
         Some(bytes) => parse(bytes).ok_or("Steam's shortcuts file couldn't be read.")?,
         None => vec![("shortcuts".into(), Vdf::Map(Vec::new()))],
@@ -342,10 +422,24 @@ pub fn upsert(file: Option<&[u8]>, s: &Shortcut) -> Result<(Vec<u8>, u32), Strin
     let Some((_, Vdf::Map(list))) = root.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("shortcuts")) else {
         return Err("Steam's shortcuts file couldn't be read.".into());
     };
+    let ids = all.iter().map(|s| upsert_one(list, s)).collect();
+    // Steam numbers its shortcuts 0, 1, 2…
+    for (n, (key, _)) in list.iter_mut().enumerate() {
+        *key = n.to_string();
+    }
+    Ok((write(&root), ids))
+}
+
+fn upsert_one(list: &mut Vec<(String, Vdf)>, s: &Shortcut) -> Option<u32> {
     let get = |m: &[(String, Vdf)], key: &str| m.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v.clone());
     let ours = |m: &[(String, Vdf)]| {
+        if let Some(id) = s.appid {
+            return get(m, "appid") == Some(Vdf::Int(id));
+        }
         let tagged = matches!(get(m, "tags"), Some(Vdf::Map(t)) if t.iter().any(|(_, v)| *v == Vdf::Str(TAG.into())));
-        get(m, "appname") == Some(Vdf::Str(s.name.clone())) && (get(m, "exe") == Some(Vdf::Str(s.exe.clone())) || tagged)
+        // One Steam added from this launcher's desktop itself, which it doesn't tag.
+        let from_desktop = !s.shortcut_path.is_empty() && get(m, "ShortcutPath") == Some(Vdf::Str(s.shortcut_path.clone()));
+        from_desktop || get(m, "appname") == Some(Vdf::Str(s.name.clone())) && (get(m, "exe") == Some(Vdf::Str(s.exe.clone())) || tagged)
     };
     let existing = list.iter_mut().find_map(|(_, v)| match v {
         Vdf::Map(m) if ours(m) => Some(m),
@@ -370,6 +464,8 @@ pub fn upsert(file: Option<&[u8]>, s: &Shortcut) -> Result<(Vec<u8>, u32), Strin
             }
             id
         }
+        // One to change that the player has taken out of Steam since stays out.
+        None if s.appid.is_some() => return None,
         None => {
             let id = app_id(&s.exe, &s.name);
             let str = |v: &str| Vdf::Str(v.into());
@@ -399,11 +495,7 @@ pub fn upsert(file: Option<&[u8]>, s: &Shortcut) -> Result<(Vec<u8>, u32), Strin
             id
         }
     };
-    // Steam numbers its shortcuts 0, 1, 2…
-    for (n, (key, _)) in list.iter_mut().enumerate() {
-        *key = n.to_string();
-    }
-    Ok((write(&root), id))
+    Some(id)
 }
 
 fn set(m: &mut Vec<(String, Vdf)>, key: &str, value: Vdf) {
@@ -504,14 +596,82 @@ pub fn running() -> bool {
 
 /// Writes the shortcut, its artwork and Proton choice. Steam must be closed.
 pub fn apply(s: &Shortcut) -> Result<(), String> {
+    apply_all(std::slice::from_ref(s))
+}
+
+/// How long a copy waits for another to finish writing Steam's files before giving up.
+const LOCK_WAIT: Duration = Duration::from_secs(60);
+/// A lock file this old was left by a copy that ended without removing it: no write takes this long.
+const LOCK_STALE: Duration = Duration::from_secs(30);
+
+/// Keeps two copies of the launcher from writing Steam's files at once: one takes the lock, the other waits. It's
+/// removed when dropped; one left behind by a copy that ended is taken over once it's old enough.
+struct Lock(PathBuf);
+
+impl Lock {
+    /// Takes the lock beside `file`, waiting a while for any other copy to finish with it.
+    fn take(file: &Path) -> Result<Self, String> {
+        Self::take_for(file, LOCK_WAIT)
+    }
+
+    fn take_for(file: &Path, wait: Duration) -> Result<Self, String> {
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "steam".into());
+        let lock = file.with_file_name(format!("{name}.quiver.lock"));
+        let start = Instant::now();
+        loop {
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&lock) {
+                Ok(_) => return Ok(Self(lock)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let stale = std::fs::metadata(&lock)
+                        .and_then(|m| m.modified())
+                        .ok()
+                        .and_then(|at| std::time::SystemTime::now().duration_since(at).ok())
+                        .is_some_and(|age| age > LOCK_STALE);
+                    if stale {
+                        match std::fs::remove_file(&lock) {
+                            Ok(()) => continue,
+                            // Another copy took it over first: wait for that one.
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                            Err(_) => {}
+                        }
+                    }
+                    if start.elapsed() >= wait {
+                        return Err("Another copy of Quiver is still writing to Steam's files. Try again in a moment.".into());
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) => return Err(format!("Couldn't lock Steam's files: {e}")),
+            }
+        }
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Writes the shortcuts in one guarded write of Steam's file, with their artwork and Proton choices. Steam must be
+/// closed.
+pub fn apply_all(all: &[Shortcut]) -> Result<(), String> {
     if running() {
         return Err("Steam is open. Close Steam, then try again.".into());
     }
     let (user, root) = account()?;
-    let id = write_shortcuts(&user.join("config/shortcuts.vdf"), s)?;
-    let _ = place_art(&user, id, &s.art);
-    if s.proton {
-        let _ = use_proton(&root.join("config/config.vdf"), id);
+    let shortcuts = user.join("config/shortcuts.vdf");
+    // Two waiting copies could otherwise read the same file and write over each other, losing one's shortcuts.
+    let _lock = Lock::take(&shortcuts)?;
+    let ids = write_all(&shortcuts, all)?;
+    let config = root.join("config/config.vdf");
+    for (s, id) in all.iter().zip(ids) {
+        let Some(id) = id else { continue };
+        let _ = place_art(&user, id, &s.art);
+        if s.proton {
+            let _ = use_proton(&config, id);
+        } else if s.drop_proton {
+            let _ = drop_proton(&config, id);
+        }
     }
     Ok(())
 }
@@ -524,23 +684,32 @@ const BACKUPS: usize = 5;
 /// there but can't be read stops the write instead of being started over, the
 /// file is backed up beside itself first, and a result that would hold fewer
 /// shortcuts than before isn't written.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn write_shortcuts(file: &Path, s: &Shortcut) -> Result<u32, String> {
+    write_all(file, std::slice::from_ref(s))?[0].ok_or_else(|| GONE.into())
+}
+
+/// write_shortcuts for several at once, in one write and one backup. A file this leaves as it was isn't written.
+pub fn write_all(file: &Path, all: &[Shortcut]) -> Result<Vec<Option<u32>>, String> {
     let current = match std::fs::read(file) {
         Ok(bytes) => Some(bytes),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(format!("Steam's shortcuts file couldn't be read, so it was left as it is: {e}")),
     };
     let before = current.as_deref().map(count).transpose()?.unwrap_or(0);
-    let (bytes, id) = upsert(current.as_deref(), s)?;
+    let (bytes, ids) = upsert_all(current.as_deref(), all)?;
     if count(&bytes)? < before {
         return Err("Adding to Steam would have lost other shortcuts, so Steam's file was left as it is.".into());
+    }
+    if current.as_deref() == Some(bytes.as_slice()) {
+        return Ok(ids);
     }
     if let Some(old) = &current {
         backup(file, old)?;
     }
     let temp = file.with_extension("vdf.quiver.tmp");
     std::fs::write(&temp, bytes).and_then(|_| std::fs::rename(&temp, file)).map_err(|e| e.to_string())?;
-    Ok(id)
+    Ok(ids)
 }
 
 /// The number of shortcuts in a shortcuts.vdf's contents.
@@ -584,29 +753,69 @@ pub fn place_art(user: &Path, id: u32, art: &[(String, PathBuf)]) -> Result<(), 
     Ok(())
 }
 
-/// The app id of the first shortcut in Steam's file that `pick` accepts.
-fn id_where(user: &Path, pick: impl Fn(&[(String, Vdf)]) -> bool) -> Option<u32> {
+/// The shortcuts in Steam's file for the account at `user`, each a map of its fields.
+pub fn shortcuts_in(user: &Path) -> Option<Vec<Vec<(String, Vdf)>>> {
     let bytes = std::fs::read(user.join("config/shortcuts.vdf")).ok()?;
     let root = parse(&bytes)?;
-    let (_, Vdf::Map(list)) = root.iter().find(|(k, _)| k.eq_ignore_ascii_case("shortcuts"))? else { return None };
-    list.iter().find_map(|(_, v)| match v {
-        Vdf::Map(m) if pick(m) => m.iter().find_map(|(k, v)| match (k.to_ascii_lowercase().as_str(), v) {
-            ("appid", Vdf::Int(id)) => Some(*id),
-            _ => None,
-        }),
+    let (_, Vdf::Map(list)) = root.into_iter().find(|(k, _)| k.eq_ignore_ascii_case("shortcuts"))? else { return None };
+    Some(list.into_iter().filter_map(|(_, v)| if let Vdf::Map(m) = v { Some(m) } else { None }).collect())
+}
+
+/// A shortcut's app id.
+pub fn id_in(m: &[(String, Vdf)]) -> Option<u32> {
+    m.iter().find_map(|(k, v)| match (k.to_ascii_lowercase().as_str(), v) {
+        ("appid", Vdf::Int(id)) => Some(*id),
         _ => None,
     })
+}
+
+/// The first shortcut in Steam's file that `pick` accepts.
+fn shortcut_where(user: &Path, pick: impl Fn(&[(String, Vdf)]) -> bool) -> Option<Vec<(String, Vdf)>> {
+    shortcuts_in(user)?.into_iter().find(|m| pick(m))
+}
+
+/// The app id of the first shortcut in Steam's file that `pick` accepts.
+fn id_where(user: &Path, pick: impl Fn(&[(String, Vdf)]) -> bool) -> Option<u32> {
+    id_in(&shortcut_where(user, pick)?)
 }
 
 /// The app id Steam already gave this launcher's shortcut, if it's there: a
 /// live add shouldn't be asked for twice.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn existing_id(launcher: &Launcher) -> Option<u32> {
+    existing(launcher).map(|(id, _)| id)
+}
+
+/// The app id Steam already gave the shortcut for the launcher file at `desktop`, and whether it starts the game
+/// through Quiver: Add to Steam needs to know when the same kind is already there, or the player asked for the
+/// other one.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn existing_desktop(desktop: &Path) -> Option<(u32, bool)> {
     let (user, _) = account().ok()?;
-    let path = launcher.desktop.to_string_lossy().into_owned();
-    id_where(&user, |m| {
+    let path = desktop.to_string_lossy().into_owned();
+    let m = shortcut_where(&user, |m| {
         m.iter().any(|(k, v)| k.eq_ignore_ascii_case("ShortcutPath") && matches!(v, Vdf::Str(p) if *p == path))
-    })
+    })?;
+    Some((id_in(&m)?, through_quiver(&m)))
+}
+
+/// The app id Steam already gave this launcher's shortcut, and whether it starts the game through Quiver.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn existing(launcher: &Launcher) -> Option<(u32, bool)> {
+    existing_desktop(launcher.desktop())
+}
+
+/// The app id of the shortcut this launcher made for `name`, and whether it starts the game through Quiver: on
+/// Windows there's no launcher file to look for, so its Quiver tag and name find it.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+pub fn existing_named(name: &str) -> Option<(u32, bool)> {
+    let (user, _) = account().ok()?;
+    let m = shortcut_where(&user, |m| {
+        let get = |key: &str| m.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v);
+        let tagged = matches!(get("tags"), Some(Vdf::Map(t)) if t.iter().any(|(_, v)| *v == Vdf::Str(TAG.into())));
+        tagged && matches!(get("appname"), Some(Vdf::Str(n)) if n == name)
+    })?;
+    Some((id_in(&m)?, through_quiver(&m)))
 }
 
 /// The app id Steam gave a shortcut it added itself, found by the name and
@@ -679,9 +888,94 @@ fn use_proton(config: &Path, id: u32) -> Result<(), String> {
     std::fs::write(&temp, updated).and_then(|_| std::fs::rename(&temp, config)).map_err(|e| e.to_string())
 }
 
-/// `--add-to-steam <file>`: waits for Steam to close, then writes the shortcut.
+/// Takes away the compat tool Steam's text config has for a shortcut, if it has one.
+fn drop_proton(config: &Path, id: u32) -> Result<(), String> {
+    let text = std::fs::read_to_string(config).map_err(|e| e.to_string())?;
+    let Some(updated) = without_tool(&text, id) else { return Ok(()) };
+    let temp = config.with_extension("vdf.quiver.tmp");
+    std::fs::write(&temp, updated).and_then(|_| std::fs::rename(&temp, config)).map_err(|e| e.to_string())
+}
+
+/// Past the quoted string whose opening quote is at `at`: Steam's text VDF escapes with a backslash.
+fn past_string(b: &[u8], mut at: usize) -> usize {
+    at += 1;
+    while at < b.len() && b[at] != b'"' {
+        at += if b[at] == b'\\' { 2 } else { 1 };
+    }
+    at + 1
+}
+
+/// Past the block whose `{` is at `at`.
+fn past_block(b: &[u8], mut at: usize) -> Option<usize> {
+    let mut depth = 0;
+    while at < b.len() {
+        match b[at] {
+            b'"' => {
+                at = past_string(b, at);
+                continue;
+            }
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(at + 1);
+                }
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    None
+}
+
+/// Steam's text config without the shortcut's entry in CompatToolMapping; none when it has none.
+fn without_tool(text: &str, id: u32) -> Option<String> {
+    let b = text.as_bytes();
+    let name = "\"CompatToolMapping\"";
+    let mut at = text.find(name)? + name.len();
+    while b.get(at)?.is_ascii_whitespace() {
+        at += 1;
+    }
+    if b[at] != b'{' {
+        return None;
+    }
+    let end = past_block(b, at)?;
+    let key = format!("\"{id}\"");
+    at += 1;
+    while at < end {
+        if b[at] != b'"' {
+            at += 1;
+            continue;
+        }
+        // A key, and the block or value after it.
+        let start = at;
+        at = past_string(b, at);
+        let mut next = at;
+        while next < end && b[next].is_ascii_whitespace() {
+            next += 1;
+        }
+        if next >= end || b[next] != b'{' {
+            // A value: past it too.
+            at = if next < end && b[next] == b'"' { past_string(b, next) } else { next };
+            continue;
+        }
+        let close = past_block(b, next)?;
+        if text.get(start..at) == Some(key.as_str()) {
+            // From the end of the line before, so no empty line is left.
+            let line = text[..start].rfind('\n').filter(|&n| text[n..start].trim().is_empty()).unwrap_or(start);
+            return Some(format!("{}{}", &text[..line], &text[close..]));
+        }
+        at = close;
+    }
+    None
+}
+
+/// `--add-to-steam <file>`: waits for Steam to close, then writes the shortcut, or the shortcuts queued by Add to Steam.
 pub fn wait_and_apply(file: &Path) {
-    let Ok(s) = std::fs::read(file).map_err(|_| ()).and_then(|b| serde_json::from_slice::<Shortcut>(&b).map_err(|_| ())) else {
+    let Ok(bytes) = std::fs::read(file) else { return };
+    let one = || serde_json::from_slice::<Shortcut>(&bytes).ok().map(|s| vec![s]);
+    let Some(all) = serde_json::from_slice::<Vec<Shortcut>>(&bytes).ok().or_else(one) else {
+        let _ = std::fs::remove_file(file);
         return;
     };
     // A day at most; the player may leave Steam open for a while. Steam saves
@@ -691,7 +985,7 @@ pub fn wait_and_apply(file: &Path) {
     let mut closed = 0;
     for _ in 0..86_400 {
         closed = if running() { 0 } else { closed + 1 };
-        if closed >= 5 && (apply(&s).is_ok() || !running()) {
+        if closed >= 5 && (apply_all(&all).is_ok() || !running()) {
             break;
         }
         std::thread::sleep(Duration::from_secs(1));
@@ -725,6 +1019,33 @@ mod tests {
         }
     }
 
+    #[test]
+    fn one_copy_writes_steams_files_at_a_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shortcuts.vdf");
+        let held = Lock::take(&file).unwrap();
+        assert!(file.with_file_name("shortcuts.vdf.quiver.lock").exists());
+        // Another copy waits, and gives up rather than writing over the first.
+        assert!(Lock::take_for(&file, Duration::from_millis(20)).is_err());
+        drop(held);
+        // Let go, the next copy takes it, and lets go of it again.
+        let next = Lock::take_for(&file, Duration::from_millis(20)).unwrap();
+        drop(next);
+        assert!(!file.with_file_name("shortcuts.vdf.quiver.lock").exists());
+    }
+
+    #[test]
+    fn a_lock_left_by_a_copy_that_ended_is_taken_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shortcuts.vdf");
+        let lock = file.with_file_name("shortcuts.vdf.quiver.lock");
+        std::fs::write(&lock, b"").unwrap();
+        let old = std::time::SystemTime::now() - LOCK_STALE - Duration::from_secs(1);
+        std::fs::File::options().write(true).open(&lock).unwrap().set_modified(old).unwrap();
+        let taken = Lock::take_for(&file, Duration::from_millis(20)).unwrap();
+        drop(taken);
+    }
+
     fn shortcut(name: &str) -> Shortcut {
         Shortcut {
             name: name.into(),
@@ -735,6 +1056,8 @@ mod tests {
             icon: String::new(),
             proton: false,
             art: vec![],
+            appid: None,
+            drop_proton: false,
         }
     }
 
@@ -795,6 +1118,50 @@ mod tests {
         // read from the desktop's Exec.
         let s = launcher.shortcut("G", &target, None, vec![]);
         assert_eq!((s.exe.as_str(), s.launch_options.as_str()), ("\"/games/G/Game\"", "\"--fullscreen\""));
+    }
+
+    #[test]
+    fn a_shortcut_that_bypasses_quiver_names_the_game() {
+        let target = crate::shortcut::Target {
+            exe: "/games/G/Game".into(),
+            program: "/games/G/Game".into(),
+            args: vec!["--fullscreen".into()],
+            env: vec![],
+            dir: "/games/G".into(),
+            extract_appimage: false,
+            steam_proton: false,
+            options: Default::default(),
+        };
+        let s = Shortcut::new("G", &target, None);
+        assert_eq!((s.exe.as_str(), s.launch_options.as_str(), s.proton), ("\"/games/G/Game\"", "\"--fullscreen\"", false));
+        // Not one that starts through Quiver (shortcut_play.rs).
+        assert!(!through_quiver(&[("exe".into(), Vdf::Str(s.exe))]));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn a_shortcut_steam_runs_with_proton_names_the_game_not_quiver() {
+        let target = crate::shortcut::Target {
+            exe: "/games/G/game.exe".into(),
+            program: "/protons/GE/proton".into(),
+            args: vec!["run".into(), "/games/G/game.exe".into()],
+            env: vec![("STEAM_COMPAT_DATA_PATH".into(), "/data/proton/G".into())],
+            dir: "/games/G".into(),
+            extract_appimage: false,
+            steam_proton: true,
+            options: Default::default(),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = Launcher::write_proton(dir.path(), "G", "G", &target, None).unwrap();
+        let desktop = std::fs::read_to_string(launcher.desktop()).unwrap();
+        assert!(desktop.contains("Exec=\"/games/G/game.exe\""), "{desktop}");
+        let s = Shortcut::new("G", &target, None);
+        assert_eq!(s.exe, "\"/games/G/game.exe\"");
+        assert!(s.proton, "Steam applies its own compat tool");
+        assert!(!s.drop_proton, "the game needs that Proton");
+        // A native or through-Quiver shortcut of the same app must not keep one.
+        let native = crate::shortcut::Target { steam_proton: false, ..target };
+        assert!(launcher.shortcut("G", &native, None, vec![]).drop_proton);
     }
 
     #[test]
@@ -891,6 +1258,63 @@ mod tests {
         let saved = backups(dir.path());
         assert_eq!(saved.len(), 1);
         assert_eq!(std::fs::read(&saved[0]).unwrap(), before);
+    }
+
+    #[test]
+    fn a_shortcut_steam_added_from_the_desktop_is_updated_not_added_again() {
+        // Steam's own add doesn't tag it, and it names the game Quiver used to.
+        let live = vec![
+            ("appid".into(), Vdf::Int(77)),
+            ("appname".into(), Vdf::Str("Game".into())),
+            ("exe".into(), Vdf::Str("\"/games/a/old\"".into())),
+            ("ShortcutPath".into(), Vdf::Str("/data/steam/Game.desktop".into())),
+        ];
+        let file = write(&[("shortcuts".into(), Vdf::Map(vec![("0".into(), Vdf::Map(live))]))]);
+        let mut s = shortcut("Game");
+        s.shortcut_path = "/data/steam/Game.desktop".into();
+        let (bytes, id) = upsert(Some(&file), &s).unwrap();
+        assert_eq!(id, 77);
+        assert_eq!(count(&bytes).unwrap(), 1);
+    }
+
+    #[test]
+    fn a_file_left_as_it_was_isnt_written_or_backed_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shortcuts.vdf");
+        write_shortcuts(&file, &shortcut("Game")).unwrap();
+        let mut gone = shortcut("Gone");
+        gone.appid = Some(1);
+        assert_eq!(write_all(&file, &[gone]).unwrap(), [None]);
+        write_shortcuts(&file, &shortcut("Game")).unwrap();
+        assert!(backups(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_shortcuts_proton_is_taken_away_and_nothing_else() {
+        let config = "\"InstallConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"CompatToolMapping\"\n\t\t{\n\t\t\t\"0\"\n\t\t\t{\n\t\t\t\t\"name\"\t\t\"\"\n\t\t\t}\n\t\t\t\"2914560721\"\n\t\t\t{\n\t\t\t\t\"name\"\t\t\"proton_experimental\"\n\t\t\t\t\"config\"\t\t\"a{b\\\"}\"\n\t\t\t\t\"priority\"\t\t\"250\"\n\t\t\t}\n\t\t\t\"12\"\n\t\t\t{\n\t\t\t\t\"name\"\t\t\"GE\"\n\t\t\t}\n\t\t}\n\t\t\"2914560721\"\t\t\"elsewhere\"\n\t}\n}\n";
+        let without = without_tool(config, 2914560721).unwrap();
+        assert!(!without.contains("proton_experimental"), "{without}");
+        assert!(without.contains("\t\t\t\"0\"\n") && without.contains("\t\t\t\"12\"\n\t\t\t{\n\t\t\t\t\"name\"\t\t\"GE\""), "{without}");
+        assert!(without.contains("\"2914560721\"\t\t\"elsewhere\""), "outside the mapping, left: {without}");
+        assert!(!without.contains("\n\n"), "{without}");
+        assert_eq!(without_tool(&without, 2914560721), None);
+        assert_eq!(without_tool(config, 5), None);
+        // Its own add: taken away again as it was put.
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("config.vdf");
+        std::fs::write(&file, &without).unwrap();
+        use_proton(&file, 99).unwrap();
+        drop_proton(&file, 99).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), without);
+    }
+
+    #[test]
+    fn a_waiting_copy_reads_one_shortcut_or_several() {
+        let one = serde_json::to_vec(&shortcut("A")).unwrap();
+        let several = serde_json::to_vec(&[shortcut("A"), shortcut("B")]).unwrap();
+        assert!(serde_json::from_slice::<Vec<Shortcut>>(&one).is_err());
+        assert!(serde_json::from_slice::<Shortcut>(&one).is_ok_and(|s| s.appid.is_none() && !s.drop_proton));
+        assert_eq!(serde_json::from_slice::<Vec<Shortcut>>(&several).unwrap().len(), 2);
     }
 
     #[test]

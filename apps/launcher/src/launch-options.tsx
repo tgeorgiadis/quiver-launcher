@@ -6,7 +6,9 @@
  */
 import { useEffect, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { FaWindows } from "react-icons/fa6";
 import { t } from "@lingui/core/macro";
+import { SettingsHeading } from "./settings-heading";
 import { Trans } from "@lingui/react/macro";
 import { PanelFormHead } from "./detail";
 import { native, type LaunchOptions, type Proton, type WindowsRunner } from "./native";
@@ -100,9 +102,12 @@ export function WindowsRunnerSetting() {
   if (config.os !== "linux") return null;
   return (
     <section className="settings-section" aria-label={t`Windows apps`}>
-      <h3>
-        <Trans>Windows apps</Trans>
-      </h3>
+      <SettingsHeading
+        icon={<FaWindows size={16} aria-hidden="true" />}
+        title={<Trans>Windows apps</Trans>}
+        summary={t({ message: "Run Windows apps on this computer", comment: "Settings: short description under the Windows apps heading" })}
+        details={t({ message: "How apps made for Windows run on this computer: with a Proton that Steam has, with Wine, or with another runner. Each app's own launch options can choose another.", comment: "Settings: description under the Windows apps heading, while it's open" })}
+      />
       <label>
         <Trans>Run with</Trans>{" "}
         <RunnerSelect

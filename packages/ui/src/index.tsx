@@ -89,11 +89,57 @@ export function cardSources(url: string, sizes: string): ImageSource[] {
 /** A small copy of a card's picture, for a blurred backdrop behind it: no more detail than the blur leaves. */
 export const blurSource = (url: string) => (resizable(url) ? resized(url, 240, 70) : url);
 
-/** A wide picture across the window (an app's hero), as the site's pages ask for it, else the picture itself. */
-export function heroSources(url: string): ImageSource[] {
+/**
+ * A wide picture across the window (an app's hero), as the site's pages ask for it, else the picture itself. `sizes`
+ * as wide as it shows: a window's whole width at 1.5x took the 3840 copy for art a little narrower than that.
+ */
+export function heroSources(url: string, sizes = "100vw"): ImageSource[] {
   if (!resizable(url)) return [{ src: url }];
   const widths = [1280, 1920, 2560, 3840];
-  return [{ src: resized(url, 1920), srcSet: widths.map((w) => `${resized(url, w)} ${w}w`).join(", "), sizes: "100vw" }, { src: url }];
+  return [{ src: resized(url, 1920), srcSet: widths.map((w) => `${resized(url, w)} ${w}w`).join(", "), sizes }, { src: url }];
+}
+
+/**
+ * A game's logo over its art, resized, else the picture itself. As a repository keeps them they're large PNGs (one was
+ * 900 KB), which GitHub lets a browser keep only five minutes; the resized copy is a fraction of that, kept a year.
+ */
+export const logoSources = (url: string): ImageSource[] => (resizable(url) ? [{ src: resized(url, 800) }, { src: url }] : [{ src: url }]);
+
+/** The pictures already loaded in this window, by their sources: one that comes again shows at once. */
+const loadedImages = new Set<string>();
+const imageKey = (source: ImageSource) => `${source.src} ${source.srcSet ?? ""} ${source.sizes ?? ""}`;
+
+/**
+ * An img's loading attributes for `source`. A picture already loaded in this
+ * window (a screen shown again, or one warmImage loaded ahead) loads at once
+ * and is drawn with the page, rather than a frame or two after it, blank
+ * meanwhile; any other one waits until it's near the screen, unless `priority`.
+ */
+export function imageLoading(source: ImageSource, priority = false) {
+  const known = loadedImages.has(imageKey(source));
+  return {
+    loading: known || priority ? "eager" : "lazy",
+    decoding: known ? "sync" : "async",
+    onLoad: () => void loadedImages.add(imageKey(source)),
+  } as const;
+}
+
+/**
+ * Loads a picture ahead, as an img with `source` would (the same copy, from
+ * its srcSet and sizes), so it shows at once when a screen with it does.
+ */
+export function warmImage(source: ImageSource): void {
+  const key = imageKey(source);
+  if (loadedImages.has(key) || typeof Image === "undefined") return;
+  const img = new Image();
+  img.decoding = "async";
+  if (source.sizes) img.sizes = source.sizes;
+  if (source.srcSet) img.srcset = source.srcSet;
+  img.src = source.src;
+  img.decode().then(
+    () => loadedImages.add(key),
+    () => {},
+  );
 }
 
 /**
@@ -124,9 +170,8 @@ export function SourcedImage({
       srcSet={source.srcSet}
       sizes={source.sizes}
       alt={alt}
-      loading={priority ? "eager" : "lazy"}
+      {...imageLoading(source, priority)}
       fetchPriority={priority ? "high" : undefined}
-      decoding="async"
       onError={() => (index + 1 < sources.length ? setIndex(index + 1) : onFail())}
     />
   );
@@ -170,7 +215,7 @@ export function Artwork({
 const SPECIAL: Record<string, string> = {
   "3ds": "3DS", gb: "GB", gba: "GBA", gbc: "GBC", gcn: "GCN", n64: "N64", nds: "NDS", nes: "NES", snes: "SNES",
   pc: "PC", ps1: "PS1", ps2: "PS2", psp: "PSP", smd: "SMD", ufc: "UFC", wwe: "WWE", wwf: "WWF", wcw: "WCW", nwo: "nWo",
-  x360: "X360", xmen: "X-Men", yugioh: "Yu-Gi-Oh!", pokemon: "Pokémon", initiald: "Initial D", naomi2: "NAOMI 2",
+  x360: "X360", xsx: "XSX", xmen: "X-Men", yugioh: "Yu-Gi-Oh!", pokemon: "Pokémon", initiald: "Initial D", naomi2: "NAOMI 2",
   gbarecomp: "GBARecomp", psxrecomp: "PSXRecomp", rexglue: "ReXGlue", einhander: "Einhänder", dantes: "Dante's",
   soulcalibur: "SoulCalibur", "co-op": "Co-op",
   // What a player installs is the source port; a decomp is the code it's built from.
@@ -219,11 +264,17 @@ export const fullDate = (time: number) =>
 
 /**
  * One-line text that truncates with an ellipsis, then scrolls back and forth
- * while its card (or, outside one, its button or link) is hovered or focused, from a moment after: not on each card
- * a controller passes on its way down a long grid, where starting and stopping
+ * while its card (or, outside one, its button or link) is hovered or focused, from a moment after (SCROLL_AFTER_MS):
+ * not on each card a controller passes on its way down a long grid, where starting and stopping
  * its animation had WebKit rebuild the page's layers with every step. `children` shows styled content in
  * place of `text`, which is then only its plain-text version for the tooltip.
  */
+/**
+ * How long a card is hovered or focused before its cut-off text starts scrolling: soon enough to read at once, but
+ * longer than a held d-pad's repeat (120 ms, spatial.ts), so the cards it passes on the way don't start and stop.
+ */
+export const SCROLL_AFTER_MS = 250;
+
 export function ScrollingText({
   text,
   children,
@@ -258,7 +309,7 @@ export function ScrollingText({
     let timer: ReturnType<typeof setTimeout> | undefined;
     const start = () => {
       clearTimeout(timer);
-      if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) timer = setTimeout(() => setActive(true), 700);
+      if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) timer = setTimeout(() => setActive(true), SCROLL_AFTER_MS);
     };
     const stop = () => {
       clearTimeout(timer);
@@ -292,7 +343,7 @@ export function ScrollingText({
     return () => animation.cancel();
   }, [active, shift, speed]);
   return (
-    <span ref={outer} className={`scrolling-text${shift ? " overflows" : ""}${active ? " active" : ""}`} title={shift ? text : undefined}>
+    <span ref={outer} className={`scrolling-text${shift ? " overflows" : ""}${active ? " scrolling" : ""}`} title={shift ? text : undefined}>
       <span ref={inner}>{children ?? text}</span>
     </span>
   );
@@ -537,8 +588,11 @@ export function EntryCardContent({
   status,
   look = "box",
   details,
+  mark,
 }: {
   entry: CardEntry;
+  /** Over the cover's corner, such as the launcher's tick on a selected card. */
+  mark?: ReactNode;
   /** The cover, in place of the default `Artwork` of `boxOf(entry)` (a box card) or `coverOf(entry)` (a wide one). */
   artwork?: ReactNode;
   /** Copies of the default cover to try first, such as resized ones (`cardSources`). */
@@ -600,6 +654,7 @@ export function EntryCardContent({
       <>
         <span className="card-cover" title={cut ? entry.projectName : undefined}>
           {artwork ?? <BoxArt entry={entry} sources={coverSources} name={entry.projectName} />}
+          {mark}
           {badge ? <span className="cover-badge">{badge}</span> : fresh && newBadge}
           {/* The platforms in the corner the badge leaves, so the foot of the art is the chips' alone. */}
           {!shelf && os.length > 0 && (
@@ -635,6 +690,7 @@ export function EntryCardContent({
     <>
       <span className="card-cover" title={cut ? entry.projectName : undefined}>
         {artwork ?? <Artwork src={coverOf(entry)} sources={coverSources} name={entry.projectName} className={wide ? "cover-photo" : ""} />}
+        {mark}
         {badge ? <span className="cover-badge">{badge}</span> : fresh && newBadge}
         <span className="card-arrow">
           <ArrowUpRight size={17} />
@@ -701,8 +757,19 @@ export function EntryCard({
   status,
   look = "box",
   details,
+  tick,
+  ticked,
+  mark,
+  wrap,
 }: {
   entry: CardEntry & { slug: string };
+  /** Its name and the line under it wrap onto more lines, rather than being cut short and scrolling (`wrap-names`). */
+  wrap?: boolean;
+  /** Selecting several cards (the launcher's): which apps this card is (`data-tick`), and whether it's selected. */
+  tick?: string;
+  ticked?: boolean;
+  /** Over the cover's corner while its page is selecting: the tick. The card says then whether it's selected (pressed). */
+  mark?: ReactNode;
   /** Box art (the default) or the wide art, with the catalog's details. */
   look?: CardLook;
   /** The details it shows (`EntryCardContent`); unset, all of them. */
@@ -725,9 +792,9 @@ export function EntryCard({
 }) {
   const consoleName = (tag: string) => (Object.hasOwn(consoleNames, tag) ? consoleNames[tag] : undefined);
   return (
-    <article className={["entry-card", look, className].filter(Boolean).join(" ")} data-slug={entry.slug}>
-      <button type="button" className="card-open" onClick={onOpen} aria-label={entry.projectName}>
-        <EntryCardContent entry={entry} artwork={cover} coverSources={coverSources} badge={badge} consoleName={consoleName} status={status} look={look} details={details} />
+    <article className={["entry-card", look, wrap && "wrap-names", className].filter(Boolean).join(" ")} data-slug={entry.slug} data-tick={tick} data-ticked={ticked || undefined}>
+      <button type="button" className="card-open" onClick={onOpen} aria-label={entry.projectName} aria-pressed={mark ? Boolean(ticked) : undefined}>
+        <EntryCardContent entry={entry} artwork={cover} coverSources={coverSources} badge={badge} consoleName={consoleName} status={status} look={look} details={details} mark={mark} />
       </button>
       {action && <div className="card-action">{action}</div>}
     </article>

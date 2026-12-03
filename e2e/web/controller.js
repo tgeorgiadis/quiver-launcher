@@ -79,13 +79,15 @@ export const home = async () => {
 const BACK_TO_TOP = 'button[aria-label="Back to top"]';
 // The sidebar's edge is a pointer's (and Tab's): the d-pad goes past it, and View options set its width.
 const SIDEBAR_EDGE = ".sidebar-edge";
+// A tab row's arrows (tab-scroller.tsx) are a pointer's: LB and RB, and the d-pad along the tabs, scroll it.
+const TAB_SCROLL = ".tab-scroll";
 // A card's only button (Add, Play), or Install and its arrow: X on the card presses it, so the d-pad goes card to card
 // past them. The arrow's choices are on the app's page too. A Browse card's menu (card-menu.tsx) is beside them, with
 // no button of its own.
 const CARD_MAIN = ".card-action > .primary:only-of-type, .card-action .get-split > .primary";
-/** Asserts the d-pad reaches everything showing (but Back to top, the sidebar's edge, a card's only button and `ignore`), each with all of its focus ring showing. */
+/** Asserts the d-pad reaches everything showing (but Back to top, the sidebar's edge, a tab row's arrows, a card's only button and `ignore`), each with all of its focus ring showing. */
 export const everything = async (name, ignore) => {
-  const { missed, reached, cut, outOfSight, unmarked } = await reach.explore(app, { ignore: [BACK_TO_TOP, SIDEBAR_EDGE, CARD_MAIN, ignore].filter(Boolean).join(", ") });
+  const { missed, reached, cut, outOfSight, unmarked } = await reach.explore(app, { ignore: [BACK_TO_TOP, SIDEBAR_EDGE, TAB_SCROLL, CARD_MAIN, ignore].filter(Boolean).join(", ") });
   assert.deepEqual(unmarked, [], `${name}: these look no different with the focus on them`);
   assert.deepEqual(outOfSight, [], `${name}: moves that leave the focus out of sight`);
   assert.deepEqual(missed, [], `${name}: the d-pad doesn't get to these (of ${reached + missed.length})`);
@@ -104,14 +106,18 @@ export const appPage = async () => {
 };
 export const section = (name) => open('[aria-label="App sections"] button', { text: name });
 
-/** From the card, Y and the d-pad: the menu's item named `text`, in a submenu of Manage when `manage` says so. */
-export const toMenuItem = async (a, text, { manage = false } = {}) => {
+/** From the card, Y and the d-pad: the menu's item named `text`; `manage` and `steam` step into those submenus. */
+export const toMenuItem = async (a, text, { manage = false, steam = false } = {}) => {
   await reach.pressOn(a, ".library-tile .card-open", "North");
   const move = (name) => a.execute((name) => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].find((b) => b.innerText.trim() === name)?.focus(), name);
-  await move(manage ? "Manage" : text);
-  if (manage) {
+  await move(manage || steam ? "Manage" : text);
+  if (manage || steam) {
     await reach.press(a, "DPadRight");
-    await move(text);
+    await move(steam ? "Add to Steam" : text);
+    if (steam) {
+      await reach.press(a, "DPadRight");
+      await move(text);
+    }
   }
 };
 export const focusIs = (a) => a.execute(() => document.activeElement?.getAttribute("aria-label") || document.activeElement?.innerText.trim());

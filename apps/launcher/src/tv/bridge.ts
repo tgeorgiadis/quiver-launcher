@@ -25,7 +25,7 @@ export type TvApp = {
   latestVersion?: string;
   /** 0–1 while downloading with a known size; null otherwise. */
   progress: number | null;
-  phase?: "downloading" | "installing";
+  phase?: "waiting" | "downloading" | "installing";
   error?: string;
   /** The error is a download's or an update's, not a launch's. */
   downloadFailed?: boolean;

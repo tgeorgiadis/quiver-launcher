@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import {
@@ -182,13 +183,61 @@ describe("ScrollingText", () => {
       expect(text.getAttribute("title")).toBe("The Legend of Zelda: Ocarina of Time 3D");
       expect(text.classList.contains("overflows")).toBe(true);
       fireEvent.pointerEnter(container.querySelector("button")!);
-      act(() => void vi.advanceTimersByTime(700));
-      expect(text.classList.contains("active")).toBe(true);
+      // Not on a card a held d-pad only passes (a step each 120 ms): from a moment after.
+      act(() => void vi.advanceTimersByTime(200));
+      expect(text.classList.contains("scrolling")).toBe(false);
+      act(() => void vi.advanceTimersByTime(50));
+      expect(text.classList.contains("scrolling")).toBe(true);
       fireEvent.pointerLeave(container.querySelector("button")!);
-      expect(text.classList.contains("active")).toBe(false);
+      expect(text.classList.contains("scrolling")).toBe(false);
     } finally {
       for (const name of Object.keys(widths)) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
       vi.useRealTimers();
+    }
+  });
+});
+
+describe("the stylesheets' :has()", () => {
+  // A class named inside a :has() has the webview restyle the whole page each time that class changes on anything. The
+  // class a card's scrolling names turn on and off as a pointer comes and goes is named in none, or each card the
+  // pointer passed restyled a large library (some 27,000 elements, ~120 ms), and its hover skipped the cards between.
+  it("never name the class scrolling text turns on and off", () => {
+    const sheets = ["catalog.css", "../../../apps/launcher/src/app.css", "../../../apps/launcher/src/base.css", "../../../apps/launcher/src/discussions.css"];
+    for (const sheet of sheets) {
+      const css = readFileSync(new URL(sheet, import.meta.url), "utf8");
+      for (const has of css.match(/:has\([^{]*/g) ?? []) expect(has, sheet).not.toMatch(/\.scrolling(?![\w-])/);
+    }
+  });
+
+});
+
+describe("the stylesheets' navigation flags", () => {
+  // The flags on html that a controller or the keys turn on and off (spatial.ts) restyle only what a rule naming them
+  // ends on. One ending on anything (a bare :hover or :focus-visible, a *, :first-child) had the webview restyle the
+  // whole page each time, a large library's ~24,000 elements and over 100 ms at the first press after the mouse.
+  it("end every rule on a navigation flag on a class or a tag", () => {
+    const sheets = ["catalog.css", "../../../apps/launcher/src/app.css", "../../../apps/launcher/src/base.css", "../../../apps/launcher/src/discussions.css"];
+    const top = (list: string, at: string) => {
+      const parts: string[] = [];
+      let depth = 0, from = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] === "(") depth++;
+        else if (list[i] === ")") depth--;
+        else if (depth === 0 && at.includes(list[i])) (parts.push(list.slice(from, i)), (from = i + 1));
+      }
+      return [...parts, list.slice(from)].map((p) => p.trim()).filter(Boolean);
+    };
+    for (const sheet of sheets) {
+      const css = readFileSync(new URL(sheet, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const [, selectors] of css.matchAll(/([^{}]+)\{/g)) {
+        for (const selector of top(selectors, ",")) {
+          if (!/data-navigating|data-halo\]/.test(selector)) continue;
+          expect(selector, sheet).not.toMatch(/html\[data-halo\]|\[data-navigating\] \*/);
+          // The last compound, its pseudo-element left off: a class or a tag in it, or in an :is() it is.
+          const last = top(selector, " >+~").at(-1)!.replace(/::[\w-]+$/, "");
+          expect(last, `${sheet}: ${selector}`).toMatch(/^([a-z]|\.|:is\(.*\.)/);
+        }
+      }
     }
   });
 });

@@ -7,9 +7,9 @@
  * layout (saved as "sidebar") shows the same library as a list down the left,
  * with the app picked in it open beside it.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as KeyEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Folder, ArrowUpDown, Filter, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -24,7 +24,7 @@ import { jumpLetters, letterOf } from "./letters";
 import { LetterIndex } from "./letter-index";
 import { versionLabel } from "./versions";
 import { useAccount } from "./account";
-import { hasFilters, inCollection, matches, newKey, pickedOutside, type AppFacts, type Collection } from "./sync";
+import { hasFilters, inCollection, matches, movedKey, newKey, type AppFacts, type Collection } from "./sync";
 import { isLocal, isOwn } from "./custom";
 import { withPictures, type Pictures } from "./custom-art";
 import { LIBRARY_SORTS, byRelease, compareApps, isLibrarySort, type LibrarySort } from "./sort";
@@ -115,7 +115,7 @@ export function LibraryPage({
   /** An app's page, beside the sidebar in the Sidebar layout. */
   page?: (entry: Entry) => ReactNode;
 }) {
-  const { client, library: all, catalog, installs, jobs, get, add, settings, setSettings, collections, saveCollection, consoles, consoleNames, cache } = useLauncher();
+  const { client, library: all, catalog, installs, jobs, get, add, settings, setSettings, collections, saveCollection, reorderCollections, consoles, consoleNames, cache } = useLauncher();
   const { view, groupBy, set: setView } = useLibraryView();
   // The cards' size, on the page (showCardScale), where View options' slider changes it as it moves. Up here, before
   // the sidebar's page returns early, so it's the same hooks either way.
@@ -154,17 +154,134 @@ export function LibraryPage({
   const sidebar = view.layout === "sidebar" && fits && Boolean(page);
   // The grid's tabs and playlists down a panel on its left, where it fits; along the top where it doesn't, or in TV mode.
   const panel = !sidebar && view.playlists === "side" && fits;
+  // Playlists shown nowhere (View options' Playlists: None): no tabs, panel or way to add one, and a playlist open goes back to All.
+  const noPlaylists = view.playlists === "none";
   // A right-click on the tabs, or the panel: a way to move them to the other place.
   const placeMenu = useRef<((x: number, y: number) => void) | null>(null);
-  const openPlaceMenu = (e: { preventDefault: () => void; clientX: number; clientY: number; currentTarget: Element }) => {
+  // The playlist it was opened on, which it can move up or down too.
+  const [menuOn, setMenuOn] = useState<string>();
+  const playlistKeys = collections.map((c) => c.key);
+  /** The playlist a tab or panel row is for, if it's one of the player's. */
+  const rowOf = (el: EventTarget | null) => {
+    const row = el instanceof Element ? el.closest<HTMLElement>("[data-playlist]") : null;
+    return row && collections.some((c) => c.key === row.dataset.tab) ? row : null;
+  };
+  const openPlaceMenu = (e: { preventDefault: () => void; clientX: number; clientY: number; currentTarget: Element; target: EventTarget | null }) => {
     e.preventDefault();
-    // The keyboard's Menu key fires it at no point: by the tabs instead.
+    const row = rowOf(e.target);
+    setMenuOn(row?.dataset.tab);
+    // The keyboard's Menu key fires it at no point: by the playlist, or the tabs, instead.
     if (e.clientX === 0 && e.clientY === 0) {
-      const r = e.currentTarget.getBoundingClientRect();
+      const r = (row ?? e.currentTarget).getBoundingClientRect();
       const s = zoom() / boxZoom();
       return placeMenu.current?.((r.left + 12) * s, (r.top + 12) * s);
     }
     placeMenu.current?.(e.clientX, e.clientY);
+  };
+  // The keyboard's Menu key or Shift+F10 on a playlist, or a controller's Options button (spatial.ts sends that key).
+  const placeMenuKey = (e: KeyEvent) => {
+    if (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey)) return;
+    const row = rowOf(e.target);
+    if (!row) return;
+    openPlaceMenu({ preventDefault: () => e.preventDefault(), clientX: 0, clientY: 0, currentTarget: row, target: row });
+  };
+  /** Moves a playlist one place up (-1) or down (1), as a menu's Move up and Move down do. */
+  const movePlaylist = (key: string, by: -1 | 1) => {
+    const i = playlistKeys.indexOf(key);
+    if (i < 0 || !playlistKeys[i + by]) return;
+    reorderCollections(movedKey(playlistKeys, key, playlistKeys[by < 0 ? i - 1 : i + 2]));
+    track("playlist_moved", { how: "menu" });
+  };
+  /** Move up and Move down (left and right along the top) for a playlist, leaving out the one it can't go. */
+  const moveItems = (key: string): [string, () => void, ReactNode][] => {
+    const i = playlistKeys.indexOf(key);
+    if (i < 0) return [];
+    return [
+      ...(i > 0
+        ? [[panel ? t({ message: "Move up", comment: "Moves a playlist one place up the library's side panel" }) : t({ message: "Move left", comment: "Moves a playlist tab one place left along the top of the library" }), () => movePlaylist(key, -1), panel ? <ArrowUp size={15} aria-hidden="true" /> : <ArrowLeft size={15} aria-hidden="true" />] as [string, () => void, ReactNode]]
+        : []),
+      ...(i < playlistKeys.length - 1
+        ? [[panel ? t({ message: "Move down", comment: "Moves a playlist one place down the library's side panel" }) : t({ message: "Move right", comment: "Moves a playlist tab one place right along the top of the library" }), () => movePlaylist(key, 1), panel ? <ArrowDown size={15} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />] as [string, () => void, ReactNode]]
+        : []),
+    ];
+  };
+  // Dragging a playlist with the mouse, as in Quiver Launcher 3: the row it's over, and whether it goes after that one.
+  const [drag, setDrag] = useState<{ key: string; mark?: string; after: boolean }>();
+  const keysNow = useRef(playlistKeys);
+  keysNow.current = playlistKeys;
+  const startDrag = (e: ReactPointerEvent<HTMLElement>, key: string, axis: "x" | "y") => {
+    if (e.button !== 0 || e.pointerType === "touch") return;
+    const list = e.currentTarget.parentElement;
+    if (!list) return;
+    const [x0, y0] = [e.clientX, e.clientY];
+    let live = false;
+    let at: { mark?: string; after: boolean } = { after: false };
+    // The row the pointer is before, by the middle of each; past them all, after the last one.
+    const over = (ev: PointerEvent) => {
+      const s = zoom() / boxZoom();
+      const rows = [...list.querySelectorAll<HTMLElement>(":scope > [data-playlist]")];
+      for (const row of rows) {
+        const b = row.getBoundingClientRect();
+        const mid = axis === "y" ? (b.top + b.height / 2) * s : (b.left + b.width / 2) * s;
+        if ((axis === "y" ? ev.clientY : ev.clientX) < mid) return { mark: row.dataset.tab, after: false };
+      }
+      return { mark: rows.at(-1)?.dataset.tab, after: true };
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("keydown", key_, true);
+      document.documentElement.removeAttribute("data-dragging");
+      setDrag(undefined);
+    };
+    const move = (ev: PointerEvent) => {
+      if (!live && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      if (!live) document.documentElement.setAttribute("data-dragging", "");
+      live = true;
+      at = over(ev);
+      setDrag({ key, ...at });
+    };
+    const up = () => {
+      stop();
+      if (!live || !at.mark) return;
+      // The click that ends the drag doesn't open the playlist too.
+      const swallow = (c: MouseEvent) => (c.preventDefault(), c.stopPropagation());
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, true));
+      const keys = keysNow.current;
+      // After the last tab shown: before the playlist after it, which may be among More's.
+      const before = at.after ? keys[keys.indexOf(at.mark) + 1] : at.mark;
+      const next = movedKey(keys, key, before);
+      if (next.join("\n") === keys.join("\n")) return;
+      reorderCollections(next);
+      track("playlist_moved", { how: "drag" });
+    };
+    const cancel = () => stop();
+    const key_ = (k: KeyboardEvent) => {
+      if (k.key !== "Escape" || !live) return;
+      k.preventDefault();
+      k.stopPropagation();
+      live = false;
+      stop();
+    };
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", cancel, true);
+    window.addEventListener("keydown", key_, true);
+  };
+  /** What a playlist's tab or panel row takes: dragging, its menu, and where a dragged one would land. */
+  const rowProps = (key: Tab, axis: "x" | "y") => {
+    if (!collections.some((c) => c.key === key)) return {};
+    const k = key as string;
+    const mark = drag && drag.key !== k && drag.mark === k ? (drag.after ? " drop-after" : " drop-before") : "";
+    return {
+      "data-playlist": "",
+      "data-menu": "",
+      onPointerDown: (e: ReactPointerEvent<HTMLElement>) => startDrag(e, k, axis),
+      onDragStart: (e: ReactDragEvent) => e.preventDefault(),
+      extra: `${drag?.key === k ? " dragged" : ""}${mark}`,
+    };
   };
   // The app open beside the sidebar; the first one until the player picks one.
   const [selected, setSelected] = useState<string>();
@@ -189,7 +306,7 @@ export function LibraryPage({
   useEffect(() => {
     const libraryTab = keepsTab(tab, collections) ? tab : undefined;
     // Not hidden apps shown for now (view.ts).
-    const set = Object.fromEntries(Object.entries(filters).filter(([key, value]) => value && key !== "hidden"));
+    const set = Object.fromEntries(Object.entries(filters).filter(([key, value]) => value && key !== "hidden" && key !== "playlists"));
     const libraryFilters = Object.keys(set).length ? set : undefined;
     if (libraryTab === settings.libraryTab && JSON.stringify(libraryFilters) === JSON.stringify(settings.libraryFilters)) return;
     setSettings({ ...settings, libraryTab, libraryFilters });
@@ -225,7 +342,9 @@ export function LibraryPage({
   const fitTabs = () => {
     const row = tabRow.current;
     const tools = bar.current?.querySelector<HTMLElement>(".library-tools");
-    if (!bar.current || !tools) return;
+    // Not while the library is out of the page (another tab's showing, kept-screen.tsx): it measures nothing there,
+    // and it'd come back as a phone's, Group by and the tabs popping in a moment after.
+    if (!bar.current || !tools || !bar.current.isConnected || !bar.current.clientWidth) return;
     const across = (el: HTMLElement) => {
       const items = ([...el.children] as HTMLElement[]).filter((item) => !item.matches(".library-show"));
       return items.length ? items[items.length - 1].offsetLeft + items[items.length - 1].offsetWidth - items[0].offsetLeft : 0;
@@ -261,6 +380,10 @@ export function LibraryPage({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const hidden = new Set(settings.hidden);
   const collection = collections.find((c) => c.key === tab);
+  // Playlists put away (Playlists: None) while one was open: the library goes back to All.
+  useEffect(() => {
+    if (noPlaylists && collection) setTab("all");
+  }, [noPlaylists, collection]);
   const makers = Object.fromEntries(consoles.map((c) => [c.id, c.brand]));
   // A followed playlist's apps come from the shared playlist on the site: undefined while loading, null once it's not shared, "failed" offline.
   const [list, setList] = useState<SharedList | null | undefined | "failed">();
@@ -279,6 +402,11 @@ export function LibraryPage({
   // As Browse's: once some are hidden. Not on the Hidden tab, all hidden already, nor a followed playlist's.
   const hiddenChoice = tab !== "hidden" && !collection?.follows && (hidden.size > 0 || Boolean(filters.hidden));
   const hiddenToo = tab === "hidden" ? "only" : hiddenChoice ? filters.hidden : undefined;
+  // The player's own playlists, for whether an app is on one: not on a playlist's tab, whose apps all are.
+  const ownPlaylists = collections.filter((c) => !c.follows);
+  const playlistChoice = !collection && (ownPlaylists.length > 0 || Boolean(filters.playlists));
+  /** The filters that are this tab's, not a playlist's own: shown and counted only where they apply. */
+  const applies = (key: string) => (key === "hidden" ? hiddenChoice : key === "playlists" ? playlistChoice : true);
   const shown = all.filter((i) => (hiddenToo === "show" ? true : hidden.has(i.id) === (hiddenToo === "only")));
   const updates = shown.filter((i) => !jobs[i.id] && hasUpdate(catalog[i.id], installs[i.id]));
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -305,17 +433,16 @@ export function LibraryPage({
     addedAt: inLibrary.get(e.id)?.addedAt,
     installed: Boolean(installs[e.id]),
   });
-  // What the tab holds before the search and filters: library apps, plus picked or listed apps not in the library.
+  // What the tab holds before the search and filters: library apps, or a followed playlist's apps.
   const candidates: { entry: Entry; item?: LibraryItem }[] = collection?.follows
     ? (loaded?.items ?? []).flatMap((i) => {
         if (i.kind !== "entry") return [];
         const item = inLibrary.get(i.entry.id);
         return [{ entry: item && catalog[item.id] ? withOverrides(catalog[item.id], item.overrides) : i.entry, item }];
       })
-    : [
-        ...shown.flatMap((i) => (catalog[i.id] ? [{ entry: withOverrides(catalog[i.id], i.overrides), item: i }] : [])),
-        ...pickedOutside(collection, (id) => inLibrary.has(id), catalog).map((id) => ({ entry: catalog[id] })),
-      ];
+    : // A playlist of the player's shows only library apps: one it still names that has left the library (as removing an
+      // app left it before issues 555 and 559) would be a card nothing can be done with.
+      shown.flatMap((i) => (catalog[i.id] ? [{ entry: withOverrides(catalog[i.id], i.overrides), item: i }] : []));
   // What the filters choose from: every app in the library, hidden ones too, and any the tab adds; the player's own
   // tags as well as the catalog's.
   const choosable = [...all.flatMap((i) => (catalog[i.id] ? [withOverrides(catalog[i.id], i.overrides)] : [])), ...candidates.flatMap((c) => (c.item ? [] : [c.entry]))];
@@ -326,12 +453,18 @@ export function LibraryPage({
     if (!collection) return Boolean(item);
     return inCollection(collection, facts(entry, item), makers);
   };
-  const filtering = Object.entries(filters).some(([key, value]) => value && (key !== "hidden" || hiddenChoice));
-  // What a playlist saved from them would hold: not the hidden apps' choice.
-  const toSave = Object.entries(filters).some(([key, value]) => value && key !== "hidden");
+  const filtering = Object.entries(filters).some(([key, value]) => value && applies(key));
+  // What a playlist saved from them would hold: not the hidden apps' choice, nor whether they're on a playlist.
+  const toSave = Object.entries(filters).some(([key, value]) => value && key !== "hidden" && key !== "playlists");
+  const onPlaylist = (entry: Entry, item?: LibraryItem) => ownPlaylists.some((c) => inCollection(c, facts(entry, item), makers));
   const passes = (entry: Entry, item?: LibraryItem) => {
     const text = [entry.projectName, ...entry.games.map((g) => g.title), ...entry.tags, ...(item?.overrides?.tags ?? [])].join(" ").toLowerCase();
-    return words.every((w) => text.includes(w)) && inTab(entry, item) && (!filtering || matches(toPlaylist(filters), facts(entry, item), makers));
+    return (
+      words.every((w) => text.includes(w)) &&
+      inTab(entry, item) &&
+      (!filtering || matches(toPlaylist(filters), facts(entry, item), makers)) &&
+      (!playlistChoice || !filters.playlists || onPlaylist(entry, item) === (filters.playlists === "some"))
+    );
   };
   const matching = candidates.filter(({ entry, item }) => passes(entry, item));
   // The hidden apps the tab, search and filters would show but for the Hidden apps filter: said, with a way to show them,
@@ -394,7 +527,7 @@ export function LibraryPage({
       {editing && (
         <PlaylistEditor
           collection={editing}
-          picked={(editing.apps ?? []).filter((id) => inLibrary.has(id)).length + pickedOutside(editing, (id) => inLibrary.has(id), catalog).length}
+          picked={(editing.apps ?? []).filter((id) => inLibrary.has(id)).length}
           library={choosable}
           ownTags={ownTags}
           on={sharedEntries}
@@ -429,12 +562,9 @@ export function LibraryPage({
   /** The catalog apps on a playlist now, as it shows them (not hidden ones), which sharing it puts on the shared playlist. */
   function sharedEntries(c: Collection) {
     const ids = new Set(c.apps ?? []);
-    return [
-      ...all.flatMap((i) =>
-        catalog[i.id] && !hidden.has(i.id) && (ids.has(i.id) || (hasFilters(c) && matches(c, facts(catalog[i.id], i), makers))) ? [catalog[i.id]] : [],
-      ),
-      ...pickedOutside(c, (id) => inLibrary.has(id), catalog).map((id) => catalog[id]),
-    ];
+    return all.flatMap((i) =>
+      catalog[i.id] && !hidden.has(i.id) && (ids.has(i.id) || (hasFilters(c) && matches(c, facts(catalog[i.id], i), makers))) ? [catalog[i.id]] : [],
+    );
   }
   if (!all.length && !loose.length && !collections.length)
     return (
@@ -444,17 +574,15 @@ export function LibraryPage({
           <Trans>Your library is empty</Trans>
         </h2>
         <p>
-          <Trans comment="Get is the label of the button that installs an app">Find a port in the catalog and press Get. It's added here and downloads straight away.</Trans>
+          <Trans comment="Discover is the tab the Discover apps button under it opens">Get started by adding some apps. Discover is the easiest place to find them.</Trans>
         </p>
-        <div className="row">
+        {/* Two ways in, on one line: Discover's catalog, or an app it doesn't have. A shared playlist is in the library's + menu. */}
+        <div className="row empty-actions">
           <button className="primary" onClick={onBrowse}>
-            <Trans>Browse the catalog</Trans>
+            <Compass size={15} aria-hidden="true" /> <Trans comment="Button: opens the Discover tab, where the catalog is">Discover apps</Trans>
           </button>
           <button onClick={onAdd}>
-            <Plus size={15} /> <Trans>Add an app</Trans>
-          </button>
-          <button onClick={() => setFollowing(true)}>
-            <ListPlus size={15} /> <Trans>Add a shared playlist</Trans>
+            <Plus size={15} aria-hidden="true" /> <Trans comment="Button: add an app the catalog doesn't have">Add your own app</Trans>
           </button>
         </div>
         {dialogs}
@@ -468,7 +596,8 @@ export function LibraryPage({
     ["all", t({ message: "All", comment: "Library tab: every app in the library" })],
     ...(updates.length || tab === "updates" ? [["updates", t({ message: `Updates (${updateCount})`, comment: "Library tab: apps with an update" })] as [Tab, string]] : []),
     ...(hidden.size || tab === "hidden" ? [["hidden", t({ message: `Hidden (${hiddenCount})`, comment: "Library tab: apps the player hid" })] as [Tab, string]] : []),
-    ...collections.map((c): [Tab, string] => [c.key, c.name]),
+    // No playlists where the player chose None (View options' Position): the library's own tabs alone.
+    ...(noPlaylists ? [] : collections.map((c): [Tab, string] => [c.key, c.name])),
   ];
   // None in the row while they're in the panel: the tools have it to themselves.
   tabKeys.current = panel ? [] : tabs.map(([key]) => key);
@@ -493,11 +622,13 @@ export function LibraryPage({
                 setTab(copy.key);
               },
             ],
+            ...moveItems(collection.key).map(([text, act]): [string, () => void] => [text, act]),
             [t({ message: "Remove", comment: "Removes a followed playlist from the library" }), () => (saveCollection({ ...collection, removed: true }), setTab("all"))],
           ]
         : [
             [t({ message: "Edit", comment: "Edits a playlist" }), () => setEditing(collection)],
             [collection.shared ? t`Shared playlist` : t({ message: "Share", comment: "Shares a playlist" }), () => setSharing(collection)],
+            ...moveItems(collection.key).map(([text, act]): [string, () => void] => [text, act]),
             [
               collection.shared ? t`Delete (stops sharing it)` : t({ message: "Delete", comment: "Deletes a playlist" }),
               () => {
@@ -510,7 +641,7 @@ export function LibraryPage({
           ]}
     />
   );
-  const addPlaylist = (
+  const addPlaylist = !noPlaylists && (
     <Menu
       label={t`Add a playlist`}
       icon={<Plus size={15} />}
@@ -661,13 +792,13 @@ export function LibraryPage({
               {/* The filters on, each removable, while the panel is away. */}
               {filtering && !filtersOpen && (
                 <div className="filter-bar sidebar-pills" role="group" aria-label={t`Filters on`}>
-                  <FilterFields value={filters} set={set} many={many} entries={choosable} ownTags={ownTags} hiddenChoice={hiddenChoice} pills={{ all: false, clear: clearFilter }} />
+                  <FilterFields value={filters} set={set} many={many} entries={choosable} ownTags={ownTags} hiddenChoice={hiddenChoice} playlistChoice={playlistChoice} pills={{ all: false, clear: clearFilter }} />
                 </div>
               )}
               {filtersOpen && (
                 <FiltersPanel onClose={() => setFiltersOpen(false)}>
                   <div className="filter-bar">
-                    <FilterFields value={filters} set={set} many={many} entries={choosable} ownTags={ownTags} hiddenChoice={hiddenChoice} pills={{ all: true, clear: clearFilter }} />
+                    <FilterFields value={filters} set={set} many={many} entries={choosable} ownTags={ownTags} hiddenChoice={hiddenChoice} playlistChoice={playlistChoice} pills={{ all: true, clear: clearFilter }} />
                   </div>
                   <div className="filter-bar sidebar-filters-foot">
                     <span className="view-label">
@@ -767,17 +898,30 @@ export function LibraryPage({
       />
     );
   // The player's view: the cards' picture and size, names or not. A sidebar that doesn't fit is a grid.
-  const gridClass = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.greyUninstalled ? " grey-uninstalled" : ""}`;
+  const gridClass = `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.names && view.wrapNames ? " wrap-names" : ""}`;
   // The lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names).
   const tileLines = view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0);
   const gridStyle = { "--tile-lines": tileLines } as CSSProperties;
   // The triggers jump through a grid: a letter at a time by name, else a screen. A card for each game, or each app.
-  const grid = (entries: Entry[]) => (
-    <div className={gridClass} style={gridStyle} data-jump={byLetter ? "letters" : "pages"} ref={byLetter ? letterGrid : undefined}>
-      {(view.byGame ? stacks(entries, sortFacts) : entries).map(card)}
-    </div>
-  );
-  const on = Object.entries(filters).filter(([key, value]) => value && (key !== "hidden" || hiddenChoice)).length;
+  // Sorted by name, with Group by's A new row for each letter: each first letter starts a row of its own (a break the
+  // grid's whole width before it), in each section.
+  const letterRows = view.letterRows && (order === "name" || order === "game");
+  const letterOfCard = (entry: Entry | Stack) => (isStack(entry) ? letterOf(entry.game.title) : letterFor(entry));
+  const grid = (entries: Entry[]) => {
+    const cards = view.byGame ? stacks(entries, sortFacts) : entries;
+    return (
+      <div className={gridClass} style={gridStyle} data-jump={byLetter ? "letters" : "pages"} ref={byLetter ? letterGrid : undefined}>
+        {letterRows
+          ? cards.flatMap((entry, i) => {
+              const letter = letterOfCard(entry);
+              const starts = i > 0 && letter !== letterOfCard(cards[i - 1]);
+              return starts ? [<div key={`row:${letter}:${i}`} className="letter-row-break" aria-hidden="true" />, card(entry)] : [card(entry)];
+            })
+          : cards.map(card)}
+      </div>
+    );
+  };
+  const on = Object.entries(filters).filter(([key, value]) => value && applies(key)).length;
   // An empty library over apps still installed here: their section says it all.
   const nothing = items.length === 0 && !(loose.length && tab === "all" && !search && !filtering);
   // The library under the tabs, or beside the panel.
@@ -787,17 +931,20 @@ export function LibraryPage({
         {resume && <ContinuePlaying entry={resume} played={installs[resume.id].lastPlayed!} onOpen={() => onOpen(resume)} action={action(resume)} />}
         <div ref={bar} className={`library-bar${stacked ? " stacked" : ""}${panel ? " with-panel" : ""}`}>
           {!stacked && !panel && (
-            <nav ref={tabRow} className="playlists" aria-label={t`Playlists`} onContextMenu={openPlaceMenu}>
-              {inRow.map(([key, name]) => (
-                <span key={key} className="playlist-tab" data-tab={key}>
-                  <button className={tab === key ? "active" : ""} aria-pressed={tab === key} onClick={() => setTab(key)}>
-                    <PlaylistIcon entry={iconOf(key)} />
-                    {name}
-                  </button>
-                  {/* The open playlist's menu: edit, share or delete it; a followed one is copied or removed. */}
-                  {tab === key && collection && playlistMenu}
-                </span>
-              ))}
+            <nav ref={tabRow} className="playlists" aria-label={t`Playlists`} onContextMenu={openPlaceMenu} onKeyDown={placeMenuKey}>
+              {inRow.map(([key, name]) => {
+                const { extra = "", ...row } = rowProps(key, "x");
+                return (
+                  <span key={key} className={`playlist-tab${extra}`} data-tab={key} {...row}>
+                    <button className={tab === key ? "active" : ""} aria-pressed={tab === key} onClick={() => setTab(key)}>
+                      <PlaylistIcon entry={iconOf(key)} />
+                      {name}
+                    </button>
+                    {/* The open playlist's menu: edit, share or delete it; a followed one is copied or removed. */}
+                    {tab === key && collection && playlistMenu}
+                  </span>
+                );
+              })}
               {/* The tabs that don't fit beside the search and the tools; the open one named on it, its menu beside it. */}
               {inMore.length > 0 && (
                 <span className="playlist-tab more-tabs">
@@ -842,6 +989,7 @@ export function LibraryPage({
               </span>
             )}
             <span className="quiet-select library-sort">
+              <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
               <select aria-label={t({ message: "Sort", comment: "Label of the library's sort order" })} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
                 {LIBRARY_SORTS.map(([value, label]) => (
                   <option key={value} value={value}>
@@ -861,7 +1009,7 @@ export function LibraryPage({
               aria-controls="library-filters"
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
-              <SlidersHorizontal size={15} />{" "}
+              <Filter size={15} />{" "}
               <span className="tool-label">
                 <Trans>Filters</Trans>
               </span>
@@ -901,6 +1049,7 @@ export function LibraryPage({
                 entries={choosable}
                 ownTags={ownTags}
                 hiddenChoice={hiddenChoice}
+                playlistChoice={playlistChoice}
                 pills={{ all: filtersOpen, clear: clearFilter }}
               />
             </span>
@@ -928,10 +1077,11 @@ export function LibraryPage({
         )}
         {shelvesBy
           ? shelves.map(([name, entries]) => (
-              <section key={name} className="console-section" aria-label={name}>
-                {/* Its heading folds its apps away, and back. */}
+              <section key={name} className={`console-section${view.groupBoxes ? " boxed" : ""}`} aria-label={name}>
+                {/* Its heading folds its apps away, and back; with Group by's icons, one before its name (the same for each, for now). */}
                 <h2>
                   <button type="button" className="section-fold" aria-expanded={!folded.has(name)} onClick={() => fold(name)}>
+                    {view.groupIcons && <Folder size={17} className="section-icon" aria-hidden="true" />}
                     {name}
                     <ChevronDown size={18} aria-hidden="true" />
                   </button>
@@ -982,17 +1132,20 @@ export function LibraryPage({
   );
   /** The tabs and playlists down the left: All, Updates and Hidden, then the player's playlists under their heading. */
   const builtIn = (key: Tab) => (key === "all" ? <Library size={15} /> : key === "updates" ? <CloudDownload size={15} /> : key === "hidden" ? <EyeOff size={15} /> : null);
-  const panelRow = ([key, name]: [Tab, string]) => (
-    <span key={key} className={`panel-tab${tab === key ? " active" : ""}`} data-tab={key}>
-      <button className={tab === key ? "active" : ""} aria-pressed={tab === key} onClick={() => setTab(key)} title={name}>
-        {builtIn(key) ?? (iconOf(key) ? <PlaylistIcon entry={iconOf(key)} /> : <List size={15} />)}
-        <span className="panel-tab-name">{name}</span>
-      </button>
-      {tab === key && collection && playlistMenu}
-    </span>
-  );
+  const panelRow = ([key, name]: [Tab, string]) => {
+    const { extra = "", ...row } = rowProps(key, "y");
+    return (
+      <span key={key} className={`panel-tab${tab === key ? " active" : ""}${extra}`} data-tab={key} {...row}>
+        <button className={tab === key ? "active" : ""} aria-pressed={tab === key} onClick={() => setTab(key)} title={name}>
+          {builtIn(key) ?? (iconOf(key) ? <PlaylistIcon entry={iconOf(key)} /> : <List size={15} />)}
+          <span className="panel-tab-name">{name}</span>
+        </button>
+        {tab === key && collection && playlistMenu}
+      </span>
+    );
+  };
   const playlistPanel = panel && (
-    <nav className="playlist-panel" aria-label={t`Playlists`} onContextMenu={openPlaceMenu}>
+    <nav className="playlist-panel" aria-label={t`Playlists`} onContextMenu={openPlaceMenu} onKeyDown={placeMenuKey}>
       <div className="panel-tabs">{tabs.filter(([key]) => !collections.some((c) => c.key === key)).map(panelRow)}</div>
       <div className="panel-heading">
         <span>
@@ -1024,10 +1177,19 @@ export function LibraryPage({
       {/* A right-click on the tabs or the panel: move them to the other place. */}
       <Popover label={t`Playlists position`} icon={null} role="menu" opener={placeMenu} bare>
         {(close) => (
-          <button role="menuitem" onClick={() => (close(), setView({ playlists: panel ? "top" : "side" }), track("playlists_moved", { to: panel ? "top" : "side", how: "menu" }))}>
-            {panel ? <PanelTop size={15} aria-hidden="true" /> : <PanelLeft size={15} aria-hidden="true" />}{" "}
-            {panel ? t({ message: "Show at top of library", comment: "Moves the library's playlists from the side panel to tabs along the top" }) : t({ message: "Show as side panel", comment: "Moves the library's playlist tabs to a panel down the left" })}
-          </button>
+          <>
+            {/* On a playlist: Move up and Move down, the way it can go. */}
+            {menuOn &&
+              moveItems(menuOn).map(([text, act, icon]) => (
+                <button key={text} role="menuitem" onClick={() => (close(), act())}>
+                  {icon} {text}
+                </button>
+              ))}
+            <button role="menuitem" onClick={() => (close(), setView({ playlists: panel ? "top" : "side" }), track("playlists_moved", { to: panel ? "top" : "side", how: "menu" }))}>
+              {panel ? <PanelTop size={15} aria-hidden="true" /> : <PanelLeft size={15} aria-hidden="true" />}{" "}
+              {panel ? t({ message: "Show at top of library", comment: "Moves the library's playlists from the side panel to tabs along the top" }) : t({ message: "Show as side panel", comment: "Moves the library's playlist tabs to a panel down the left" })}
+            </button>
+          </>
         )}
       </Popover>
       {dialogs}
@@ -1043,7 +1205,7 @@ function PlaylistsTip({ panel, fits, onPanel }: { panel: boolean; fits: boolean;
   const { settings, setSettings, config } = useLauncher();
   const { view } = useLibraryView();
   // Not while 3.x's library is still being offered (old-library.tsx), one notice at a time.
-  const due = !settings.playlistsTipSeen && Boolean(settings.oldLibraryNoticeSeen) && !panel && fits && view.layout === "grid" && config.os !== "android" && config.os !== "ios";
+  const due = !settings.playlistsTipSeen && Boolean(settings.oldLibraryNoticeSeen) && !panel && fits && view.layout === "grid" && view.playlists !== "none" && config.os !== "android" && config.os !== "ios";
   // A library brought over from 3.x says so; else whether 3.x's is still on this computer, asked once.
   const [old, setOld] = useState<boolean | undefined>(settings.cameFromV3 || undefined);
   useEffect(() => {
@@ -1101,8 +1263,8 @@ const playedAgo = (time: number, now = Date.now()) => {
  * What this computer has of an app, for the line under its card: its state (app.css colours some) and its words. A
  * download's progress is in the card's button; this only says one is under way.
  */
-export function copyOf(c: { busy?: "downloading" | "installing"; update: boolean; installed: boolean; lastPlayed?: number; inLibrary: boolean }) {
-  if (c.busy) return { state: "busy", text: c.busy === "installing" ? t`Installing` : t`Downloading` };
+export function copyOf(c: { busy?: "waiting" | "downloading" | "installing"; update: boolean; installed: boolean; lastPlayed?: number; inLibrary: boolean }) {
+  if (c.busy) return { state: "busy", text: c.busy === "installing" ? t`Installing` : c.busy === "waiting" ? t`Waiting to download` : t`Downloading` };
   if (c.update) return { state: "update", text: t`Update available` };
   if (c.lastPlayed) return { state: "played", text: playedAgo(c.lastPlayed) };
   if (c.installed) return { state: "ready", text: t`Installed, not played yet` };
@@ -1141,15 +1303,16 @@ function ContinuePlaying({ entry, played, onOpen, action }: { entry: Entry; play
     <section className={`continue app-backdrop${art ? " has-art" : ""}`} aria-label={t`Continue playing`}>
       {art && <SourcedImage key={art} className="backdrop-art" sources={heroSources(art)} alt="" priority onFail={() => {}} />}
       <div className="continue-inner">
-        <span className="continue-label">
-          <Play size={12} fill="currentColor" aria-hidden="true" />
-          <Trans>Continue playing</Trans>
-          <span className="continue-meta">{playedAgo(played)}</span>
-        </span>
         <h2 className="continue-title">
           {name}
           {install && !install.local && <span className="continue-version">{versionLabel(install.version)}</span>}
         </h2>
+        {/* Under the name, not a label over it: what this is, and when it was last played. */}
+        <p className="continue-label">
+          <Play size={12} fill="currentColor" aria-hidden="true" />
+          <Trans>Continue playing</Trans>
+          <span className="continue-meta">{playedAgo(played)}</span>
+        </p>
         <div className="continue-action">
           {install && !jobs[entry.id] ? (
             <>
@@ -1186,6 +1349,7 @@ export function filterLabel(key: "console" | "projectType" | OneFilter, value: s
   if (key === "installed") return value === "yes" ? t`Installed` : t`Not installed`;
   if (key === "managed") return value === "manual" ? t`Manually managed` : t`Managed by Quiver`;
   if (key === "hidden") return value === "only" ? t`Hidden apps only` : t`Hidden apps shown`;
+  if (key === "playlists") return value === "none" ? t`Not in a playlist` : t`In a playlist`;
   return tagLabel(value);
 }
 
@@ -1195,7 +1359,7 @@ export function filterLabel(key: "console" | "projectType" | OneFilter, value: s
  * removable once it's on; `all: false` shows only the ones on.
  */
 /** The library's filters with one choice each, a dropdown's. */
-type OneFilter = "ai" | "tag" | "installed" | "managed" | "hidden";
+type OneFilter = "ai" | "tag" | "installed" | "managed" | "hidden" | "playlists";
 /** The library's filters with several choices, a list to tick. */
 type ManyFilter = "consoles" | "projectTypes";
 
@@ -1225,6 +1389,7 @@ function FilterFields({
   entries,
   ownTags = [],
   hiddenChoice = false,
+  playlistChoice = false,
   pills,
 }: {
   value: Filters;
@@ -1235,6 +1400,8 @@ function FilterFields({
   ownTags?: string[];
   /** The library's, where hidden apps can show with the rest: not a playlist's. */
   hiddenChoice?: boolean;
+  /** The library's All, Updates and Hidden, with playlists to be on or not: not a playlist's own tab. */
+  playlistChoice?: boolean;
   pills?: { all: boolean; clear: (key: keyof Filters) => void };
 }) {
   const { consoles, consoleNames } = useLauncher();
@@ -1303,6 +1470,15 @@ function FilterFields({
           </option>
         </select>,
       )}
+      {playlistChoice &&
+        pill(
+          "playlists",
+          <select aria-label={t({ message: "Playlists", comment: "Filter by whether an app is on any of the player's playlists" })} value={value.playlists ?? ""} onChange={set("playlists")}>
+            <option value="">{t({ message: "In a playlist or not", comment: "Playlists filter: off" })}</option>
+            <option value="some">{t({ message: "In a playlist", comment: "Playlists filter: apps on at least one of the player's playlists" })}</option>
+            <option value="none">{t({ message: "Not in a playlist", comment: "Playlists filter: apps on none of the player's playlists, still to sort" })}</option>
+          </select>,
+        )}
       {hiddenChoice &&
         pill(
           "hidden",

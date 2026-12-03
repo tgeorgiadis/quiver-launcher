@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "@quiverlauncher/api";
-import { sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, versionKnown, type ImportedApp, type LibraryItem } from "./store";
+import { mergedInto, sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, setupAsked, versionKnown, type ImportedApp, type LibraryItem } from "./store";
 import type { OldApp, OldFilter } from "./native";
 
 const entry = {
@@ -952,6 +952,12 @@ describe("console folders the player names or places", () => {
     expect(groups("full")).toEqual(["Ports/Nintendo 64", "Ports/Game Boy Color", "Ports/GameCube", "Ports/Nintendo DS", "Ports/Xbox 360", "Ports/Sega Genesis", "Ports/PlayStation Vita"]);
   });
 
+  it("name the Xbox Series X|S folder without the | a folder can't have", () => {
+    expect(systemFolder("port:xsx")).toBe("Ports/XSX");
+    expect(systemFolder("port:xsx", "full")).toBe("Ports/Xbox Series X-S");
+    expect(systemFolder("port:xsx", "full", { xsx: "Xbox Series X|S" })).toBe("Ports/Xbox Series X-S");
+  });
+
   it("move an app already in its system folder once that folder is named or placed otherwise", () => {
     const catalog = { a: { id: "a", projectType: "port", consoles: ["n64"] } as Entry, b: { id: "b", projectType: "port", consoles: ["gba"] } as Entry };
     const installs = {
@@ -1015,5 +1021,42 @@ describe("withReplaced", () => {
     expect(withReplaced({ executable: "/elsewhere/game-0.4.7.AppImage" }, replaced, "/apps/Game")).toEqual({ executable: "/elsewhere/game-0.4.7.AppImage" });
     expect(withReplaced(launch, null, "/apps/Game")).toBe(launch);
     expect(withReplaced(undefined, replaced, "/apps/Game")).toBeUndefined();
+  });
+});
+
+describe("asking before a setup window opens with Run setup programs for me off", () => {
+  it("asks for an app its setup installed, whose update runs its setup again", () => {
+    expect(setupAsked({}, "windows", { setup: true }, "NicoLauncher-setup.exe")).toBe("setup");
+    expect(setupAsked({}, "windows", { setup: true }, "Game.zip")).toBe("setup");
+  });
+  it("asks for a Windows Installer package, installed or updated", () => {
+    expect(setupAsked({}, "windows", undefined, "ChonkCraft-0.1.1-beta22-windows-x64.msi")).toBe("msi");
+    expect(setupAsked({}, "windows", {}, "Game.MSI")).toBe("msi");
+  });
+  it("doesn't ask for a setup program kept as a file, or any other download", () => {
+    expect(setupAsked({}, "windows", undefined, "NicoLauncher-setup.exe")).toBeUndefined();
+    expect(setupAsked({}, "windows", {}, "Game.zip")).toBeUndefined();
+  });
+  it("doesn't ask when the player turned running setup programs on, or off Windows", () => {
+    expect(setupAsked({ runSetupPrograms: true }, "windows", { setup: true }, "Game.msi")).toBeUndefined();
+    expect(setupAsked({}, "linux", { setup: true }, "Game.msi")).toBeUndefined();
+  });
+});
+
+// Asked ahead as the focus rests on a card (its ways to play), apps came back as the catalog had them: a new catalog
+// for each drew the whole library again, a stall of some 500 ms at a step of the d-pad in a large library.
+describe("mergedInto", () => {
+  const catalog = { [entry.id]: { ...entry, tags: ["n64"] } };
+  it("keeps the catalog itself when what came changes nothing in it", () => {
+    expect(mergedInto(catalog, [{ ...entry, tags: ["n64"] }])).toBe(catalog);
+    expect(mergedInto(catalog, [])).toBe(catalog);
+  });
+  it("lays what's new over what's there", () => {
+    const next = mergedInto(catalog, [{ ...entry, tags: ["n64", "recomp"] }]);
+    expect(next).not.toBe(catalog);
+    expect(next[entry.id].tags).toEqual(["n64", "recomp"]);
+    expect(catalog[entry.id].tags).toEqual(["n64"]);
+    const other = { ...entry, id: "entry_other", slug: "other" } as Entry;
+    expect(mergedInto(catalog, [other])[other.id]).toEqual(other);
   });
 });

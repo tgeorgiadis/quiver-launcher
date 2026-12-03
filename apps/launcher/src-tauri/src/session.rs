@@ -53,7 +53,12 @@ pub struct Ended {
     pub status: Option<ExitStatus>,
     /// It ended within a few seconds and handed over to nothing: closed right after starting.
     pub early: bool,
+    /// The player closed it from the controller (`close_game`): however it ended, it didn't fail.
+    pub closed_here: bool,
 }
+
+/// The session `close_game` last closed.
+static CLOSED_HERE: AtomicU64 = AtomicU64::new(0);
 
 /// Called with each game the launcher starts; `ended` is told how it went (`Ended`). `dir` is the game's folder,
 /// given only when it's the app's own (lib.rs `start`): without it only the game's process and what it started are
@@ -94,7 +99,14 @@ pub fn track(game: Started, dir: Option<PathBuf>, ended: impl FnOnce(Ended) + Se
             if LATEST.load(Ordering::SeqCst) == session {
                 PLAYING.lock().unwrap().take_if(|(s, _, _, _)| *s == session);
             }
-            ended(Ended { seconds: status.map(|_| started.elapsed().as_secs()), status, early: quick && !handed_over });
+            ended(Ended {
+                seconds: status.map(|_| started.elapsed().as_secs()),
+                status,
+                // Only where a hand-over could be seen: without its own folder, a stub that started the game can't be told
+                // from a game that failed.
+                early: quick && !handed_over && dir.is_some(),
+                closed_here: CLOSED_HERE.load(Ordering::SeqCst) == session,
+            });
         })
         .ok();
 }
@@ -135,7 +147,8 @@ pub fn close_buttons() -> Vec<String> {
 /// Closes the game being played and everything it started (in the background);
 /// false when none is.
 pub fn close_game(log: &Path) -> bool {
-    let Some((_, pid, dir, since)) = PLAYING.lock().unwrap().clone() else { return false };
+    let Some((session, pid, dir, since)) = PLAYING.lock().unwrap().clone() else { return false };
+    CLOSED_HERE.store(session, Ordering::SeqCst);
     let log = log.to_path_buf();
     std::thread::Builder::new()
         .name("close-game".into())

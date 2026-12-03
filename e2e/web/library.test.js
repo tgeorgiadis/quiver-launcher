@@ -119,6 +119,22 @@ test("the library's sidebar layout", async () => {
   assert.match(await reach.focused(app), /^button ".+" in App sections$/);
 });
 
+test("a new player's library: a grid, its playlists in the side panel; one who'd put them on top keeps that", async () => {
+  for (const [saved, panel] of [[undefined, 1], [{ playlists: "top" }, 0]]) {
+    const first = await openApp({ state: { ...installed, settings: { setupDone: false, ...(saved && { library: saved }) } } });
+    try {
+      const { page: p } = first;
+      await p.getByRole("button", { name: "Skip setup" }).click();
+      await p.locator("article[data-slug]").first().waitFor();
+      assert.equal(await p.locator(".library-grid").count() > 0, true, "a grid");
+      assert.equal(await p.locator(".playlist-panel").count(), panel);
+      assert.equal(await p.locator("nav.playlists").count(), 1 - panel);
+    } finally {
+      await first.close();
+    }
+  }
+});
+
 test("the grid's playlists in a side panel: the d-pad gets everywhere, and a right-click puts them back on top", async () => {
   const playlists = [
     { key: "fav", name: "Favourites", tags: [], consoles: [], apps: ["entry_test-port"], order: 0 },
@@ -256,6 +272,37 @@ test("A on a dropdown opens its options: the d-pad goes through them, A picks on
   await reach.press(app, "East");
   assert.ok(!(await page.locator(".select-picker").count()), "B closes the list");
   assert.equal(await picked(), next);
+  assert.equal(await reach.focused(app), 'select "Sort"');
+  assert.equal(await where(), "main");
+});
+
+test("a click on a dropdown opens Quiver's list, not the system's: a click picks, a second click or Escape closes it, and the keys open it too", async () => {
+  await home();
+  await open("button", { text: "Library" });
+  const SORT = ".library-tools select[aria-label=Sort]";
+  const picked = () => app.execute((q) => document.querySelector(q).selectedOptions[0].label, SORT);
+  const list = page.locator(".select-picker");
+  const was = await picked();
+  await page.locator(SORT).click();
+  assert.equal(await list.count(), 1, "the click opened Quiver's list");
+  const other = (await list.locator("[role=option]").allInnerTexts()).find((label) => label !== was);
+  await list.locator("[role=option]", { hasText: other }).click();
+  assert.equal(await list.count(), 0, "picking closes it");
+  assert.equal(await picked(), other);
+  assert.equal(await reach.focused(app), 'select "Sort"');
+  // A second click on the dropdown closes its list, the sort as it was.
+  await page.locator(SORT).click();
+  await page.locator(SORT).click();
+  assert.equal(await list.count(), 0, "a second click closes it");
+  // Space opens it from the keys, a letter goes to an option starting with it, and Escape closes it and goes no further.
+  await page.keyboard.press("Space");
+  assert.equal(await list.count(), 1, "Space opened it");
+  const letter = was[0].toLowerCase();
+  await page.keyboard.press(letter);
+  assert.equal((await app.execute(() => document.activeElement.textContent))[0].toLowerCase(), letter);
+  await page.keyboard.press("Escape");
+  assert.equal(await list.count(), 0, "Escape closes it");
+  assert.equal(await picked(), other);
   assert.equal(await reach.focused(app), 'select "Sort"');
   assert.equal(await where(), "main");
 });

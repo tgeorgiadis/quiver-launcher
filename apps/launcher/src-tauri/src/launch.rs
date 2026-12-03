@@ -24,6 +24,13 @@ pub struct LaunchOptions {
     /// catalog says (own_copy.rs): before the player's own launch options.
     #[serde(default)]
     pub copies: Vec<LaunchCopy>,
+    /// The port's own setup file as the catalog has it (port_setup.rs), for an app whose folder doesn't hold one.
+    #[serde(default)]
+    pub setup_file: Option<String>,
+    /// Only the program, as for the port's own setup step (port_prepare.rs): none of what its setup file starts the
+    /// game with.
+    #[serde(skip)]
+    pub plain: bool,
 }
 
 /// One copy of the game, and how the game is told where it is.
@@ -39,7 +46,15 @@ pub struct LaunchCopy {
     /// Or this environment variable holds it.
     #[serde(default)]
     pub env: Option<String>,
+    /// Or (as well) the port's own setup file names it `{input:<this>}`, for its setup step and settings file.
+    #[serde(default)]
+    pub port_input: Option<String>,
     pub path: String,
+}
+
+/// The copies the port's own setup file names, by its names for them.
+pub fn port_inputs(copies: &[LaunchCopy]) -> std::collections::BTreeMap<String, PathBuf> {
+    copies.iter().filter_map(|c| Some((c.port_input.clone()?, PathBuf::from(&c.path)))).filter(|(_, p)| !p.as_os_str().is_empty()).collect()
 }
 
 /// Flags and variables the catalog may give a game a copy's path in; never ones the system, Wine or Quiver reads.
@@ -47,7 +62,7 @@ fn flag_ok(flag: &str) -> bool {
     let name = flag.trim_end_matches('=').trim_start_matches('-');
     flag.starts_with('-') && flag.len() <= 43 && !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c))
 }
-fn env_ok(name: &str) -> bool {
+pub fn env_ok(name: &str) -> bool {
     const RESERVED: [&str; 16] = ["PATH", "HOME", "USER", "SHELL", "TEMP", "TMP", "TMPDIR", "PWD", "LANG", "DISPLAY", "SYSTEMROOT", "WINDIR", "COMSPEC", "APPDATA", "LOCALAPPDATA", "USERPROFILE"];
     const PREFIXES: [&str; 7] = ["XDG_", "LD_", "DYLD_", "WINE", "PROTON_", "STEAM_", "QUIVER_"];
     name.len() >= 2

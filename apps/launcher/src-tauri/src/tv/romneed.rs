@@ -3,7 +3,7 @@
 //! with a file picker; some only say so in their output and quit. GoldenEye
 //! 007's PC port: "no ROM found (tried ge007.ntsc-final.z64|baserom.u.z64 in
 //! data/ and exe dir)". The output names the file it wants and where, so the
-//! launcher can say it plainly and put the player's copy there (session.rs, the
+//! launcher can say it plainly and put the player's copy there (game_log.rs, the
 //! page's tv/programs/RomDialog.tsx).
 use serde::Serialize;
 use std::path::{Path, PathBuf};

@@ -1,6 +1,7 @@
 /**
  * Selecting many library apps and changing them together (library-ticking.tsx): Ctrl+click and Shift+click, Select
- * in an app's menu, the bar's playlists, tags, hiding and uninstalling, the List layout, and a controller.
+ * in an app's menu, the bar's playlists, tags, hiding, uninstalling and adding them all to Steam, the List layout, and
+ * a controller.
  */
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -162,6 +163,69 @@ test("Uninstall asks once for every app selected, naming them", async () => {
     assert.match(await dialog.innerText(), /Tampered Port/);
     assert.doesNotMatch(await dialog.innerText(), /Test Remake/, "not the one that isn't installed");
     await dialog.getByRole("button", { name: "Cancel" }).click();
+    assert.deepEqual(s.errors, []);
+  } finally {
+    await s.close();
+  }
+});
+
+test("Add selected to Steam sends the installed apps, through Quiver or bypassing it", async () => {
+  const s = await open();
+  const { page } = s;
+  try {
+    await page.evaluate(() => {
+      const { invoke } = window.__TAURI_INTERNALS__;
+      window.__TAURI_INTERNALS__.invoke = (cmd, args) => {
+        if (cmd === "add_selected_to_steam") {
+          window.__calls.push({ cmd, args });
+          return Promise.resolve("Added 2 shortcuts to Steam.");
+        }
+        return invoke(cmd, args);
+      };
+    });
+    const selectAll = async () => {
+      await page.keyboard.down("Control");
+      await card(page, "test-port").locator(".card-open").click();
+      await card(page, "tampered-port").locator(".card-open").click();
+      await card(page, "test-remake").locator(".card-open").click();
+      await page.keyboard.up("Control");
+      await bar(page).waitFor();
+    };
+    const calls = () => page.evaluate(() => window.__calls.filter((c) => c.cmd === "add_selected_to_steam"));
+
+    await selectAll();
+    await bar(page).getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Launch through Quiver" }).click();
+    await s.until(async () => (await calls()).length === 1);
+    const [through] = await calls();
+    assert.equal(through.args.bypass, false);
+    assert.deepEqual(through.args.requests.map((r) => r.name).sort(), ["Tampered Port", "Test Port"], "only the installed ones");
+    await page.locator('.toast[role="status"]').getByText("Added 2 shortcuts to Steam.").waitFor();
+    await bar(page).waitFor({ state: "detached" });
+
+    await selectAll();
+    await bar(page).getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Bypass Quiver (no cloud saves)" }).click();
+    await s.until(async () => (await calls()).length === 2);
+    const [, bypass] = await calls();
+    assert.equal(bypass.args.bypass, true);
+    assert.equal(bypass.args.requests.length, 2);
+    assert.deepEqual(s.errors, []);
+  } finally {
+    await s.close();
+  }
+});
+
+test("with Steam running Quiver on Windows, Add selected to Steam says why instead", async () => {
+  const s = await open({ config: { os: "windows", steamRunsUs: true } });
+  const { page } = s;
+  try {
+    await page.keyboard.down("Control");
+    await card(page, "test-port").locator(".card-open").click();
+    await page.keyboard.up("Control");
+    await bar(page).getByRole("button", { name: "More" }).click();
+    await page.locator(".game-menu-note", { hasText: "Steam is running Quiver" }).waitFor();
+    assert.equal(await page.getByRole("menuitem", { name: "Launch through Quiver" }).count(), 0);
     assert.deepEqual(s.errors, []);
   } finally {
     await s.close();

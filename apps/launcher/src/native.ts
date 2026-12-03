@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import type { GitlabLimit, ModSettings, ModSource, Os, Readme, SetupFile } from "@quiverlauncher/api";
 import { noteFailure } from "./command-failures";
+import type { GameFailure } from "./game-report";
 import type { CacheUse } from "./cache";
 
 /** Tauri's, remembering which command failed; the error is the same one, for those who check what it says. */
@@ -12,6 +13,9 @@ const invoke = <T>(...[command, args, options]: Parameters<typeof tauriInvoke>) 
     noteFailure(command, e);
     throw e;
   });
+
+/** Where a quiverlauncher:// link goes (links.rs): an app's page by its slug, or just Quiver. */
+export type LinkTarget = { kind: "app"; slug: string } | { kind: "home" };
 
 type StateFile = "library" | "installs" | "catalog" | "settings" | "collections";
 /** An app in a Quiver Launcher 3 library, with its installed copy if any. */
@@ -100,7 +104,8 @@ export type PcSpecs = { cpu: string | null; gpu: string | null; ramGb: number | 
 export type ProviderHttpResponse = { status: number; headers: Record<string, string>; body: string };
 export type Progress = {
   id: string;
-  phase: "downloading" | "installing";
+  /** `waiting`: the launcher's own, for a download waiting its turn (download-slots.ts); the Rust side never sends it. */
+  phase: "waiting" | "downloading" | "installing";
   received: number;
   total: number | null;
   /** Installing in the app's own setup window (a Windows installer). */
@@ -172,9 +177,28 @@ export type LaunchOptions = {
   programs?: string[];
   /** The player's copies of the game that it's told about as an argument or environment variable (own-copy.ts); never saved. */
   copies?: LaunchCopy[];
+  /** The port's own setup file as the catalog has it (port-setup.ts), for what it starts its program with; never saved. */
+  setupFile?: string;
 };
 /** One of the player's copies, and how the game is told where it is: after `flag`, on its own (`positional`), or in `env`. */
-export type LaunchCopy = { flag?: string; positional?: boolean; env?: string; path: string };
+export type LaunchCopy = { flag?: string; positional?: boolean; env?: string; portInput?: string; path: string };
+/** The port's own setup step (port_prepare.rs), when Play runs it first: what it makes, as the port says. */
+export type PrepareAsk = { label: string | null };
+/** How far the setup step has got: 0 to 1 when it said, and what it's doing. */
+export type PrepareProgress = { id: string; fraction: number | null; text: string };
+/** Why the setup step didn't finish. */
+export type PrepareFailed = {
+  code: number | null;
+  /** The last lines it printed. */
+  lines: string[];
+  /** It printed nothing for an hour. */
+  stuck: boolean;
+  /** The player stopped it. */
+  stopped: boolean;
+  hint: string | null;
+  /** It never started: why. */
+  problem: string | null;
+};
 /** What checking the player's copy found (own_copy.rs). */
 export type CheckedCopy = {
   ok: boolean;
@@ -364,10 +388,27 @@ export const native = {
   /** Starts an app; `id` names it in `onAppClosed` once it closes. `presence` is what Discord shows the player playing while it runs. */
   launch: (id: string | undefined, folder: string, dir: string | undefined, preferred: string[], wine: boolean, program?: string, launch?: LaunchOptions, presence?: DiscordGame) =>
     invoke<void>("launch", { id, folder, dir, preferred, wine, program, launch, presence }),
+  /** The port's own setup step, when Play should run it before the game (port_prepare.rs). */
+  portPrepareNeeded: (folder: string, dir: string | undefined, launch: LaunchOptions) => invoke<PrepareAsk | null>("port_prepare_needed", { folder, dir, launch }),
+  /** Runs it, as Play would run the game; fails with a PrepareFailed. */
+  portPrepare: (id: string, folder: string, dir: string | undefined, preferred: string[], wine: boolean, launch: LaunchOptions) =>
+    invoke<void>("port_prepare", { id, folder, dir, preferred, wine, launch }),
+  portPrepareStop: (id: string) => invoke<void>("port_prepare_stop", { id }),
+  onPortPrepareProgress: (handler: (p: PrepareProgress) => void) => listen<PrepareProgress>("port-prepare-progress", (e) => handler(e.payload)),
+  /** Opens all the setup step printed on its last run. */
+  openSetupLog: (id: string) => invoke<void>("open_setup_log", { id }),
   /** Discord's Rich Presence on or off (discord.rs), with its words in the player's language. */
   setDiscordPresence: (enabled: boolean, texts: { idle: string; button: string }) => invoke<void>("set_discord_presence", { enabled, texts }),
   /** An app started with an id has closed, after running this long; one a shortcut started says how it ended. */
   onAppClosed: (handler: (p: Closed) => void) => listen<Closed>("app-closed", (e) => handler(e.payload)),
+  /** An app the launcher started closed with an error right after starting, or crashed (game_log.rs). */
+  onAppFailed: (handler: (p: GameFailure) => void) => listen<GameFailure>("app-failed", (e) => handler(e.payload)),
+  /** The end of what an app (by its id) last wrote as it ran, for a report of it; empty when it wrote nothing. */
+  gameLog: (app: string) => invoke<string>("game_log", { app }),
+  /** The links to Quiver's pages that came since the page last asked (links.rs), oldest first. */
+  takeLinks: () => invoke<LinkTarget[]>("take_links"),
+  /** A link to one of Quiver's pages came, for `takeLinks`. */
+  onLinks: (handler: () => void) => listen("open-links", () => handler()),
   /** The shortcuts waiting for this Quiver to start their app: for a page that's only now ready. */
   shortcutRequests: () => invoke<ShortcutPlay[]>("shortcut_requests"),
   /** A shortcut asks this Quiver to start an app. */
@@ -522,7 +563,11 @@ export const native = {
   browse: (path: string | null) => invoke<Listing>("browse", { path }),
   /** Resolves to what to tell the player. */
   createShortcut: (request: ShortcutRequest) => invoke<string>("create_shortcut", { request }),
-  addToSteam: (request: ShortcutRequest) => invoke<string>("add_to_steam", { request }),
+  /** `bypass` names the game itself in the shortcut instead of starting it through Quiver (no cloud saves). */
+  addToSteam: (request: ShortcutRequest, bypass = false) => invoke<string>("add_to_steam", { request, bypass }),
+  addSelectedToSteam: (requests: ShortcutRequest[], bypass = false) => invoke<string>("add_selected_to_steam", { requests, bypass }),
+  /** Quiver Launcher itself as a non-Steam game, with its own artwork; says what happened. */
+  addQuiverToSteam: () => invoke<string>("add_quiver_to_steam"),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
   /** Android: puts the launcher behind the other apps, as Home does. */
   toBackground: () => invoke<void>("to_background"),
@@ -613,13 +658,57 @@ export const native = {
   findCopies: (file: SetupFile, folders: string[] = []) => invoke<{ path: string; size: number; mine?: boolean }[]>("find_copies", { file, folders }),
   /** Asks for the player's copy: a file of the kinds it can be, or a folder. */
   pickCopy: (file: SetupFile, dir?: string) => invoke<string | null>("pick_copy", { file, dir }),
+  /**
+   * A copy picked packed in a .zip, .7z or .rar the app doesn't read, unpacked into the app's folder: the files in it
+   * that could be the copy. Null when it isn't packed.
+   */
+  unpackCopy: (folder: string, dir: string | undefined, file: SetupFile, path: string) =>
+    invoke<{ path: string; size: number }[] | null>("unpack_copy", { folder, dir, file, path }),
   checkCopy: (file: SetupFile, path: string) => invoke<CheckedCopy>("check_copy", { file, path }),
-  /** Puts a checked copy where the app reads it; where it went, or null when the app is told by flag or variable. */
+  /**
+   * Puts a checked copy where the app reads it; where it went, or null when the app is told by flag or variable. One
+   * unpacked from an archive that goes nowhere else is placed where it was unpacked.
+   */
   placeCopy: (folder: string, dir: string | undefined, wine: boolean, file: SetupFile, path: string) =>
     invoke<string | null>("place_copy", { folder, dir, wine, file, path }),
   /** What's already where the app reads its copy, put there by the player before Quiver knew of it: its path, or null. */
   copyInPlace: (folder: string, dir: string | undefined, wine: boolean, file: SetupFile) => invoke<string | null>("copy_in_place", { folder, dir, wine, file }),
   copyPresent: (folder: string, dir: string | undefined, wine: boolean, file: SetupFile, path: string) =>
     invoke<boolean>("copy_present", { folder, dir, wine, file, path }),
+  /** What a port's Settings tab shows, from its own setup file (port_config.rs); null when it has nothing to show. */
+  portSettings: (folder: string, dir: string | undefined, wine: boolean, setupFile: string | undefined) =>
+    invoke<PortSettings | null>("port_settings", { folder, dir, wine, setupFile }),
+  /** Changes one of a port's settings; what the tab shows after. */
+  setPortSetting: (folder: string, dir: string | undefined, wine: boolean, setupFile: string | undefined, id: string, pick: PortPick) =>
+    invoke<PortSettings | null>("set_port_setting", { folder, dir, wine, setupFile, id, pick }),
   onCopyProgress: (handler: (p: CopyProgress) => void) => listen<CopyProgress>("copy-progress", (e) => handler(e.payload)),
+};
+
+/** A port setting's new value: a choice by its place in the list, or a slider's number. */
+export type PortPick = { choice: number } | { value: number };
+
+/** One row of a port's Settings tab (port_config.rs's Shown). */
+export type PortSetting = {
+  id: string;
+  label: string;
+  help: string | null;
+  group: string | null;
+  advanced: boolean;
+  /** False while the setting only applies to another value of some other setting: shown greyed out. */
+  enabled: boolean;
+  /** The other setting and choice it's used with, as [label, choice], when the file says. */
+  needs: [string, string] | null;
+  /** Passed on the command line at Play, not written to a file. */
+  commandLine: boolean;
+  choices: string[] | null;
+  chosen: number | null;
+  /** What the file has, when it's none of the choices. */
+  other: string | null;
+  slider: { min: number; max: number; step: number; value: number | null; text: string | null } | null;
+};
+
+export type PortSettings = {
+  settings: PortSetting[];
+  /** Settings files that couldn't be read: their settings aren't shown. */
+  unreadable: string[];
 };

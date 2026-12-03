@@ -13,7 +13,7 @@ import { Check, ChevronRight, Download, MoreHorizontal, Play, Plus } from "lucid
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
-import { canGet, earlyGetOffer, earlyOffer, filesAddable, hasUpdate, locatable, movable, pulledVerified, renamable, updateFor, useLauncher } from "./store";
+import { canGet, earlyGetOffer, earlyOffer, filesAddable, hasUpdate, locatable, movable, pulledVerified, renamable, updateFor, useJob, useLauncher } from "./store";
 import { Popover, newKey } from "./library";
 import { manageTags } from "./tag-settings";
 import { foldersOn, providerName, shortcutRequest, shortcutsOn, steamRunsUsNote, useAppDetail, withTag } from "./detail";
@@ -24,7 +24,7 @@ import { requestCache } from "./cache-signal";
 import { toggleHidden } from "./browse-hidden";
 import { tagLabel } from "@quiverlauncher/ui";
 import { hiddenOnApp, hideOnApp, hideableTags } from "./catalog-tags";
-import { native } from "./native";
+import { native, type ShortcutRequest } from "./native";
 import { track } from "./telemetry";
 import { boxZoom, windowBox, zoom } from "./zoom";
 import { useTickToggle, useTicked } from "./library-ticking";
@@ -107,6 +107,9 @@ function BrowseMenuItems({ entry, onOpen, close, onReadme, onFeedback }: { entry
   const { source } = useAppDetail(entry);
   const hidden = settings.browseHidden?.some((h) => h.id === entry.id);
   const toggle = () => setSettings({ ...settings, browseHidden: toggleHidden(settings.browseHidden, entry) });
+  // Selecting several, on Browse's own cards (browse-ticking.tsx): for a touch screen or a controller, as the library's menu has it.
+  const tickToggle = useTickToggle();
+  const { ticked } = useTicked([entry.id]);
   const item = (text: string, act: () => void, disabled = false) => (
     <button key={text} type="button" role="menuitem" data-item disabled={disabled} onClick={() => (close(), act())}>
       {text}
@@ -123,7 +126,8 @@ function BrowseMenuItems({ entry, onOpen, close, onReadme, onFeedback }: { entry
       <hr />
       {item(t`Share feedback…`, onFeedback)}
       <hr />
-      {item(hidden ? t`Show in Browse` : t`Hide from Browse`, toggle)}
+      {item(hidden ? t`Show in Discover` : t`Hide from Discover`, toggle)}
+      {tickToggle && item(ticked ? t({ message: "Unselect", comment: "Menu item: takes an app out of the apps selected in the library" }) : t({ message: "Select", comment: "Menu item: selects an app in the library, to change several at once" }), () => tickToggle([entry.id]))}
     </div>
   );
 }
@@ -230,7 +234,7 @@ function useMenuOpener(target: () => Element | null, where: "card" | "sidebar" |
 }
 
 /** `icon`: the main action's, as the app's page has it. */
-type Item = { text: string; act: () => void; kind?: "danger"; disabled?: boolean; icon?: "play" | "get" | "add"; note?: string };
+type Item = { text: string; act: () => void; kind?: "danger"; disabled?: boolean; icon?: "play" | "get" | "add"; note?: string; sub?: Sub["key"] };
 // A submenu switches as soon as the pointer moves off towards another item; only while it's heading into the open one does it wait.
 /** How long the pointer rests on another item, while heading into the open submenu, before that item's submenu opens instead. */
 const AIM_RESTS = 80;
@@ -238,16 +242,17 @@ const AIM_RESTS = 80;
 const AIM_TRAIL = 4;
 /** How far above and below the submenu still counts as heading into it, in pixels. */
 const AIM_SLACK = 20;
-type Sub = { key: "programs" | "add" | "tags" | "manage"; by: "hover" | "click"; focus?: boolean };
+type Sub = { key: "programs" | "add" | "tags" | "manage" | "steam"; by: "hover" | "click"; focus?: boolean };
+type Place = { side: "right" | "left" | "below"; top: number };
 
 /** A program's file name, without the folders it's in. */
 export const fileName = (path: string) => path.split(/[/\\]/).pop() || path;
 
 /** An app's main action, as its page has it, and what goes with it at the top of its menus. */
 function useMainItems(entry: Entry, onOpen: () => void): { main?: Item; top: Item[] } {
-  const { config, library, installs, jobs, catalog, get, play, cancel, dismiss, declineUpdate, addToLibrary } = useLauncher();
+  const { config, library, installs, catalog, get, play, cancel, dismiss, declineUpdate, addToLibrary } = useLauncher();
   const install = installs[entry.id];
-  const job = jobs[entry.id];
+  const job = useJob(entry.id);
   const failed = job && "error" in job;
   const busy = job && !failed;
   const latest = catalog[entry.id] ?? entry;
@@ -256,7 +261,7 @@ function useMainItems(entry: Entry, onOpen: () => void): { main?: Item; top: Ite
     ? // A local app has nothing to download: Try again plays it again.
       { text: t`Try again`, act: () => (install?.local ? (dismiss(entry.id), void play(entry.id)) : void get(entry)) }
     : busy
-      ? { text: job.phase === "installing" ? t`Installing…` : percent === null ? t`Downloading…` : t`Downloading ${percent}%`, act: () => {}, disabled: true }
+      ? { text: job.phase === "installing" ? t`Installing…` : job.phase === "waiting" ? t`Waiting to download…` : percent === null ? t`Downloading…` : t`Downloading ${percent}%`, act: () => {}, disabled: true }
       : install
         ? { text: t({ message: "Play", comment: "Menu item that starts an installed app" }), act: () => void play(entry.id), icon: "play" }
         : canGet(entry, config.os)
@@ -309,45 +314,51 @@ function MainItem({ main, onClick, onPointerMove }: { main: Item; onClick: () =>
 function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () => void; close: () => void; escape: { current: (() => boolean) | null } }) {
   const { config, installs, jobs, catalog, collections, library, settings, setSettings, get, play, reinstall, cancel, dismiss, confirmUninstall, askRename, askName, askManage, askAddFiles, changeVersion, locateInstall, remove, saveCollection, setNotice, setLaunch, setTags, askPlace, appMoves, consoleNames } = useLauncher();
   const [sub, setSub] = useState<Sub | null>(null);
-  // Where the open submenu sits: beside the menu, or under its item where neither side has room (a phone).
-  const [place, setPlace] = useState<{ key: Sub["key"]; side: "right" | "left" | "below"; top: number }>();
+  // Where each submenu sits: beside its menu, or under its item where neither side has room (a phone). Kept for each one so Manage stays put behind Add to Steam.
+  const [places, setPlaces] = useState<Partial<Record<Sub["key"], Place>>>({});
   const [name, setName] = useState("");
   const [newTag, setNewTag] = useState("");
   // The programs in the app's folder, looked for as Play with opens.
   const [found, setFound] = useState<string[] | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const subMenu = useRef<HTMLDivElement>(null);
+  const steamSubMenu = useRef<HTMLDivElement>(null);
   const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
   const trigger = (key: Sub["key"]) => root.current?.querySelector<HTMLElement>(`[data-sub="${key}"]`);
+  // Manage stays open behind its Add to Steam submenu, so its item stays lit and Back steps into it, not out of the menu.
+  const showing = (key: Sub["key"]) => sub?.key === key || (key === "manage" && sub?.key === "steam");
   // Escape and Back close an open submenu first, its item keeping focus.
   escape.current = () => {
     if (!sub) return false;
     trigger(sub.key)?.focus();
-    setSub(null);
+    // Back out of Add to Steam into Manage, rather than shutting the menu.
+    setSub(sub.key === "steam" ? { key: "manage", by: "click" } : null);
     return true;
   };
   useLayoutEffect(() => {
-    const el = subMenu.current;
+    if (!sub) return;
+    const el = sub.key === "steam" ? steamSubMenu.current : subMenu.current;
     const panel = el?.offsetParent;
-    const item = sub && trigger(sub.key);
+    const item = trigger(sub.key);
     if (!el || !panel || !item) return;
-    if (place?.key !== sub.key) {
+    if (!places[sub.key]) {
       // The interface size zooms the page; the submenu's place is set in unzoomed pixels (zoom.ts).
       const [z, box] = [boxZoom(), windowBox()];
       const p = panel.getBoundingClientRect();
       const width = el.offsetWidth * z + 8;
       const side = box.width - p.right >= width ? "right" : p.left >= width ? "left" : "below";
       // Level with its item (less the menu's padding and border), kept above the bottom of the window.
-      const top = Math.max(8 - p.top / z, Math.min(item.offsetTop - 7, (box.height - p.top) / z - el.offsetHeight - 8));
-      setPlace({ key: sub.key, side, top });
+      const boxOfItem = item.getBoundingClientRect();
+      const top = Math.max(8 - p.top / z, Math.min((boxOfItem.top - p.top) / z - 7, (box.height - p.top) / z - el.offsetHeight - 8));
+      setPlaces((p0) => ({ ...p0, [sub.key]: { side, top } }));
     }
     // Once it shows: a hidden control can't take focus.
     else if (sub.focus) {
       el.querySelector<HTMLElement>("[data-item]")?.focus();
       setSub({ ...sub, focus: false });
     }
-  }, [sub, place]);
+  }, [sub, places]);
 
   const install = installs[entry.id];
   // Play with: for an app in its own folder, not one the player added from where it is, or one its Windows installer put elsewhere.
@@ -361,7 +372,7 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
   const busy = job && !failed;
   const latest = catalog[entry.id] ?? entry;
   const hidden = settings.hidden?.includes(entry.id);
-  const shortcut = (make: typeof native.createShortcut) =>
+  const shortcut = (make: (request: ShortcutRequest) => Promise<string>) =>
     make(shortcutRequest(entry, install!, settings)).then(
       (text) => setNotice(text),
       (e) => setNotice(String(e), { stays: true }),
@@ -384,12 +395,12 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
     else if (movable(install)) manage.push({ text: t`Move to…`, act: () => askPlace(entry) });
     else if (!install && canGet(latest, config.os) && !pulledVerified(latest)) manage.push({ text: t`Install to…`, act: () => askPlace(entry) });
   }
-  if (install && shortcutsOn(config.os))
-    manage.push(
-      { text: t`Desktop shortcut`, act: () => void shortcut(native.createShortcut) },
-      // Steam running Quiver can't take a shortcut on Windows (lib.rs): greyed, saying why, rather than failing once it's pressed. On Linux it can.
-      config.steamRunsUs && config.os !== "linux" ? { text: t`Add to Steam`, act: () => {}, disabled: true, note: steamRunsUsNote() } : { text: t`Add to Steam`, act: () => void shortcut(native.addToSteam) },
-    );
+  if (install && shortcutsOn(config.os)) {
+    manage.push({ text: t`Desktop shortcut`, act: () => void shortcut(native.createShortcut) });
+    // Steam running Quiver can't take a shortcut on Windows (lib.rs): greyed, saying why, rather than failing once it's pressed. On Linux it can.
+    if (config.steamRunsUs && config.os !== "linux") manage.push({ text: t`Add to Steam`, act: () => {}, disabled: true, note: steamRunsUsNote() });
+    else manage.push({ text: t`Add to Steam`, act: () => {}, sub: "steam" });
+  }
   if (install?.installer && !busy) manage.push({ text: t`Run installer again`, act: () => void reinstall(entry.id) });
   // Every release, verified or not, as the app's page has them: the player's own files have none.
   if (!isLocal(entry.id) && !install?.local && !busy) manage.push({ text: install ? t`Change version…` : t`Choose a version…`, act: () => changeVersion(entry) });
@@ -487,7 +498,8 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
   };
   // Heading for the open submenu: inside the triangle from where the pointer was to the submenu's near edge (a little taller than it, for a hand that isn't steady).
   const heading = (x: number, y: number) => {
-    const el = subMenu.current;
+    const el = sub?.key === "steam" ? steamSubMenu.current : subMenu.current;
+    const place = sub && places[sub.key];
     const from = trail.current[0];
     if (!el || !from || !place || place.side === "below" || (from[0] === x && from[1] === y)) return false;
     const r = el.getBoundingClientRect();
@@ -499,14 +511,17 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
     return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
   };
   const choose = (act: () => void) => () => (close(), act());
-  const item = ({ text, act, kind, disabled, note }: Item, inSub = false): ReactNode => (
-    <Fragment key={text}>
-      <button type="button" role="menuitem" data-item className={kind} disabled={disabled} onClick={choose(act)} onPointerMove={inSub ? undefined : hover()}>
-        {text}
-      </button>
-      {note && <p className="game-menu-note">{note}</p>}
-    </Fragment>
-  );
+  const item = ({ text, act, kind, disabled, note, sub: open }: Item, inSub = false): ReactNode =>
+    open ? (
+      <Fragment key={text}>{opens(open, text)}</Fragment>
+    ) : (
+      <Fragment key={text}>
+        <button type="button" role="menuitem" data-item className={kind} disabled={disabled} onClick={choose(act)} onPointerMove={inSub ? undefined : hover()}>
+          {text}
+        </button>
+        {note && <p className="game-menu-note">{note}</p>}
+      </Fragment>
+    );
   const opens = (key: Sub["key"], text: string) => (
     <button
       type="button"
@@ -514,28 +529,46 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
       data-item
       data-sub={key}
       aria-haspopup="menu"
-      aria-expanded={sub?.key === key}
+      aria-expanded={showing(key)}
       // A click opens it; a second one, or Confirm on a controller, closes it. Opened from a key or a controller, its first item takes focus.
-      onClick={(e) => (sub?.key === key && sub.by === "click" ? setSub(null) : setSub({ key, by: "click", focus: e.detail === 0 }))}
+      onClick={(e) => {
+        if (sub?.key === key && sub.by === "click") setSub(key === "steam" ? { key: "manage", by: "click" } : null);
+        else if (key === "manage" && sub?.key === "steam") setSub({ key: "manage", by: "click" });
+        else setSub({ key, by: "click", focus: e.detail === 0 });
+      }}
       onPointerMove={hover(key)}
     >
       {text}
       <ChevronRight size={14} className="game-menu-arrow" aria-hidden="true" />
     </button>
   );
-  const submenu = (key: Sub["key"], label: string, children: ReactNode, className = "") =>
-    sub?.key === key && (
-      <div
-        ref={subMenu}
-        className={`game-submenu ${place?.key === key ? place.side : "right"} ${className}`}
-        role="menu"
-        aria-label={label}
-        style={place?.key === key ? (place.side === "below" ? undefined : { top: place.top }) : { visibility: "hidden" }}
-        onPointerEnter={() => clearTimeout(pending.current)}
-      >
-        {children}
-      </div>
+  const submenu = (key: Sub["key"], label: string, children: ReactNode, className = "") => {
+    const here = places[key];
+    return (
+      showing(key) && (
+        <div
+          ref={key === "steam" ? steamSubMenu : subMenu}
+          className={`game-submenu ${here?.side ?? "right"} ${className}`}
+          role="menu"
+          aria-label={label}
+          style={here ? (here.side === "below" ? undefined : { top: here.top }) : { visibility: "hidden" }}
+          onPointerEnter={() => clearTimeout(pending.current)}
+        >
+          {children}
+        </div>
+      )
     );
+  };
+  // A submenu of Manage, so its choices sit beside the item that opened them and Manage stays visible behind them.
+  const steamChoices = submenu(
+    "steam",
+    t`Add to Steam`,
+    <>
+      {item({ text: t`Launch through Quiver`, act: () => void shortcut((r) => native.addToSteam(r)) }, true)}
+      {item({ text: t`Bypass Quiver (no cloud saves)`, act: () => void shortcut((r) => native.addToSteam(r, true)) }, true)}
+    </>,
+    "steam",
+  );
 
   // Up and down go through the items in the list the focus is in, round again at the end; right goes into a submenu, left back out.
   const keys = (e: KeyEvent<HTMLDivElement>) => {
@@ -665,7 +698,12 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
         "manage",
         t({ message: "Manage", comment: "Menu item opening an app's folder, shortcuts and uninstalling" }),
         <>
-          {manage.map((i) => item(i, true))}
+          {manage.map((i) => (
+            <Fragment key={i.text}>
+              {item(i, true)}
+              {i.sub === "steam" && steamChoices}
+            </Fragment>
+          ))}
           <hr />
           {leave.map((i) => item(i, true))}
           {/* The rest of what the app's page has under Manage: its mods, launch options, updates and artwork. */}
