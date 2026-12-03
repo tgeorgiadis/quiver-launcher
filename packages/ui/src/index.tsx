@@ -259,8 +259,14 @@ export function relativeTime(time: number, now = Date.now()) {
 export const isStale = (lastReleaseAt: number | undefined, now = Date.now()) =>
   lastReleaseAt !== undefined && now - lastReleaseAt > STALE_AFTER_MS;
 export const isNew = (addedAt: number, now = Date.now()) => now - addedAt < NEW_FOR_MS;
-export const fullDate = (time: number) =>
-  new Date(time).toLocaleDateString(i18n.locale, { year: "numeric", month: "short", day: "numeric" });
+// One way of writing them for each language, kept: made anew for each date, it was most of each card's drawing, and
+// Browse's front page draws some 200 cards at once.
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+export const fullDate = (time: number) => {
+  let format = dateFormats.get(i18n.locale);
+  if (!format) dateFormats.set(i18n.locale, (format = new Intl.DateTimeFormat(i18n.locale, { year: "numeric", month: "short", day: "numeric" })));
+  return format.format(time);
+};
 
 /**
  * One-line text that truncates with an ellipsis, then scrolls back and forth
