@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { beforePlay, decide, fetchCopy, fromNewer, lastSent, onSent, restoreBackup, retries, RETRY_AFTER, sendBackup, sendCurrent, usable, type CloudApi, type CloudCopy, type CloudMine } from "./cloud-saves";
+import { beforePlay, decide, fetchCopy, fromNewer, lastSent, loadsAnywhere, onSent, restoreBackup, retries, RETRY_AFTER, sendBackup, sendCurrent, usable, type CloudApi, type CloudCopy, type CloudMine } from "./cloud-saves";
 import type { SaveBackup, SavePlace, SavesCloud, SavesOf } from "./native";
 
 const of: SavesOf = { id: "e1", folder: "Game", wine: false, locations: [], names: ["Game"] };
@@ -59,6 +59,14 @@ it("only uses a copy from another system when the app's saves load anywhere", ()
   expect(usable(copies, "windows", false)?.hash).toBe(B);
   expect(usable(copies, "windows", true)?.hash).toBe(A);
   expect(usable(copies, "macos", undefined)).toBeUndefined();
+  // The catalog's word, yes or no; where it doesn't say, the player's for this app on this computer.
+  const saves = (crossPlatform?: boolean) => ({ launcher: { folderName: "Game", filesToAdd: [], saves: { locations: [], crossPlatform } } });
+  expect(loadsAnywhere(saves(true), undefined)).toBe(true);
+  expect(loadsAnywhere(saves(), true)).toBe(true);
+  expect(loadsAnywhere(saves(false), true)).toBe(false);
+  expect(loadsAnywhere(saves(true), false)).toBe(true);
+  expect(loadsAnywhere(saves(), undefined)).toBe(false);
+  expect(loadsAnywhere(saves(false), false)).toBe(false);
 });
 
 it("sends a backup: asks for a link, uploads to it, confirms, and remembers they match", async () => {
@@ -135,6 +143,10 @@ it("puts the account's newer copy in place when the saves here haven't changed",
   const linux = world({ state: { hash: A, synced: A, off: false, os: "windows" }, copies: [copy(B, { os: "linux" })] });
   expect(await beforePlay(of, entry, linux.via)).toEqual({ go: true });
   expect(linux.api.download).not.toHaveBeenCalled();
+  // Unless the player said this app's saves work on their other systems.
+  const anywhere = world({ state: { hash: A, synced: A, off: false, os: "windows", anywhere: true }, copies: [copy(B, { os: "linux" })] });
+  expect((await beforePlay(of, entry, anywhere.via)).fetched?.hash).toBe(B);
+  expect(anywhere.api.download).toHaveBeenCalledWith("copy-b");
 });
 
 it("starts the app anyway when the account's copy can't be put in place, and says so", async () => {

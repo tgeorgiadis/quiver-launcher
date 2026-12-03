@@ -192,6 +192,12 @@ export async function sendBackup(of: SavesOf, entryId: string, backup: SaveBacku
   }
 }
 
+/**
+ * Whether an app's saves load on any system: as the catalog says, yes or no; where it doesn't say, as the player said
+ * for this app on this computer (its Saves tab).
+ */
+export const loadsAnywhere = (entry: Pick<Entry, "launcher">, player: boolean | undefined) => entry.launcher?.saves?.crossPlatform ?? player === true;
+
 /** The account's newest copy this computer can use: one from the same system, or any when the app's saves load anywhere. */
 export const usable = (copies: CloudCopy[], os: string, crossPlatform: boolean | undefined) => copies.find((copy) => copy.os === os || crossPlatform === true);
 
@@ -266,7 +272,7 @@ export function fromNewer(made: string | undefined, installed: string | undefine
  */
 export type Elsewhere = {
   /** The saves here beside the copies kept there, newest first. Null when it isn't used for this app, or can't be reached now: the app starts as it is. */
-  look: () => Promise<{ hash?: string | null; synced?: string | null; os: string; copies: CloudCopy[] } | null>;
+  look: () => Promise<{ hash?: string | null; synced?: string | null; os: string; copies: CloudCopy[]; anywhere?: boolean } | null>;
   /** Takes one of its copies in among the app's backups, where Restore can put it back. */
   take: (copy: CloudCopy) => Promise<SaveBackup>;
   /** Remembers that saves with this checksum match its newest copy. */
@@ -320,7 +326,7 @@ export async function inLine(
   const { from } = elsewhere;
   const state = await elsewhere.look().catch(() => null);
   if (!state) return { go: true };
-  const newest = usable(state.copies, state.os, entry.launcher?.saves?.crossPlatform);
+  const newest = usable(state.copies, state.os, loadsAnywhere(entry, state.anywhere));
   const hereNow = async () => (await via.native.savesInfo(of).catch(() => null))?.backups.find((b) => b.hash === state.hash);
   /** This computer's saves stay: the other copy has been seen, so it isn't asked about again, and these go up. */
   const keepHere = async (copy: CloudCopy) => {

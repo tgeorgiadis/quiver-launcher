@@ -196,6 +196,16 @@ export function SavesTab({ entry }: { entry: Entry }) {
       await native.savesChoose(of);
       return null;
     });
+  /**
+   * Whether the player says if this app's saves load on any system: only when the catalog doesn't say (yes or no), and
+   * cloud saves or a sync folder could bring them a copy made on another system.
+   */
+  const asksAnywhere = known.launcher?.saves?.crossPlatform === undefined && (cloudOn || Boolean(folder));
+  const setAnywhere = (anywhere: boolean) =>
+    run(async () => {
+      await native.savesAnywhere(of, anywhere);
+      return null;
+    });
 
   const source =
     info.from === "you"
@@ -521,6 +531,17 @@ export function SavesTab({ entry }: { entry: Entry }) {
       </div>
       {cloudPart()}
       {folderPart()}
+      {asksAnywhere && (
+        <div className="panel-group saves-anywhere">
+          <label className="toggle">
+            <input type="checkbox" checked={Boolean(info.anywhere)} disabled={busy} onChange={(e) => setAnywhere(e.target.checked)} />
+            <Trans>These saves work on my other systems too</Trans>
+          </label>
+          <p className="muted save-source">
+            <Trans>Before you play, Quiver also uses saves from your other computers, even ones on Windows, Linux or macOS. Only turn this on if the game uses the same save files on each.</Trans>
+          </p>
+        </div>
+      )}
     </section>
   );
 }

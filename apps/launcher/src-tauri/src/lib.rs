@@ -779,6 +779,8 @@ struct SavesInfo {
     backups: Vec<saves::Backup>,
     /// The player switched cloud saves off for this app.
     cloud_off: bool,
+    /// The player said this app's saves load on any system.
+    anywhere: bool,
     /// Signs that the places hold more than saves (saves::looks), for the tab to ask about.
     look: Option<saves::Look>,
 }
@@ -826,7 +828,7 @@ fn saves_shown(data: &Data, of: &SavesOf) -> Result<SavesInfo, String> {
     let state = saves::state(&store);
     let (places, from) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let look = saves::looks(&store, &state, &places);
-    Ok(SavesInfo { places: saves::shown(&places, &roots, &saves::chosen_abs(&state)), from, backups: saves::list(&store), cloud_off: state.cloud_off, look })
+    Ok(SavesInfo { places: saves::shown(&places, &roots, &saves::chosen_abs(&state)), from, backups: saves::list(&store), cloud_off: state.cloud_off, anywhere: state.anywhere, look })
 }
 
 /// Where an app's saves are and its backups, for its Saves tab.
@@ -984,6 +986,8 @@ struct SavesCloud {
     /// The player switched cloud saves off for this app.
     off: bool,
     os: &'static str,
+    /// The player said this app's saves load on any system.
+    anywhere: bool,
 }
 
 #[tauri::command]
@@ -993,7 +997,7 @@ async fn saves_cloud(data: State<'_, Data>, of: SavesOf) -> Result<SavesCloud, S
     let (places, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
     let hash = saves::current_hash(&places, &roots, &saves::chosen_abs(&state))?;
-    Ok(SavesCloud { hash, synced: state.synced, off: state.cloud_off, os })
+    Ok(SavesCloud { hash, synced: state.synced, off: state.cloud_off, os, anywhere: state.anywhere })
 }
 
 /// Remembers that the saves with this checksum match the account's newest copy, or with none that nothing does.
@@ -1016,6 +1020,16 @@ async fn saves_cloud_off(data: State<'_, Data>, of: SavesOf, off: bool) -> Resul
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
     let mut state = saves::state(&store);
     state.cloud_off = off;
+    saves::set_state(&store, &state)
+}
+
+/// Says whether one app's saves load on any system, for when the catalog doesn't say.
+#[tauri::command]
+async fn saves_anywhere(data: State<'_, Data>, of: SavesOf, anywhere: bool) -> Result<(), String> {
+    let (_, store, _) = saves_at(&data, &of)?;
+    let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut state = saves::state(&store);
+    state.anywhere = anywhere;
     saves::set_state(&store, &state)
 }
 
@@ -1146,6 +1160,8 @@ struct SavesFolder {
     there: bool,
     /// The folder's backups of the app, newest first. The first arrived whole.
     copies: Vec<sync_folder::Kept>,
+    /// The player said this app's saves load on any system.
+    anywhere: bool,
 }
 
 #[tauri::command]
@@ -1155,9 +1171,10 @@ async fn saves_folder_state(data: State<'_, Data>, of: SavesOf, folder: String) 
     let (places, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
     let hash = saves::current_hash(&places, &roots, &saves::chosen_abs(&state))?;
+    let anywhere = state.anywhere;
     let synced = state.folder_synced.filter(|s| s.folder == folder).map(|s| s.hash);
     let at = Path::new(&folder);
-    Ok(SavesFolder { hash, synced, os, there: at.is_dir(), copies: sync_folder::list(at, &of.id, true) })
+    Ok(SavesFolder { hash, synced, os, there: at.is_dir(), copies: sync_folder::list(at, &of.id, true), anywhere })
 }
 
 /// Remembers that the saves with this checksum match the newest backup in this sync folder, or with none that
@@ -3498,6 +3515,7 @@ pub fn run() {
             saves_cloud,
             saves_synced,
             saves_cloud_off,
+            saves_anywhere,
             saves_upload,
             saves_download,
             saves_folder_choose,

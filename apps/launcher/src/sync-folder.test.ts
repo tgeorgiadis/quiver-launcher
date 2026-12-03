@@ -113,6 +113,9 @@ it("only uses another system's saves by itself when the app's saves load anywher
   expect(w.native.savesFolderTake).not.toHaveBeenCalled();
   const anywhere = { ...entry, launcher: { ...entry.launcher, saves: { locations: [], crossPlatform: true } } };
   expect((await folderBeforePlay(of, anywhere, FOLDER, w.via)).fetched?.hash).toBe(B);
+  // Or the player said so for this app on this computer.
+  const said = world({ state: { hash: A, synced: A, anywhere: true, copies: [kept(B, { os: "linux" })] } });
+  expect((await folderBeforePlay(of, entry, FOLDER, said.via)).fetched?.hash).toBe(B);
 });
 
 it("starts the app with the saves here when the folder's can't be taken", async () => {
