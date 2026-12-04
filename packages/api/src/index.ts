@@ -132,6 +132,11 @@ export type BasedOn = {
 export type Entry = {
   id: string;
   catalogId?: string;
+  /**
+   * When the app's catalog card last changed (ms). A page of the catalog can be up to half an hour old, so of two
+   * copies of an app the one changed later is kept.
+   */
+  changedAt?: number;
   slug: string;
   name: string;
   description: string;
