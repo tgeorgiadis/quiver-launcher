@@ -483,6 +483,30 @@ export function captureFailure(step: string, error: unknown, properties?: Proper
   report(new Error(messageOf(error)), { tags: { failure: step }, extra: properties, fingerprint: ["failure", step, groupOf(error)] });
 }
 
+/** The most of what a setup step printed that a report carries. */
+const SETUP_LINES_MAX = 6_000;
+
+/**
+ * A catalog port's own setup step that didn't finish (port_prepare.rs), which the player sees with its last lines:
+ * the app, how it ended, and those lines, so a port whose setup fails for everyone shows up. Not one the player
+ * stopped, nor an app they added themselves, whose name stays theirs.
+ */
+export function captureSetupFailure(
+  app: { slug: string | null; version?: string | null; wine?: boolean },
+  failed: { code: number | null; lines: string[]; stuck: boolean; stopped: boolean; problem: string | null },
+) {
+  if (!app.slug || failed.stopped) return;
+  const how = failed.problem ?? (failed.stuck ? "printed nothing for an hour" : failed.code !== null ? `stopped with code ${failed.code}` : "stopped before it finished");
+  captureFailure("port_prepare", `${app.slug}: Setup step ${failed.problem ? "didn't start: " : ""}${how}`, {
+    slug: app.slug,
+    version: app.version ?? null,
+    wine: Boolean(app.wine),
+    code: failed.code,
+    stuck: failed.stuck,
+    log: failed.lines.join("\n").slice(-SETUP_LINES_MAX),
+  });
+}
+
 /**
  * What says two failures are the same one: not the operating system's sentence, which comes in the player's language,
  * but its error number; and not the versions in the message.

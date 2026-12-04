@@ -492,6 +492,23 @@ test("a failure from the Rust side is told apart by what it says, with what was 
   expect(scope).toEqual({ tags: { failure: "install" }, extra: { slug: "test-port" }, fingerprint: ["failure", "install", "Couldn't unpack <path>"] });
 });
 
+test("a catalog port's failed setup step is reported with how it ended and its last lines, names taken out", async () => {
+  const telemetry = await started();
+  const failed = { code: 2, lines: ["[paths] data: C:\\Users\\Ada Lovelace\\ports\\recompdata", "No game files set up yet"], stuck: false, stopped: false, problem: null };
+  telemetry.captureSetupFailure({ slug: "test-port", version: "v0.8.6", wine: false }, failed);
+  // Not one the player stopped, nor an app of their own.
+  telemetry.captureSetupFailure({ slug: "test-port" }, { ...failed, stopped: true });
+  telemetry.captureSetupFailure({ slug: null }, failed);
+  await settle();
+  expect(sentry.captureException).toHaveBeenCalledTimes(1);
+  const [error, scope] = sentry.captureException.mock.calls[0];
+  expect(error.message).toBe("test-port: Setup step stopped with code 2");
+  expect(scope.tags).toEqual({ failure: "port_prepare" });
+  expect(scope.fingerprint).toEqual(["failure", "port_prepare", "test-port: Setup step stopped with code 2"]);
+  expect(scope.extra).toMatchObject({ slug: "test-port", version: "v0.8.6", code: 2, stuck: false });
+  expect(telemetry.scrubEvent(scope.extra).log).toBe("[paths] data: <path>\nNo game files set up yet");
+});
+
 test.each([
   ["an operating system's error, whatever language it's in", "Couldn't start C:\\a.exe: The requested operation requires elevation. (os error 740)", "Couldn't start C:\\b.exe: 要求された操作には管理者特権が必要です。 (os error 740)"],
   ["versions", "Couldn't install v1.2.0-beta: it broke", "Couldn't install 3.14: it broke"],

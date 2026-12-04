@@ -61,6 +61,12 @@ Errors from before the launcher knows your choice wait in memory until it does. 
 out (or opens on the library recovery screen), they're sent only if usage data was allowed the last time it ran and you
 haven't turned it off on this computer since, so a change made on your account meanwhile counts from its next full start.
 
+When a catalog port's own setup step doesn't finish (the step Play runs first to build the game from your copy),
+that's reported too: the app's slug and version, how the step ended (its exit code, or that it printed nothing for an
+hour), whether it ran through Wine or Proton, and the last lines it printed, which are the ones Quiver shows you (at
+most 6,000 characters), with paths, folders and the computer's user name removed like everything else. A step you
+stopped isn't reported, nor one of an app you added yourself.
+
 When an app closes with an error right after starting, or crashes, Quiver says so and offers to report it. Nothing
 is sent unless you press Send report, and the button is only there for a catalog app while usage data is on. The
 report goes to Sentry like the error reports above, and has the app's slug and version, what happened (the exit
