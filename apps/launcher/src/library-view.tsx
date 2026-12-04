@@ -279,7 +279,15 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       {inSettings && part === "library" && <LibraryLookPreview />}
       {/* Settings' Library cards look: a card from the library as these options have it. */}
       {inSettings && part === "cards" && cards && <LibraryCardSample />}
-      {/* First of all: the banners, off, on or tall, what they show and how many. The sidebar has none. */}
+      {/* First of all: Layout, Grid or List (where the sidebar doesn't fit, the grid is the only layout, and there's no choice to show). */}
+      {showLibrary && !tv && fits && (
+        <ViewSection id="layout" icon={<LayoutGrid size={15} aria-hidden="true" />} title={t({ message: "Layout", comment: "Library View options: heading over Grid or List" })}>
+          <div className="view-choice layout-group" data-tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them.", comment: "Tooltip in the library's View options: Layout" })}>
+            <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => set({ layout })} />
+          </div>
+        </ViewSection>
+      )}
+      {/* Then the banners, off, on or tall, what they show and how many. The sidebar has none. */}
       {showLibrary && cards && (
         <ViewSection id="banners" icon={<GalleryHorizontal size={15} aria-hidden="true" />} title={t({ message: "Banners", comment: "Library view option: Continue playing's banner above the library (Off, On or Tall)" })}>
           <Choice
@@ -355,15 +363,7 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
           />
         </ViewSection>
       )}
-      {/*
-        Layout: Grid or List (where the sidebar doesn't fit, the grid is the only layout, and there's no choice to show).
-        Then Card shape, the cards' picture and their size, for the grid: the sidebar has no cards.
-      */}
-      {showCards && !tv && fits && (
-        <ViewSection id="layout" icon={<LayoutGrid size={15} aria-hidden="true" />} title={t({ message: "Layout", comment: "Library View options: heading over Grid or List" })}>
-          <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => set({ layout })} tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them.", comment: "Tooltip in the library's View options: Layout" })} />
-        </ViewSection>
-      )}
+      {/* Card shape: the cards' picture and their size, for the grid (the sidebar has no cards). */}
       {showCards && !tv && cards && (
         <ViewSection id="card-shape" icon={<RectangleVertical size={15} aria-hidden="true" />} title={t({ message: "Card shape", comment: "Library View options: heading over the card picture (Cover, Box art, Icon) and the card size" })}>
           <div className="view-choice layout-group" data-tip={t({ message: "The picture the cards show, and how big they are.", comment: "Tooltip in the library's View options: the Card shape box" })}>
