@@ -22,8 +22,8 @@ export type CardImage = "cover" | "box" | "icon";
 export type CardSize = "small" | "medium" | "large";
 /** Which name is the large one on a card: the game's, or the app's (the port's). */
 export type NameOrder = "game" | "app";
-/** What a mouse's click on a library card does (Clicking a card): open its page, or press its Play or Install. */
-export type CardClick = "page" | "play";
+/** What a mouse's click on a library card does (Clicking a card): open its page, press its Play or Install, or nothing. */
+export type CardClick = "page" | "play" | "none";
 export type LibraryView = {
   layout: Layout;
   /** The grid's playlists: along the top, or a side panel (wide windows only, not TV mode), or nowhere ("none"). */
@@ -47,7 +47,7 @@ export type LibraryView = {
   greyUninstalled: boolean;
   /** A card's main button (Play, Install): dark and frosted, or blue as before. */
   cardButton: "dark" | "blue";
-  /** What a mouse's click on a library card does: open the app's page, or press its main button (Play, Install). */
+  /** What a mouse's click on a library card does: open the app's page, press its main button (Play, Install), or nothing (only its buttons do). */
   cardClick: CardClick;
   /** The library's search bar: small, medium or large (0 to 2), with a little more room above and below it as it grows. */
   searchSize: number;
@@ -142,7 +142,7 @@ export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardF
  * so the preview's cards are the library's.
  */
 export const libraryGridClass = (view: LibraryView) =>
-  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.cardClick === "play" ? " click-play" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
+  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.cardClick === "page" ? "" : ` click-${view.cardClick}`}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
 /** And its style: the lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names), and the hover's look. */
 export const libraryGridStyle = (view: LibraryView) => ({
   "--tile-lines": view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0),
@@ -247,7 +247,7 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     searchSize: typeof saved?.searchSize === "number" && [0, 1, 2].includes(saved.searchSize) ? saved.searchSize : DEFAULT_VIEW.searchSize,
     searchAlign: saved?.searchAlign === "left" ? "left" : DEFAULT_VIEW.searchAlign,
     cardButton: saved?.cardButton === "blue" ? "blue" : DEFAULT_VIEW.cardButton,
-    cardClick: saved?.cardClick === "play" ? "play" : DEFAULT_VIEW.cardClick,
+    cardClick: saved?.cardClick === "play" || saved?.cardClick === "none" ? saved.cardClick : DEFAULT_VIEW.cardClick,
     cardFont: CARD_FONTS.some(([f]) => f === saved?.cardFont) ? (saved!.cardFont as CardFont) : DEFAULT_VIEW.cardFont,
     hoverDarken: hoverLevel(saved?.hoverDarken, DEFAULT_VIEW.hoverDarken),
     hoverBlur: hoverLevel(saved?.hoverBlur, DEFAULT_VIEW.hoverBlur),

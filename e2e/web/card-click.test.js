@@ -1,6 +1,7 @@
 /**
  * Clicking a library card with the mouse (View options → Card options → Clicking a card, library-tile.tsx): its app
- * page, as before the redesign, unless the player picks Play / Install, when the click presses the card's main button.
+ * page, as before the redesign, unless the player picks Play / Install, when the click presses the card's main button,
+ * or Nothing, when only the card's buttons do anything.
  * The buttons that show on hover (App page, Play) work either way.
  */
 import { after, test } from "node:test";
@@ -53,6 +54,25 @@ test("with Play / Install, a click plays an installed app and installs one that 
     assert.equal(await pageOpen(page), 0, "no app page opened");
     // The hover's App page button still opens it.
     await card(page, "test-port").hover();
+    await card(page, "test-port").locator(".tile-info").click();
+    await s.until(async () => (await pageOpen(page)) === 1);
+    assert.deepEqual(s.errors, []);
+  } finally {
+    await s.close();
+  }
+});
+
+test("with Nothing, a click on a card does nothing, and its buttons still work", async () => {
+  const s = await open({ cardClick: "none" });
+  const { page } = s;
+  try {
+    await card(page, "test-port").click();
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
+    assert.equal(await pageOpen(page), 0, "no app page opened");
+    assert.equal(await calls(page, "launch"), 0, "not played");
+    await card(page, "test-port").hover();
+    await card(page, "test-port").locator(".tile-play").click();
+    await s.until(async () => (await calls(page, "launch")) === 1);
     await card(page, "test-port").locator(".tile-info").click();
     await s.until(async () => (await pageOpen(page)) === 1);
     assert.deepEqual(s.errors, []);

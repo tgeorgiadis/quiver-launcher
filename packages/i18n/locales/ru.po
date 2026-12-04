@@ -5977,6 +5977,11 @@ msgctxt "README callout"
 msgid "Note"
 msgstr "Примечание"
 
+#. Library view option, Clicking a card: a click on the card does nothing, only the buttons on it do
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Nothing"
+msgstr ""
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Nothing changed since the last backup."
 msgstr "С последней копии ничего не изменилось."
@@ -9818,7 +9823,7 @@ msgstr "Добро пожаловать в Quiver Launcher!"
 
 #. Tooltip in the library's View options: Clicking a card
 #: ../../apps/launcher/src/library-view.tsx
-msgid "What a click on a card does: open its app page, or press its Play or Install button. The buttons that show on hover do the rest either way."
+msgid "What a click on a card does: open its app page, press its Play or Install button, or nothing. The buttons that show on hover work whichever you pick."
 msgstr ""
 
 #: ../../apps/launcher/src/old-library.tsx

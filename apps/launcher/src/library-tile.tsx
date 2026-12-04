@@ -39,12 +39,16 @@ const byMouse = (e: { detail: number; nativeEvent: Event }) => e.detail > 0 && !
  * Clicking a card: Play / Install (the grid's click-play, view.ts). A mouse's click on the card itself presses its main
  * button (Play, Install, a game's Choose…) in place of opening its page or list. Not one downloading (its button there
  * would cancel it), withdrawn, or with no such button: those open as before. Keys, a controller, a finger, TV mode and
- * selecting apps (library-ticking.tsx, ahead of this) are as before.
+ * selecting apps (library-ticking.tsx, ahead of this) are as before. Nothing (click-none): the click does nothing.
  */
 function clickPlays(e: ReactMouseEvent<HTMLElement>) {
   const card = e.currentTarget;
-  if (!byMouse(e) || e.button !== 0 || !(e.target instanceof Element) || !e.target.closest(".card-open") || !card.closest(".click-play")) return;
-  if (card.hasAttribute("data-busy") || card.hasAttribute("data-withdrawn") || card.closest("[data-ticking], .tv-mode")) return;
+  if (!byMouse(e) || e.button !== 0 || !(e.target instanceof Element) || !e.target.closest(".card-open") || card.closest("[data-ticking], .tv-mode")) return;
+  const grid = card.closest(".click-play, .click-none");
+  if (!grid) return;
+  // Nothing: only the card's buttons do anything (as the redesign had it).
+  if (grid.matches(".click-none")) return void (e.preventDefault(), e.stopPropagation());
+  if (card.hasAttribute("data-busy") || card.hasAttribute("data-withdrawn")) return;
   const main = card.querySelector<HTMLElement>(".tile-main .tile-play:not(.tile-add):not(:disabled)");
   if (!main) return;
   e.preventDefault();

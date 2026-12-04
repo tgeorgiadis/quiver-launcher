@@ -398,7 +398,7 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
             options={CARD_CLICKS}
             value={view.cardClick}
             onChange={(cardClick) => set({ cardClick })}
-            tip={t({ message: "What a click on a card does: open its app page, or press its Play or Install button. The buttons that show on hover do the rest either way.", comment: "Tooltip in the library's View options: Clicking a card" })}
+            tip={t({ message: "What a click on a card does: open its app page, press its Play or Install button, or nothing. The buttons that show on hover work whichever you pick.", comment: "Tooltip in the library's View options: Clicking a card" })}
           />
           <label className="toggle" data-tip={t({ message: "Apps that play the same game share one card, which lists them. While it's on, those cards show the game's name, so Large name can't be changed.", comment: "Tooltip in the library's View options: Combine same game" })}>
             <input type="checkbox" checked={view.byGame} onChange={(e) => set({ byGame: e.target.checked })} />
@@ -503,6 +503,7 @@ const CARD_BUTTONS: ["dark" | "blue", MessageDescriptor][] = [
 const CARD_CLICKS: [CardClick, MessageDescriptor][] = [
   ["page", msg({ message: "App page", comment: "Library view option, Clicking a card: opens the app's page" })],
   ["play", msg({ message: "Play / Install", comment: "Library view option, Clicking a card: plays the app, or installs it when it isn't installed" })],
+  ["none", msg({ message: "Nothing", comment: "Library view option, Clicking a card: a click on the card does nothing, only the buttons on it do" })],
 ];
 const LAYOUT_ICONS: Record<LibraryView["layout"], ReactNode> = { grid: <LayoutGrid size={15} aria-hidden="true" />, sidebar: <List size={15} aria-hidden="true" /> };
 const PLAYLISTS_ICONS: Record<PlaylistsPlace, ReactNode> = { top: <PanelTop size={15} aria-hidden="true" />, side: <PanelLeft size={15} aria-hidden="true" />, none: <EyeOff size={15} aria-hidden="true" /> };
