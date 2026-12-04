@@ -4,6 +4,9 @@
     <!-- Installing and uninstalling the apps Quiver downloads (ApkPlugin.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Staying running while a GitHub or Discord sign-in waits in the browser (SignInService.kt). Granted at install. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Seeing which of them are installed, and starting them. -->
     <queries>
@@ -33,6 +36,15 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".SignInService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits for the browser to hand back a GitHub or Discord sign-in, which comes to an address the app listens on." />
+        </service>
 
         <provider
           android:name="androidx.core.content.FileProvider"

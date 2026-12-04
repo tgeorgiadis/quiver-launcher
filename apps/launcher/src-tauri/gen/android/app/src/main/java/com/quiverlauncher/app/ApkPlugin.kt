@@ -118,6 +118,24 @@ class ApkPlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
+  /** Keeps Quiver running while a GitHub or Discord sign-in waits in the browser (SignInService). */
+  @Command
+  fun signInWaiting(invoke: Invoke) {
+    try {
+      SignInService.start(activity)
+      invoke.resolve()
+    } catch (e: Exception) {
+      invoke.reject("Couldn't keep Quiver running for the sign-in: ${e.message}")
+    }
+  }
+
+  /** The sign-in is over: Android may pause Quiver in the background again. */
+  @Command
+  fun signInDone(invoke: Invoke) {
+    SignInService.stop()
+    invoke.resolve()
+  }
+
   /** Puts Quiver behind the other apps, as Home does, rather than closing it. */
   @Command
   fun toBackground(invoke: Invoke) {
