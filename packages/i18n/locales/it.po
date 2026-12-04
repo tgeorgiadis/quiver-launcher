@@ -9,8 +9,8 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #: ../../apps/launcher/src/ways-to-play.tsx
-msgid "\"Runs well\" is the share of players who said it runs well for them."
-msgstr "«Funziona bene» è la quota di giocatori che hanno detto che per loro funziona bene."
+msgid "\"Runs well\" is the share of players who said it runs great, or runs well with minor issues, for them."
+msgstr "«Funziona bene» è la quota di giocatori che hanno detto che per loro funziona benissimo, o bene con problemi minori."
 
 #. Beside Launch options: the player changed them
 #: ../../apps/launcher/src/launch-options.tsx
@@ -553,14 +553,6 @@ msgstr "{hours, plural, one {È nel suo periodo di attesa di 48 ore, che termina
 msgid "{hours, plural, one {not offered yet · available in about # hour} other {not offered yet · available in about # hours}}"
 msgstr "{hours, plural, one {non ancora proposta · disponibile tra circa # ora} other {non ancora proposta · disponibile tra circa # ore}}"
 
-#: ../../apps/launcher/src/detail.tsx
-msgid "{issues, plural, one {# has issues} other {# have issues}}"
-msgstr "{issues, plural, one {# ha problemi} other {# hanno problemi}}"
-
-#: ../ui/src/index.tsx
-msgid "{issues, plural, one {# with issues} other {# with issues}}"
-msgstr "{issues, plural, one {# con problemi} other {# con problemi}}"
-
 #: ../../apps/launcher/src/mods.tsx
 msgid "{kb} KB"
 msgstr "{kb} KB"
@@ -601,9 +593,19 @@ msgstr "{left} richieste su {most} rimaste in questo minuto."
 msgid "{listed} and {more} more"
 msgstr "{listed} e altre {more}"
 
+#: ../../apps/launcher/src/detail.tsx
+#: ../ui/src/index.tsx
+msgid "{major, plural, one {# major issues} other {# major issues}}"
+msgstr "{major, plural, one {# con problemi gravi} other {# con problemi gravi}}"
+
 #: ../../apps/launcher/src/mods.tsx
 msgid "{mb} MB"
 msgstr "{mb} MB"
+
+#: ../../apps/launcher/src/detail.tsx
+#: ../ui/src/index.tsx
+msgid "{minor, plural, one {# minor issues} other {# minor issues}}"
+msgstr "{minor, plural, one {# con problemi minori} other {# con problemi minori}}"
 
 #: ../../apps/launcher/src/sidebar.ts
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
@@ -866,12 +868,12 @@ msgid "{release} is less than 48 hours old. You've chosen to wait 48 hours for u
 msgstr "{release} ha meno di 48 ore. Hai scelto di aspettare 48 ore per gli aggiornamenti, così, se una versione si rivela dannosa, Quiver ha il tempo di ritirarla prima che ti raggiunga. Installandola ora salti questa attesa."
 
 #: ../ui/src/index.tsx
-msgid "{runs, plural, one {# runs well} other {# run well}}"
-msgstr "{runs, plural, one {# funziona bene} other {# funzionano bene}}"
+msgid "{runs, plural, one {# runs great} other {# run great}}"
+msgstr "{runs, plural, one {# funziona benissimo} other {# funzionano benissimo}}"
 
 #: ../../apps/launcher/src/detail.tsx
-msgid "{runs, plural, one {# runs well} other {# runs well}}"
-msgstr "{runs, plural, one {# funziona bene} other {# funzionano bene}}"
+msgid "{runs, plural, one {# runs great} other {# runs great}}"
+msgstr "{runs, plural, one {# funziona benissimo} other {# funzionano benissimo}}"
 
 #. The share of players who said an app runs well, on a list of a game's apps
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -916,17 +918,14 @@ msgstr "{tb} TB"
 msgid "{there, plural, one {This folder already has saves of # app. Quiver offers them when you start it here.} other {This folder already has saves of # apps. Quiver offers them when you start those apps here.}}"
 msgstr ""
 
-#: ../ui/src/index.tsx
-msgid "{total, plural, one {# player} other {# players}}"
-msgstr "{total, plural, one {# giocatore} other {# giocatori}}"
-
 #: ../../apps/launcher/src/ways-to-play.tsx
+#: ../ui/src/index.tsx
 msgid "{total, plural, one {# report} other {# reports}}"
 msgstr "{total, plural, one {# segnalazione} other {# segnalazioni}}"
 
 #: ../../apps/launcher/src/detail.tsx
-msgid "{total, plural, one {From the newest player feedback: # player tested this version} other {From the newest player feedback: # players tested this version}}"
-msgstr "{total, plural, one {Dai feedback più recenti dei giocatori: # giocatore ha provato questa versione} other {Dai feedback più recenti dei giocatori: # giocatori hanno provato questa versione}}"
+msgid "{total, plural, one {From the newest player feedback: # report on this version} other {From the newest player feedback: # reports on this version}}"
+msgstr "{total, plural, one {Dal feedback più recente dei giocatori: # segnalazione su questa versione} other {Dal feedback più recente dei giocatori: # segnalazioni su questa versione}}"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "{unavailable, plural, one {# of its apps left the catalog.} other {# of its apps left the catalog.}}"
@@ -1117,6 +1116,10 @@ msgstr "Un manutentore ha esaminato il problema che hai segnalato su {app} e ha 
 msgid "A moderator hid your feedback, so others can't see it."
 msgstr "Un moderatore ha nascosto il tuo feedback, quindi gli altri non possono vederlo."
 
+#: ../../apps/launcher/src/feedback.tsx
+msgid "A nearly flawless experience after following the setup on this page."
+msgstr "Un'esperienza quasi perfetta dopo aver seguito la configurazione di questa pagina."
+
 #. Library Group by menu: sorted by name, each first letter starts a row of its own
 #: ../../apps/launcher/src/library-view.tsx
 msgid "A new row for each letter"
@@ -1300,6 +1303,11 @@ msgstr "Aggiungi e ottieni"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Add another folder…"
 msgstr "Aggiungi un'altra cartella…"
+
+#. Button: share feedback on how an app ran on another platform than the ones already done
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Add another platform"
+msgstr "Aggiungi un'altra piattaforma"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Add another system for {name}"
@@ -2967,10 +2975,6 @@ msgstr "Copertina"
 msgid "Cover address"
 msgstr "Indirizzo della copertina"
 
-#: ../../apps/launcher/src/feedback.tsx
-msgid "Crashes, poor performance, broken controls or features, or I had to do extra setup this page didn't mention."
-msgstr "Crash, prestazioni scarse, controlli o funzioni che non vanno, oppure ho dovuto fare una configurazione extra che questa pagina non indicava."
-
 #: ../../apps/launcher/src/repository-tokens.tsx
 msgid "Create a token"
 msgstr ""
@@ -3915,11 +3919,6 @@ msgstr ""
 msgid "Group options"
 msgstr ""
 
-#: ../../apps/launcher/src/feedback.tsx
-#: ../ui/src/index.tsx
-msgid "Has issues"
-msgstr "Ha problemi"
-
 #. Library section, Group by status: installed apps with an update waiting
 #: ../../apps/launcher/src/group.ts
 msgid "Has updates"
@@ -4131,10 +4130,6 @@ msgstr "Come crearne uno"
 #: ../../apps/launcher/src/App.tsx
 msgid "I already have an account"
 msgstr "Ho già un account"
-
-#: ../../apps/launcher/src/feedback.tsx
-msgid "I followed the setup on this page and had no problems."
-msgstr "Ho seguito la configurazione di questa pagina e non ho avuto problemi."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "I have {updateVersion}"
@@ -4524,10 +4519,6 @@ msgstr ""
 msgid "It closed, and its developer explains why like this:"
 msgstr ""
 
-#: ../../apps/launcher/src/feedback.tsx
-msgid "It didn't run"
-msgstr "Non si è avviato"
-
 #: ../../apps/launcher/src/game-report-prompt.tsx
 msgid "It didn't say why."
 msgstr ""
@@ -4553,8 +4544,8 @@ msgid "It may have been deleted or hidden."
 msgstr "Potrebbe essere stata eliminata o nascosta."
 
 #: ../../apps/launcher/src/feedback.tsx
-msgid "It ran, but I had issues"
-msgstr "Si è avviato, ma ho avuto problemi"
+msgid "It runs, but has frequent or severe problems, such as crashes, broken controls or features, or very poor performance, which make it unpleasant to play."
+msgstr "Si avvia, ma ha problemi frequenti o gravi, come crash, controlli o funzioni che non vanno, o prestazioni molto scarse, che rendono spiacevole giocare."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "It starts <0>{executable}</0>. That file is outside the app's folder, so it won't be deleted. You can delete it yourself if you don't need it."
@@ -4580,10 +4571,6 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "It takes: {0}"
 msgstr "Accetta: {0}"
-
-#: ../../apps/launcher/src/feedback.tsx
-msgid "It worked well"
-msgstr "Ha funzionato bene"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "It wouldn't install, open, or start."
@@ -5121,6 +5108,13 @@ msgstr ""
 msgid "Main releases only"
 msgstr "Solo versioni principali"
 
+#. Answer to “How did it run?”: it runs poorly, with major issues
+#. Verdict on an app: most players said it runs poorly, with major issues
+#: ../../apps/launcher/src/feedback.tsx
+#: ../ui/src/index.tsx
+msgid "Major issues"
+msgstr "Problemi gravi"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Make a copy"
 msgstr "Crea una copia"
@@ -5239,6 +5233,13 @@ msgstr ""
 msgid "Minimize"
 msgstr "Riduci a icona"
 
+#. Answer to “How did it run?”: it runs well, with minor issues
+#. Verdict on an app: most players said it runs well, with minor issues
+#: ../../apps/launcher/src/feedback.tsx
+#: ../ui/src/index.tsx
+msgid "Minor issues"
+msgstr "Problemi minori"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Miss the tag filters from Quiver Launcher 3? Try the side panel view that holds your playlists."
 msgstr "Ti mancano i filtri per tag di Quiver Launcher 3? Prova la vista a pannello laterale che raccoglie le tue playlist."
@@ -5324,6 +5325,10 @@ msgstr "Perlopiù IA"
 #: ../ui/src/index.tsx
 msgid "Mostly AI-generated"
 msgstr "Generato perlopiù con IA"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Mostly enjoyable, with infrequent or minor issues, or I had to do some setup this page didn't mention."
+msgstr "Per lo più piacevole, con problemi rari o minori, oppure ho dovuto fare una configurazione che questa pagina non indicava."
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Mouse wheel speed"
@@ -7387,12 +7392,16 @@ msgstr "Esegui con"
 
 #: ../../apps/launcher/src/feedback.tsx
 #: ../ui/src/index.tsx
-msgid "Runs well"
-msgstr "Funziona bene"
+msgid "Runs great"
+msgstr "Funziona benissimo"
 
 #: ../../apps/launcher/src/feedback.tsx
-msgid "Runs with issues"
-msgstr "Funziona con problemi"
+msgid "Runs poorly, major issues"
+msgstr "Funziona male, problemi gravi"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Runs well, minor issues"
+msgstr "Funziona bene, problemi minori"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Same as the system"
@@ -9002,6 +9011,11 @@ msgstr "Sono già tutte installate, o non si possono installare qui."
 msgid "This account is suspended."
 msgstr "Questo account è sospeso."
 
+#. placeholder {0}: OS_NAMES[platform]
+#: ../../apps/launcher/src/feedback.tsx
+msgid "This adds feedback for {0}. What you said for other platforms stays as it is."
+msgstr "Così aggiungi un feedback per {0}. Quello che hai detto per le altre piattaforme resta com'è."
+
 #: ../../apps/launcher/src/own.tsx
 msgid "This app gets that app's page, artwork and reviews. Its files stay yours: Quiver won't update, move or delete them, so you'd get new versions yourself."
 msgstr "Questa app ottiene la pagina, le immagini e le recensioni di quell'app. I suoi file restano tuoi: Quiver non li aggiornerà, sposterà o eliminerà, quindi le nuove versioni dovrai procurartele da solo."
@@ -9136,6 +9150,11 @@ msgstr "Questa versione è stata ritirata, quindi non ne collega i file. Per ins
 #: ../../apps/launcher/src/store.tsx
 msgid "This repository has no releases yet."
 msgstr "Questo repository non ha ancora versioni."
+
+#. placeholder {0}: OS_NAMES[platform]
+#: ../../apps/launcher/src/feedback.tsx
+msgid "This updates your feedback for {0}. What you said for other platforms stays as it is."
+msgstr "Così aggiorni il tuo feedback per {0}. Quello che hai detto per le altre piattaforme resta com'è."
 
 #. Heading of a README's tip callout, as on GitHub
 #: ../ui/src/index.tsx
@@ -10173,6 +10192,11 @@ msgstr "Hai raggiunto il limite di {limit} caratteri."
 #: ../../apps/launcher/src/discussions.tsx
 msgid "You've reached the {max}-character limit."
 msgstr "Hai raggiunto il limite di {max} caratteri."
+
+#. On an app's feedback tab; the platforms are like 'Windows and Linux'
+#: ../../apps/launcher/src/feedback.tsx
+msgid "You've shared how it ran on {list}. Has anything changed since?"
+msgstr "Hai condiviso com'è andata su {list}. È cambiato qualcosa da allora?"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "You've shared how it ran. Has anything changed since?"

@@ -648,6 +648,7 @@ main.app-main { padding: 0 0 40px; }
 .runs-bar { display: flex; gap: 2px; height: 6px; margin-top: 10px; border-radius: 3px; overflow: hidden; }
 .runs-bar > span { min-width: 6px; }
 .runs-bar > .runs-positive { background: var(--green); }
+.runs-bar > .runs-minor { background: var(--minor); }
 .runs-bar > .runs-caution { background: var(--caution); }
 .runs-bar > .runs-negative { background: var(--danger); }
 /* More like this (discover.tsx), across the page's foot under both columns. */
@@ -1066,6 +1067,7 @@ main.app-main { padding: 0 0 40px; }
 .app-page .button.small { padding: 7px 12px; gap: 7px; }
 .app-page .text-button { padding: 8px 0; color: var(--link); font-size: 12px; }
 .app-page .positive { color: var(--green); }
+.app-page .minor { color: var(--minor); }
 .app-page .caution { color: var(--caution); }
 .app-page .negative { color: var(--danger); }
 .app-page textarea { font: inherit; }
@@ -1187,7 +1189,8 @@ main.app-main { padding: 0 0 40px; }
 .release-said { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 24px; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 500; background: color-mix(in srgb, var(--field) 70%, var(--raised)); box-shadow: inset 0 0 0 1px var(--button); }
 .release-said > span { display: inline-flex; align-items: center; gap: 5px; }
 .release-said .said-runs { color: var(--green); }
-.release-said .said-issues { color: var(--caution); }
+.release-said .said-minor { color: var(--minor); }
+.release-said .said-major { color: var(--caution); }
 .release-said .said-broken { color: var(--danger); }
 .release-tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .release-tag.withdrawn { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent); }
@@ -1260,6 +1263,8 @@ button.download { width: 100%; text-align: left; }
 .share-prompt.compact { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 12px 16px; padding: 14px 18px; }
 .share-prompt.compact p { display: flex; align-items: center; gap: 8px; margin: 0; }
 .share-prompt.compact p svg { color: var(--green); flex-shrink: 0; }
+/* Update your notes, and Add another platform. */
+.share-prompt-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .share-prompt > svg { color: var(--accent); margin-bottom: 4px; }
 .share-prompt h3 { font-size: 16px; }
 .share-prompt p { color: var(--text-3); font-size: 13px; margin: 0 0 8px; }

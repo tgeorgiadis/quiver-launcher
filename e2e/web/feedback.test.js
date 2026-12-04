@@ -1,6 +1,6 @@
 /**
  * Sharing feedback on an app: the form starts on the installed release, asks for one (or Not sure) when it can't
- * tell, and an "It ran, but I had issues" or "It didn't run" answer needs a note before it's shared.
+ * tell, and anything but a "Runs great" answer needs a note before it's shared. Feedback is kept for each platform.
  */
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -36,12 +36,12 @@ async function form(installs) {
 const share = (editor) => editor.getByRole("button", { name: "Share", exact: true }).click();
 const invalid = (field) => field.evaluate((el) => !el.validity.valid);
 
-test(`an "It didn't run" answer needs a note, and the installed release is the one it names`, async () => {
+test(`a "Doesn't run" answer needs a note, and the installed release is the one it names`, async () => {
   const s = await form({ [ID]: { version: "1.0.0", releaseId: RELEASE, folder: "test-port", executables: [] } });
   try {
     const { editor, release, note } = s;
     assert.equal(await release.inputValue(), RELEASE, "the installed release, to start with");
-    await editor.getByRole("button", { name: /It didn't run/ }).click();
+    await editor.getByRole("button", { name: /^Doesn't run/ }).click();
     await share(editor);
     assert.ok(await invalid(note), "a note is asked for");
     assert.match(await note.getAttribute("placeholder"), /What went wrong/);
@@ -63,12 +63,12 @@ test(`an "It didn't run" answer needs a note, and the installed release is the o
   }
 });
 
-test(`not installed, the release is picked, or Not sure, before it's shared; an "It worked well" answer needs no note`, async () => {
+test(`not installed, the release is picked, or Not sure, before it's shared; a "Runs great" answer needs no note`, async () => {
   const s = await form({});
   try {
     const { editor, release, note } = s;
     assert.equal(await release.inputValue(), "", "no release picked for the player");
-    await editor.getByRole("button", { name: /It worked well/ }).click();
+    await editor.getByRole("button", { name: /^Runs great/ }).click();
     await share(editor);
     assert.ok(await invalid(release), "a release is asked for");
     assert.ok(!(await invalid(note)), "but no note");
@@ -98,14 +98,25 @@ test("PC specs can be kept from other players, and aren't sent for feedback on a
     assert.equal(s.api.reviews[0].specsPublic, false);
     assert.ok(s.api.reviews[0].specs, "the developer still gets them");
 
-    // On Windows, feedback says nothing of this Linux computer: no specs, and no box.
-    await page.getByRole("button", { name: /Update your notes/ }).click();
+    // On Windows, feedback says nothing of this Linux computer: no specs, and no box. It's feedback of its own, beside
+    // the Linux one.
+    await page.getByRole("button", { name: /Add another platform/ }).click();
     const again = page.locator(".review-editor");
+    assert.equal(await again.locator("select").first().inputValue(), "", "a platform to choose");
     await again.locator("select").first().selectOption("windows");
+    await again.getByText("This adds feedback for Windows. What you said for other platforms stays as it is.").waitFor();
     assert.equal(await again.getByRole("checkbox").count(), 0);
-    await again.getByRole("button", { name: "Update notes" }).click();
+    await again.getByRole("button", { name: /^Runs great/ }).click();
+    await again.locator("select").nth(1).selectOption({ label: "Not sure" });
+    await again.getByRole("button", { name: "Share", exact: true }).click();
     await again.waitFor({ state: "detached" });
     assert.equal(s.api.reviews.at(-1).specs, undefined);
+    await page.getByText("You've shared how it ran on Windows and Linux. Has anything changed since?").waitFor();
+    // Updating starts on this computer's platform, with what was said for it.
+    await page.getByRole("button", { name: /Update your notes/ }).click();
+    const linux = page.locator(".review-editor");
+    assert.equal(await linux.locator("select").first().inputValue(), "linux");
+    await linux.getByText("This updates your feedback for Linux. What you said for other platforms stays as it is.").waitFor();
     assert.deepEqual(s.errors, []);
   } finally {
     await s.close();

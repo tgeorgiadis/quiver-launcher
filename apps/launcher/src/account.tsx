@@ -12,7 +12,7 @@ import { useSignInWithEmailPassword } from "@convex-dev/auth/methods/email-passw
 import { msg, t } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
-import type { Feedback, FeedbackSpecs, Os } from "@quiverlauncher/api";
+import type { Feedback, FeedbackSpecs, FeedbackTier, Os } from "@quiverlauncher/api";
 import { native, type Config } from "./native";
 import { signedOutWhenRefreshFails } from "./auth-client";
 import { errorText } from "./boundary";
@@ -22,8 +22,10 @@ import type { CloudApi, CloudBegun, CloudMine, CloudUsage } from "./cloud-saves"
 
 export type ReviewInput = {
   entryId: string;
-  result: "runs" | "issues" | "broken";
+  /** Sites from before minor and major issues were told apart refuse those two. */
+  result: FeedbackTier;
   body?: string;
+  /** Saving replaces the player's feedback for this platform only. */
   platform: Exclude<Os, "unknown">;
   entryReleaseId?: string;
   /** This computer's PC specs, when it's the platform tried. Left out, the site keeps the ones sent before. */
@@ -83,7 +85,7 @@ export type Account = {
   saveCollections: (collections: Collection[]) => Promise<{ key: string; error: string }[]>;
   /** Saves changes; the ones refused come back. */
   save: (changes: Change[]) => Promise<{ key: string; error: string }[]>;
-  /** Saves the player's feedback on an app, replacing any they gave before; rejects with a message to show. */
+  /** Saves the player's feedback on an app for a platform, replacing what they said for it before; rejects with a message to show. */
   review: (review: ReviewInput) => Promise<void>;
   /** Tells maintainers something on an app's page is wrong or missing (the website's corrections.submit); rejects with a message to show. */
   suggestCorrection: (input: CorrectionInput) => Promise<void>;
@@ -93,8 +95,8 @@ export type Account = {
   ownCorrection: (entryId: string) => Promise<OwnCorrection | null>;
   /** Says the player has seen how these were decided, here and on the website. */
   markCorrectionsSeen: (ids: string[]) => Promise<void>;
-  /** The player's own feedback on an app, null signed out or when they haven't given any. */
-  ownReview: (entryId: string) => Promise<Feedback | null>;
+  /** The player's own feedback on an app, one for each platform they said how it ran on, newest first; none signed out. Older sites give only the newest. */
+  ownReviews: (entryId: string) => Promise<Feedback[]>;
   /** Shares a playlist publicly (again: updates it); resolves to its slug. Rejects with a message to show. */
   shareList: (list: ShareInput) => Promise<string>;
   /** Stops sharing a playlist. */
@@ -192,6 +194,7 @@ const fns = {
   ownCorrection: ref("query", "corrections:mineFor"),
   markCorrectionsSeen: ref("mutation", "corrections:markSeen"),
   ownReview: ref("query", "reviews:own"),
+  ownReviews: ref("query", "reviews:ownAll"),
   shareList: ref("mutation", "sharedLists:share"),
   unshareList: ref("mutation", "sharedLists:unshare"),
   setAnalytics: ref("mutation", "users:setAnalytics"),
@@ -353,7 +356,7 @@ function ConvexAccountState({
       try {
         await review(r);
       } catch (e) {
-        // The site's reasons ("Note must be 500 characters or fewer") come as the error's data.
+        // The site's reasons ("Note must be 1024 characters or fewer") come as the error's data.
         throw new Error(e instanceof ConvexError && typeof e.data === "string" ? e.data : i18n._(REVIEW_FAILED));
       }
     },
@@ -368,7 +371,16 @@ function ConvexAccountState({
     correctionNotices,
     ownCorrection: (entryId) => (me ? (client.query(fns.ownCorrection, { entryId }) as Promise<OwnCorrection | null>).catch(() => null) : Promise.resolve(null)),
     markCorrectionsSeen: async (ids) => void (await client.mutation(fns.markCorrectionsSeen, { ids }).catch(() => {})),
-    ownReview: (entryId) => (me ? (client.query(fns.ownReview, { entryId }) as Promise<Feedback | null>) : Promise.resolve(null)),
+    ownReviews: async (entryId) => {
+      if (!me) return [];
+      try {
+        return (await client.query(fns.ownReviews, { entryId })) as Feedback[];
+      } catch {
+        // An older site: only the newest.
+        const own = (await client.query(fns.ownReview, { entryId })) as Feedback | null;
+        return own ? [own] : [];
+      }
+    },
     async shareList(list) {
       try {
         return ((await client.mutation(fns.shareList, list)) as { slug: string }).slug;
@@ -545,7 +557,7 @@ function TestAccount({ base, returnTo, children }: { base: string; returnTo: str
       setCorrectionNotices((list) => list?.filter((c) => !ids.includes(c.id)));
       await write(call("/corrections/seen", { ids })).catch(() => {});
     },
-    ownReview: (entryId) => (token ? call("/reviews/own", { entryId }) : Promise.resolve(null)),
+    ownReviews: (entryId) => (token ? call("/reviews/mine", { entryId }) : Promise.resolve([])),
     async shareList(list) {
       const response = await write(
         fetch(base + "/lists/share", {

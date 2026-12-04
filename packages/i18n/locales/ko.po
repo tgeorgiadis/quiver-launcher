@@ -9,8 +9,8 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #: ../../apps/launcher/src/ways-to-play.tsx
-msgid "\"Runs well\" is the share of players who said it runs well for them."
-msgstr "\"잘 실행됨\"은 잘 실행된다고 답한 플레이어의 비율이에요."
+msgid "\"Runs well\" is the share of players who said it runs great, or runs well with minor issues, for them."
+msgstr "\"잘 실행됨\"은 아주 잘 실행되거나, 사소한 문제만 있고 잘 실행된다고 답한 플레이어의 비율이에요."
 
 #. Beside Launch options: the player changed them
 #: ../../apps/launcher/src/launch-options.tsx
@@ -553,14 +553,6 @@ msgstr "{hours, plural, other {48시간 대기 기간 중이며, 약 #시간 뒤
 msgid "{hours, plural, one {not offered yet · available in about # hour} other {not offered yet · available in about # hours}}"
 msgstr "{hours, plural, other {아직 제공 안 함 · 약 #시간 뒤 사용 가능}}"
 
-#: ../../apps/launcher/src/detail.tsx
-msgid "{issues, plural, one {# has issues} other {# have issues}}"
-msgstr "{issues, plural, other {#명 문제 있음}}"
-
-#: ../ui/src/index.tsx
-msgid "{issues, plural, one {# with issues} other {# with issues}}"
-msgstr "{issues, plural, other {#명 문제 있음}}"
-
 #: ../../apps/launcher/src/mods.tsx
 msgid "{kb} KB"
 msgstr "{kb} KB"
@@ -601,9 +593,19 @@ msgstr "이번 분 요청이 {most}회 중 {left}회 남았어요."
 msgid "{listed} and {more} more"
 msgstr "{listed} 외 {more}개"
 
+#: ../../apps/launcher/src/detail.tsx
+#: ../ui/src/index.tsx
+msgid "{major, plural, one {# major issues} other {# major issues}}"
+msgstr "{major, plural, other {#명 심각한 문제}}"
+
 #: ../../apps/launcher/src/mods.tsx
 msgid "{mb} MB"
 msgstr "{mb} MB"
+
+#: ../../apps/launcher/src/detail.tsx
+#: ../ui/src/index.tsx
+msgid "{minor, plural, one {# minor issues} other {# minor issues}}"
+msgstr "{minor, plural, other {#명 사소한 문제}}"
 
 #: ../../apps/launcher/src/sidebar.ts
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
@@ -866,12 +868,12 @@ msgid "{release} is less than 48 hours old. You've chosen to wait 48 hours for u
 msgstr "{release}은(는) 나온 지 48시간이 안 됐어요. 업데이트를 48시간 기다리도록 선택하셨어요. 버전이 악성으로 밝혀지면 전달되기 전에 Quiver가 내릴 시간을 두기 위해서예요. 지금 설치하면 이 대기를 건너뛰어요."
 
 #: ../ui/src/index.tsx
-msgid "{runs, plural, one {# runs well} other {# run well}}"
-msgstr "{runs, plural, other {#명 잘 실행됨}}"
+msgid "{runs, plural, one {# runs great} other {# run great}}"
+msgstr "{runs, plural, other {#명 아주 잘 실행됨}}"
 
 #: ../../apps/launcher/src/detail.tsx
-msgid "{runs, plural, one {# runs well} other {# runs well}}"
-msgstr "{runs, plural, other {#명 잘 실행됨}}"
+msgid "{runs, plural, one {# runs great} other {# runs great}}"
+msgstr "{runs, plural, other {#명 아주 잘 실행됨}}"
 
 #. The share of players who said an app runs well, on a list of a game's apps
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -916,17 +918,14 @@ msgstr "{tb}TB"
 msgid "{there, plural, one {This folder already has saves of # app. Quiver offers them when you start it here.} other {This folder already has saves of # apps. Quiver offers them when you start those apps here.}}"
 msgstr ""
 
-#: ../ui/src/index.tsx
-msgid "{total, plural, one {# player} other {# players}}"
-msgstr "{total, plural, other {플레이어 #명}}"
-
 #: ../../apps/launcher/src/ways-to-play.tsx
+#: ../ui/src/index.tsx
 msgid "{total, plural, one {# report} other {# reports}}"
 msgstr "{total, plural, other {보고 #개}}"
 
 #: ../../apps/launcher/src/detail.tsx
-msgid "{total, plural, one {From the newest player feedback: # player tested this version} other {From the newest player feedback: # players tested this version}}"
-msgstr "{total, plural, other {최신 플레이어 피드백 기준: 플레이어 #명이 이 버전을 테스트했어요}}"
+msgid "{total, plural, one {From the newest player feedback: # report on this version} other {From the newest player feedback: # reports on this version}}"
+msgstr "{total, plural, other {최신 플레이어 피드백 기준: 이 버전에 대한 후기 #건}}"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "{unavailable, plural, one {# of its apps left the catalog.} other {# of its apps left the catalog.}}"
@@ -1117,6 +1116,10 @@ msgstr "관리자가 {app}에 대해 신고한 문제를 확인했고 페이지�
 msgid "A moderator hid your feedback, so others can't see it."
 msgstr "운영자가 피드백을 숨겨서 다른 사람에게 보이지 않아요."
 
+#: ../../apps/launcher/src/feedback.tsx
+msgid "A nearly flawless experience after following the setup on this page."
+msgstr "이 페이지의 설정을 따른 뒤 거의 완벽하게 즐겼어요."
+
 #. Library Group by menu: sorted by name, each first letter starts a row of its own
 #: ../../apps/launcher/src/library-view.tsx
 msgid "A new row for each letter"
@@ -1300,6 +1303,11 @@ msgstr "추가 후 받기"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Add another folder…"
 msgstr "다른 폴더 추가…"
+
+#. Button: share feedback on how an app ran on another platform than the ones already done
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Add another platform"
+msgstr "다른 플랫폼 추가"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Add another system for {name}"
@@ -2967,10 +2975,6 @@ msgstr "커버"
 msgid "Cover address"
 msgstr "커버 주소"
 
-#: ../../apps/launcher/src/feedback.tsx
-msgid "Crashes, poor performance, broken controls or features, or I had to do extra setup this page didn't mention."
-msgstr "충돌, 낮은 성능, 작동하지 않는 조작이나 기능이 있었거나, 이 페이지에 없는 추가 설정이 필요했어요."
-
 #: ../../apps/launcher/src/repository-tokens.tsx
 msgid "Create a token"
 msgstr ""
@@ -3915,11 +3919,6 @@ msgstr ""
 msgid "Group options"
 msgstr ""
 
-#: ../../apps/launcher/src/feedback.tsx
-#: ../ui/src/index.tsx
-msgid "Has issues"
-msgstr "문제 있음"
-
 #. Library section, Group by status: installed apps with an update waiting
 #: ../../apps/launcher/src/group.ts
 msgid "Has updates"
@@ -4131,10 +4130,6 @@ msgstr "만드는 방법"
 #: ../../apps/launcher/src/App.tsx
 msgid "I already have an account"
 msgstr "이미 계정이 있어요"
-
-#: ../../apps/launcher/src/feedback.tsx
-msgid "I followed the setup on this page and had no problems."
-msgstr "이 페이지의 설정을 따랐고 문제가 없었어요."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "I have {updateVersion}"
@@ -4524,10 +4519,6 @@ msgstr ""
 msgid "It closed, and its developer explains why like this:"
 msgstr ""
 
-#: ../../apps/launcher/src/feedback.tsx
-msgid "It didn't run"
-msgstr "실행되지 않았어요"
-
 #: ../../apps/launcher/src/game-report-prompt.tsx
 msgid "It didn't say why."
 msgstr ""
@@ -4553,8 +4544,8 @@ msgid "It may have been deleted or hidden."
 msgstr "삭제되었거나 숨겨졌을 수 있어요."
 
 #: ../../apps/launcher/src/feedback.tsx
-msgid "It ran, but I had issues"
-msgstr "실행됐지만 문제가 있었어요"
+msgid "It runs, but has frequent or severe problems, such as crashes, broken controls or features, or very poor performance, which make it unpleasant to play."
+msgstr "실행은 되지만, 충돌, 작동하지 않는 조작이나 기능, 매우 낮은 성능 같은 잦거나 심각한 문제가 있어서 플레이하기 힘들어요."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "It starts <0>{executable}</0>. That file is outside the app's folder, so it won't be deleted. You can delete it yourself if you don't need it."
@@ -4580,10 +4571,6 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "It takes: {0}"
 msgstr "지원: {0}"
-
-#: ../../apps/launcher/src/feedback.tsx
-msgid "It worked well"
-msgstr "잘 작동했어요"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "It wouldn't install, open, or start."
@@ -5121,6 +5108,13 @@ msgstr ""
 msgid "Main releases only"
 msgstr "정식 버전만"
 
+#. Answer to “How did it run?”: it runs poorly, with major issues
+#. Verdict on an app: most players said it runs poorly, with major issues
+#: ../../apps/launcher/src/feedback.tsx
+#: ../ui/src/index.tsx
+msgid "Major issues"
+msgstr "심각한 문제"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Make a copy"
 msgstr "사본 만들기"
@@ -5239,6 +5233,13 @@ msgstr ""
 msgid "Minimize"
 msgstr "최소화"
 
+#. Answer to “How did it run?”: it runs well, with minor issues
+#. Verdict on an app: most players said it runs well, with minor issues
+#: ../../apps/launcher/src/feedback.tsx
+#: ../ui/src/index.tsx
+msgid "Minor issues"
+msgstr "사소한 문제"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Miss the tag filters from Quiver Launcher 3? Try the side panel view that holds your playlists."
 msgstr "Quiver Launcher 3의 태그 필터가 그리우신가요? 재생 목록을 모아 둔 사이드 패널 보기를 사용해 보세요."
@@ -5324,6 +5325,10 @@ msgstr "대부분 AI"
 #: ../ui/src/index.tsx
 msgid "Mostly AI-generated"
 msgstr "대부분 AI 생성"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Mostly enjoyable, with infrequent or minor issues, or I had to do some setup this page didn't mention."
+msgstr "대체로 즐길 만했고 문제는 드물거나 사소했어요. 또는 이 페이지에 없는 설정이 필요했어요."
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Mouse wheel speed"
@@ -7387,12 +7392,16 @@ msgstr "실행 도구"
 
 #: ../../apps/launcher/src/feedback.tsx
 #: ../ui/src/index.tsx
-msgid "Runs well"
-msgstr "잘 실행됨"
+msgid "Runs great"
+msgstr "아주 잘 실행됨"
 
 #: ../../apps/launcher/src/feedback.tsx
-msgid "Runs with issues"
-msgstr "문제 있음"
+msgid "Runs poorly, major issues"
+msgstr "잘 실행되지 않음, 심각한 문제"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Runs well, minor issues"
+msgstr "잘 실행됨, 사소한 문제"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Same as the system"
@@ -9002,6 +9011,11 @@ msgstr "모두 이미 설치되어 있거나 여기에 설치할 수 없어요."
 msgid "This account is suspended."
 msgstr "이 계정은 정지됐어요."
 
+#. placeholder {0}: OS_NAMES[platform]
+#: ../../apps/launcher/src/feedback.tsx
+msgid "This adds feedback for {0}. What you said for other platforms stays as it is."
+msgstr "{0}에 대한 피드백을 추가해요. 다른 플랫폼에 남긴 내용은 그대로 유지돼요."
+
 #: ../../apps/launcher/src/own.tsx
 msgid "This app gets that app's page, artwork and reviews. Its files stay yours: Quiver won't update, move or delete them, so you'd get new versions yourself."
 msgstr "이 앱은 해당 앱의 페이지, 아트워크, 리뷰를 사용합니다. 파일은 그대로 내 것입니다. Quiver가 업데이트하거나 옮기거나 삭제하지 않으므로 새 버전은 직접 받아야 합니다."
@@ -9136,6 +9150,11 @@ msgstr "이 버전은 철회되어 파일 링크를 제공하지 않아요. 설�
 #: ../../apps/launcher/src/store.tsx
 msgid "This repository has no releases yet."
 msgstr "이 저장소에는 아직 버전이 없어요."
+
+#. placeholder {0}: OS_NAMES[platform]
+#: ../../apps/launcher/src/feedback.tsx
+msgid "This updates your feedback for {0}. What you said for other platforms stays as it is."
+msgstr "{0}에 대한 피드백을 수정해요. 다른 플랫폼에 남긴 내용은 그대로 유지돼요."
 
 #. Heading of a README's tip callout, as on GitHub
 #: ../ui/src/index.tsx
@@ -10173,6 +10192,11 @@ msgstr "글자 수 제한({limit}자)에 도달했어요."
 #: ../../apps/launcher/src/discussions.tsx
 msgid "You've reached the {max}-character limit."
 msgstr "{max}자 제한에 도달했어요."
+
+#. On an app's feedback tab; the platforms are like 'Windows and Linux'
+#: ../../apps/launcher/src/feedback.tsx
+msgid "You've shared how it ran on {list}. Has anything changed since?"
+msgstr "{list}에서의 실행 후기를 공유했어요. 그 이후 달라진 점이 있나요?"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "You've shared how it ran. Has anything changed since?"

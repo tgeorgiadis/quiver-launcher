@@ -88,17 +88,20 @@ it("lists known platforms in a fixed order and leaves out unknown", () => {
 });
 
 it("scores only what players said, in words that read naturally", () => {
-  const text = (runs: number, issues: number, broken: number) =>
-    render(<Score runs={runs} issues={issues} broken={broken} />).container.textContent;
+  const text = (runs: number, issues: number, broken: number, minor = 0) =>
+    render(<Score runs={runs} issues={issues} minor={minor} broken={broken} />).container.textContent;
   expect(text(0, 0, 0)).toBe("Not rated yet");
-  expect(text(4, 0, 0)).toBe("Runs well · 4 players");
-  expect(text(0, 1, 0)).toBe("Has issues · 1 player");
-  expect(text(0, 0, 2)).toBe("Doesn't run · 2 players");
-  expect(text(5, 1, 0)).toBe("Runs well · 5 run well, 1 with issues");
-  expect(text(1, 0, 3)).toBe("Doesn't run · 1 runs well, 3 don't run");
+  expect(text(4, 0, 0)).toBe("Runs great · 4 reports");
+  // Older sites don't tell minor issues apart: theirs read as major.
+  expect(text(0, 1, 0)).toBe("Major issues · 1 report");
+  expect(text(0, 1, 0, 1)).toBe("Minor issues · 1 report");
+  expect(text(0, 0, 2)).toBe("Doesn't run · 2 reports");
+  expect(text(5, 2, 0, 1)).toBe("Runs great · 5 run great, 1 minor issues, 1 major issues");
+  expect(text(1, 0, 3)).toBe("Doesn't run · 1 runs great, 3 don't run");
   // A tie shows the more careful answer.
-  expect(text(2, 2, 1)).toBe("Has issues · 2 run well, 2 with issues, 1 doesn't run");
-  expect(text(0, 2, 2)).toBe("Doesn't run · 2 with issues, 2 don't run");
+  expect(text(2, 2, 1)).toBe("Major issues · 2 run great, 2 major issues, 1 doesn't run");
+  expect(text(2, 2, 0, 2)).toBe("Minor issues · 2 run great, 2 minor issues");
+  expect(text(0, 2, 2)).toBe("Doesn't run · 2 major issues, 2 don't run");
 });
 
 describe("resized pictures", () => {
@@ -258,7 +261,7 @@ describe("EntryCard", () => {
     expect(card.querySelector(".card-title")?.textContent).toBe("Test Port");
     expect(card.querySelector(".card-kind")?.textContent).toBe("Nintendo 64 · Harbour Masters");
     expect(card.querySelector(".card-subtitle")?.textContent).toBe("Test Game");
-    expect(card.querySelector(".card-bottom .score.positive")?.textContent).toBe("Runs well · 3 run well, 1 with issues");
+    expect(card.querySelector(".card-bottom .score.positive")?.textContent).toBe("Runs great · 3 run great, 1 major issues");
     expect(card.querySelector(".cover-strip .ai-chip")?.textContent).toBe("AI-assisted");
     expect(card.querySelector(".cover-platforms .platform-icons")?.getAttribute("aria-label")).toBe("Windows, Linux");
     // A shelf of the newest says New; a badge on every recent box was noise.
@@ -321,7 +324,7 @@ describe("EntryCard", () => {
     const none = render(<EntryCard entry={entry} look={look} consoleNames={names} details={["rating"]} />).container;
     expect(none.querySelector(".card-title")?.textContent).toBe("Test Port");
     expect(none.querySelector(".card-kind, .ai-chip, .platform-icons, .cover-strip, .cover-platforms, .card-subtitle, .based-on, .release-age, .cover-badge")).toBeNull();
-    expect(none.querySelector(".card-bottom .score")?.textContent).toBe("Runs well · 3 run well, 1 with issues");
+    expect(none.querySelector(".card-bottom .score")?.textContent).toBe("Runs great · 3 run great, 1 major issues");
   });
 
   it.each(["box", "wide"] as const)("marks an app with Easy setup on a %s card, while that detail is on", (look) => {

@@ -16,6 +16,8 @@
   --link: #7dd3fc;
   --green: #8ac3a2;
   --caution: #d7b56a;
+  /* Runs well, minor issues: between --green and --caution. */
+  --minor: #b0bc86;
   --danger: #e38c87;
   --shadow: #0009;
 
@@ -75,6 +77,7 @@
   --link: #075985;
   --green: #2e7d52;
   --caution: #8a5d00;
+  --minor: #5a6b1f;
   --danger: #b93a30;
   --shadow: #0f172a29;
 }

@@ -1548,7 +1548,7 @@ function AppPage({
   // points at it (below), not with every page.
   const [releasesFor, setReleasesFor] = useState<string | null>(null);
   const releases = useReleases(entry, site && releasesFor === entry.slug);
-  const { own, refresh } = useOwnFeedback(entry, site);
+  const { own, mine, refresh } = useOwnFeedback(entry, site);
   const { user } = useAccount();
   const [tab, setTab] = useState<"overview" | "media" | "releases" | "feedback" | "discussions" | "computer" | "saves" | "settings">(
     at && "releases" in at ? "releases" : at && "feedback" in at ? "feedback" : at && "discussions" in at ? "discussions" : "overview",
@@ -1816,6 +1816,7 @@ function AppPage({
           entry={entry}
           releases={releases.items}
           own={own}
+          mine={mine}
           onSaved={refresh}
           intent={intent}
           onIntentDone={() => setIntent(null)}

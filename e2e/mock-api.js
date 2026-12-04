@@ -887,15 +887,17 @@ function mockAccount(entries) {
   // Corrections sent, oldest first, as corrections.submit keeps them: { user, entryId, topic, body, source, client }.
   const corrections = [];
   const analyticsCalls = [];
-  // One review per player and app, as reviews.list shows it; Test Port starts with two.
+  // One review per player, app and platform, as reviews.list shows it; Test Port starts with two.
   const saved = new Map();
-  const seed = (name, result, body, at) =>
-    saved.set(`${name}:entry_test-port`, {
-      id: `review_${name}_entry_test-port`, userId: `user_${name}`, author: name, entryId: "entry_test-port",
-      entryReleaseId: "release_test-port_1.0.0", version: "v1.0.0", result, body, platform: "linux", createdAt: at, updatedAt: at,
+  const seed = (name, tier, body, at) =>
+    saved.set(`${name}:entry_test-port:linux`, {
+      id: `review_${name}_entry_test-port_linux`, userId: `user_${name}`, author: name, entryId: "entry_test-port",
+      entryReleaseId: "release_test-port_1.0.0", version: "v1.0.0", result: tier === "runs" || tier === "broken" ? tier : "issues", tier, body, platform: "linux", createdAt: at, updatedAt: at,
     });
   seed("ada", "runs", "Smooth on my Steam Deck.", Date.UTC(2026, 8, 20));
-  seed("lin", "issues", "", Date.UTC(2026, 8, 18));
+  seed("lin", "major", "", Date.UTC(2026, 8, 18));
+  /** A player's feedback on an app, one for each platform, newest first (reviews.ownAll). */
+  const theirs = (name, entryId) => [...saved.values()].filter((r) => r.author === name && r.entryId === entryId).sort((a, b) => b.updatedAt - a.updatedAt);
   const flows = new Map(); // OAuth state -> redirectTo, then code -> state
   const read = (req) =>
     new Promise((resolve) => {
@@ -1125,31 +1127,35 @@ function mockAccount(entries) {
       for (const c of corrections) if (c.user === name && body.ids.includes(c.id)) c.unseen = undefined;
       return send(res, null);
     }
-    if (path === "/reviews/own") return send(res, saved.get(`${name}:${body.entryId}`) ?? null);
+    if (path === "/reviews/own") return send(res, theirs(name, body.entryId)[0] ?? null);
+    if (path === "/reviews/mine") return send(res, theirs(name, body.entryId));
     if (path === "/reviews") {
       // As reviews.save on the site checks it.
       const entry = entries.find((e) => e.id === body.entryId);
       const note = (body.body ?? "").trim();
       const refused = !entry
         ? "Published entry required"
-        : !["runs", "issues", "broken"].includes(body.result) || !["windows", "linux", "macos", "android", "ios"].includes(body.platform)
+        : !["runs", "minor", "major", "issues", "broken"].includes(body.result) || !["windows", "linux", "macos", "android", "ios"].includes(body.platform)
           ? "Invalid review"
-          : note.length > 500
-            ? "Note must be 500 characters or fewer"
+          : note.length > 1024
+            ? "Note must be 1024 characters or fewer"
             : body.entryReleaseId && !body.entryReleaseId.startsWith(`release_${entry.slug}_`)
               ? "Published release required"
               : null;
       if (refused) return send(res, { error: refused }, 400);
-      const key = `${name}:${body.entryId}`;
+      // One for each platform: saving replaces the player's for this one.
+      const key = `${name}:${body.entryId}:${body.platform}`;
       const now = Date.now();
       // As the site keeps PC specs: sent ones replace the earlier, and so does a choice of who sees them.
       const before = saved.get(key);
       const specs = body.specs ?? before?.specs;
       const specsPublic = body.specsPublic ?? before?.specsPublic ?? true;
+      // An older launcher's "issues" is major issues; older launchers read both kinds of issues as "issues".
+      const tier = body.result === "issues" ? "major" : body.result;
       saved.set(key, {
-        id: `review_${name}_${body.entryId}`, userId: user.id, author: name, entryId: body.entryId,
+        id: `review_${name}_${body.entryId}_${body.platform}`, userId: user.id, author: name, entryId: body.entryId,
         ...(body.entryReleaseId ? { entryReleaseId: body.entryReleaseId, version: `v${body.entryReleaseId.split("_").pop()}` } : {}),
-        result: body.result, body: note, platform: body.platform, createdAt: before?.createdAt ?? now, updatedAt: now,
+        result: tier === "minor" || tier === "major" ? "issues" : tier, tier, body: note, platform: body.platform, createdAt: before?.createdAt ?? now, updatedAt: now,
         ...(specs ? { specs, specsPublic } : {}),
       });
       reviews.push({ ...body, user: name });

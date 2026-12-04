@@ -158,12 +158,14 @@ test("a broken download offers the newest other verified release with a file for
 test("feedback counts by the version it tested, whatever its tag's v", () => {
   const said = saidOf([
     { version: "v1.0", result: "runs" },
+    // From an older site, which only said "issues": major.
     { version: "1.0", result: "issues" },
+    { version: "1.0", result: "issues", tier: "minor" },
     { version: "v1.0", result: "runs" },
     { version: "v0.9", result: "broken" },
     { result: "runs" },
   ]);
-  expect(Object.fromEntries(said)).toEqual({ "1.0": { runs: 2, issues: 1, broken: 0 }, "0.9": { runs: 0, issues: 0, broken: 1 } });
+  expect(Object.fromEntries(said)).toEqual({ "1.0": { runs: 2, minor: 1, major: 1, broken: 0 }, "0.9": { runs: 0, minor: 0, major: 0, broken: 1 } });
 });
 
 test("a withdrawn version is blocked, with its withdrawal as why, even when the site still calls it verified", () => {

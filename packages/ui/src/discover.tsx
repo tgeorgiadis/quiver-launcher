@@ -145,7 +145,7 @@ export function FeaturedCarousel({
                 <FeaturedLogo entry={entry} />
                 <span className="featured-name">{entry.projectName}</span>
                 {entry.description && <span className="featured-description">{entry.description}</span>}
-                {entry.recommended + entry.reportIssues + entry.reportBroken > 0 && <Score runs={entry.recommended} issues={entry.reportIssues} broken={entry.reportBroken} />}
+                {entry.recommended + entry.reportIssues + entry.reportBroken > 0 && <Score runs={entry.recommended} issues={entry.reportIssues} minor={entry.reportMinor} broken={entry.reportBroken} />}
               </span>
             </>
           );

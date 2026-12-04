@@ -143,7 +143,10 @@ export type Entry = {
   supportedOS: Os[];
   recommended: number;
   reviewCount: number;
+  /** Reports of minor or major issues: everything between Runs great and Doesn't run. */
   reportIssues: number;
+  /** How many of `reportIssues` were minor issues; the rest were major. Missing when none, and from older sites. */
+  reportMinor?: number;
   reportBroken: number;
   addedAt: number;
   /** The newest release upstream, approved or not. */
@@ -379,6 +382,11 @@ export function listSlug(input: string): string | null {
   return m ? m[1].toLowerCase() : null;
 }
 
+/** How an app ran for a player: runs great, runs well with minor issues, runs poorly with major issues, or doesn't run. */
+export type FeedbackTier = "runs" | "minor" | "major" | "broken";
+/** A piece of feedback's tier, also from older sites, which only said "issues" (read as major, as the site does). */
+export const tierOf = (f: Pick<Feedback, "result" | "tier">): FeedbackTier => f.tier ?? (f.result === "issues" ? "major" : f.result);
+
 /** What a player said about how an app ran (reviews.list on the site). */
 export type Feedback = {
   id: string;
@@ -389,7 +397,10 @@ export type Feedback = {
   entryReleaseId?: string;
   /** The release they tested, as tagged ("v1.2.0"). */
   version?: string;
+  /** Among the three answers there were first: minor and major issues are both "issues". */
   result: "runs" | "issues" | "broken";
+  /** How it ran: runs great, minor or major issues, or doesn't run. Missing from older sites: `result`, "issues" being major. */
+  tier?: FeedbackTier;
   body: string;
   platform?: Os;
   createdAt: number;

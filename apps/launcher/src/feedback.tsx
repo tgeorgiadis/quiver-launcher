@@ -4,12 +4,12 @@
  * signing in comes first).
  */
 import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, ChevronDown, CircleCheck, CircleX, Cpu, MessageSquare, Pencil, TriangleAlert } from "lucide-react";
+import { BadgeCheck, ChevronDown, CircleCheck, CircleX, Cpu, MessageSquare, MessageSquarePlus, Pencil, TriangleAlert } from "lucide-react";
 import { msg, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
-import type { Entry, Feedback, FeedbackSpecs, Page, Release } from "@quiverlauncher/api";
+import { tierOf, type Entry, type Feedback, type FeedbackSpecs, type FeedbackTier, type Page, type Release } from "@quiverlauncher/api";
 import { OS_NAMES, Score, fullDate } from "@quiverlauncher/ui";
 import { useLauncher } from "./store";
 import { useAccount } from "./account";
@@ -18,16 +18,19 @@ import { moveFocus } from "./spatial";
 import { pcSpecs } from "./specs";
 import { FIRST_REVIEWS, answer, appKey, keptAnswer } from "./app-memory";
 
-export type Result = Feedback["result"];
+export type Result = FeedbackTier;
 /** What the player asked to do: give feedback with this answer, or edit what they gave. */
 export type Intent = Result | "edit";
 
 // The labels put in the language when shown, not here, where the module loads before any is picked.
 const RESULTS: Record<Result, { label: MessageDescriptor; tone: string; Icon: typeof CircleCheck }> = {
-  runs: { label: msg`Runs well`, tone: "positive", Icon: CircleCheck },
-  issues: { label: msg`Runs with issues`, tone: "caution", Icon: TriangleAlert },
+  runs: { label: msg`Runs great`, tone: "positive", Icon: CircleCheck },
+  minor: { label: msg`Runs well, minor issues`, tone: "minor", Icon: CircleCheck },
+  major: { label: msg`Runs poorly, major issues`, tone: "caution", Icon: TriangleAlert },
   broken: { label: msg`Doesn't run`, tone: "negative", Icon: CircleX },
 };
+/** The answers, best first. */
+const TIERS: readonly Result[] = ["runs", "minor", "major", "broken"];
 
 export function ResultBadge({ result }: { result: Result }) {
   const { label, tone, Icon } = RESULTS[result];
@@ -81,24 +84,35 @@ export function SpecsLine({ specs, specsPublic }: { specs?: FeedbackSpecs; specs
   );
 }
 
-/** The player's own feedback on an app: undefined while loading, null signed out or none. */
+/**
+ * The player's own feedback on an app, one for each platform they said how it ran on, newest first (`mine`), and the
+ * newest (`own`): undefined while loading, none signed out.
+ */
 export function useOwnFeedback(entry: Entry, on: boolean) {
-  const { user, ownReview } = useAccount();
-  const [own, setOwn] = useState<Feedback | null | undefined>();
+  const { user, ownReviews } = useAccount();
+  const [mine, setMine] = useState<Feedback[] | undefined>();
   const [round, setRound] = useState(0);
   useEffect(() => {
     if (!on || !user) {
-      setOwn(null);
+      setMine([]);
       return;
     }
     let live = true;
-    ownReview(entry.id).then(
-      (r) => live && setOwn(r),
-      () => live && setOwn(null),
+    ownReviews(entry.id).then(
+      (r) => live && setMine(r),
+      () => live && setMine([]),
     );
     return () => void (live = false);
   }, [entry.id, user?.id, on, round]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { own, refresh: () => setRound((r) => r + 1) };
+  return { own: mine && (mine[0] ?? null), mine, refresh: () => setRound((r) => r + 1) };
+}
+
+/** Thanks for their feedback, naming the platforms it's for ("Windows and Linux"). */
+function sharedOn(mine: Feedback[]) {
+  const names = mine.flatMap((r) => (r.platform && r.platform in OS_NAMES ? [OS_NAMES[r.platform]] : []));
+  if (!names.length) return t`You've shared how it ran. Has anything changed since?`;
+  const list = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(names);
+  return t({ message: `You've shared how it ran on ${list}. Has anything changed since?`, comment: "On an app's feedback tab; the platforms are like 'Windows and Linux'" });
 }
 
 /** Beside the other tabs, as on the website: one tap to say how it ran. */
@@ -133,9 +147,16 @@ export function ReportPrompt({ entry, count, own, onShare }: { entry: Entry; cou
       </h2>
       <p className="muted">{count ? t`Your feedback helps the next player know what to expect.` : t`Nobody has said yet. Be the first.`}</p>
       <div className="report-prompt-answers">
-        {(["runs", "issues", "broken"] as const).map((result) => (
+        {TIERS.map((result) => (
           <button key={result} type="button" className={`report-answer ${RESULTS[result].tone}`} onClick={() => onShare(result)}>
-            {{ runs: t`Runs well`, issues: t`Has issues`, broken: t`Doesn't run` }[result]}
+            {
+              {
+                runs: t`Runs great`,
+                minor: t({ message: "Minor issues", comment: "Answer to “How did it run?”: it runs well, with minor issues" }),
+                major: t({ message: "Major issues", comment: "Answer to “How did it run?”: it runs poorly, with major issues" }),
+                broken: t`Doesn't run`,
+              }[result]
+            }
           </button>
         ))}
       </div>
@@ -144,22 +165,25 @@ export function ReportPrompt({ entry, count, own, onShare }: { entry: Entry; cou
 }
 
 /**
- * Beside a wide page's tabs: what players said of how it runs, the three answers as one bar, and the way to all they
+ * Beside a wide page's tabs: what players said of how it runs, the four answers as one bar, and the way to all they
  * said (the Player feedback tab), or to be the first to say. On that tab (no `onOpen`), just what they said.
  */
 export function HowItRuns({ entry, onOpen }: { entry: Entry; onOpen?: () => void }) {
-  const said = { runs: entry.recommended ?? 0, issues: entry.reportIssues ?? 0, broken: entry.reportBroken ?? 0 };
-  const total = said.runs + said.issues + said.broken;
+  // `reportIssues` counts minor and major issues; older sites don't tell them apart, so theirs read as major.
+  const issues = entry.reportIssues ?? 0;
+  const minor = entry.reportMinor ?? 0;
+  const said: Record<Result, number> = { runs: entry.recommended ?? 0, minor, major: issues - minor, broken: entry.reportBroken ?? 0 };
+  const total = said.runs + issues + said.broken;
   return (
     <section className="panel content-panel how-it-runs" aria-labelledby="how-it-runs-title">
       <h2 id="how-it-runs-title" className="eyebrow">
         <Trans comment="Heading beside an app's README: what players said of how it runs">HOW IT RUNS</Trans>
       </h2>
-      <Score runs={said.runs} issues={said.issues} broken={said.broken} />
+      <Score runs={said.runs} issues={issues} minor={minor} broken={said.broken} />
       {/* The split the words beside it give, drawn. */}
       {total > 0 && (
         <div className="runs-bar" aria-hidden="true">
-          {(["runs", "issues", "broken"] as const).map((result) => said[result] > 0 && <span key={result} className={`runs-${RESULTS[result].tone}`} style={{ flexGrow: said[result] }} />)}
+          {TIERS.map((result) => said[result] > 0 && <span key={result} className={`runs-${RESULTS[result].tone}`} style={{ flexGrow: said[result] }} />)}
         </div>
       )}
       {onOpen && (
@@ -208,7 +232,7 @@ export function FeedbackBox({
   return (
     <section ref={box} className="panel feedback-box" data-open={open || undefined} aria-label={t`What players said`}>
       <div className="feedback-box-head">
-        <Score runs={entry.recommended} issues={entry.reportIssues} broken={entry.reportBroken} />
+        <Score runs={entry.recommended} issues={entry.reportIssues} minor={entry.reportMinor} broken={entry.reportBroken} />
         <button
           ref={toggle}
           type="button"
@@ -230,6 +254,7 @@ export function FeedbackTab({
   entry,
   releases,
   own,
+  mine,
   onSaved,
   intent,
   onIntentDone,
@@ -239,6 +264,8 @@ export function FeedbackTab({
   /** The releases loaded so far, to say which one was tested. */
   releases: Release[] | undefined;
   own: Feedback | null | undefined;
+  /** All the player's feedback on it, one for each platform, newest first (useOwnFeedback). */
+  mine: Feedback[] | undefined;
   onSaved: () => void;
   intent: Intent | null;
   onIntentDone: () => void;
@@ -253,8 +280,9 @@ export function FeedbackTab({
   const [round, setRound] = useState(0);
   // The form, with the answer picked to open it, if any; `asked` counts the presses that asked for it (an answer in the
   // box at the page's top, a button here), each taking the focus to its answer.
-  const [form, setForm] = useState<{ picked?: Result; asked: number } | null>(null);
-  const ask = (picked?: Result) => setForm((f) => ({ picked, asked: (f?.asked ?? 0) + 1 }));
+  // `platform` is "" for feedback on another platform than those they've said how it ran on.
+  const [form, setForm] = useState<{ picked?: Result; platform?: ""; asked: number } | null>(null);
+  const ask = (picked?: Result, platform?: "") => setForm((f) => ({ picked, platform, asked: (f?.asked ?? 0) + 1 }));
   function load(cursor: string | null) {
     // Ten at a time: the first page is the one address the site keeps for
     // every launcher, so it rarely reaches the site's database.
@@ -288,8 +316,9 @@ export function FeedbackTab({
         <ReviewEditor
           userId={user.id}
           entry={entry}
-          existing={own}
+          mine={mine}
           picked={form.picked}
+          startPlatform={form.platform}
           asked={form.asked}
           releases={releases ?? []}
           onCancel={() => setForm(null)}
@@ -299,14 +328,21 @@ export function FeedbackTab({
             setRound((r) => r + 1);
           }}
         />
-      ) : user && own ? (
+      ) : user && own && mine ? (
         <div className="share-prompt compact panel">
           <p>
-            <CircleCheck size={16} /> {ownStatus(own) ?? t`You've shared how it ran. Has anything changed since?`}
+            <CircleCheck size={16} /> {mine.map(ownStatus).find(Boolean) ?? sharedOn(mine)}
           </p>
-          <button type="button" className="button small secondary" onClick={() => ask()}>
-            <Pencil size={13} /> <Trans>Update your notes</Trans>
-          </button>
+          <div className="share-prompt-actions">
+            <button type="button" className="button small secondary" onClick={() => ask()}>
+              <Pencil size={13} /> <Trans>Update your notes</Trans>
+            </button>
+            {mine.length < Object.keys(OS_NAMES).length && (
+              <button type="button" className="button small secondary" onClick={() => ask(undefined, "")}>
+                <MessageSquarePlus size={13} /> <Trans comment="Button: share feedback on how an app ran on another platform than the ones already done">Add another platform</Trans>
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="share-prompt panel">
@@ -361,7 +397,7 @@ export function FeedbackTab({
                   </small>
                 </div>
               </div>
-              <ResultBadge result={review.result} />
+              <ResultBadge result={tierOf(review)} />
             </div>
             {review.body && <p className="review-body">{review.body}</p>}
             <SpecsLine specs={review.specs} specsPublic={review.specsPublic} />
@@ -397,26 +433,30 @@ export function FeedbackTab({
 }
 
 // Put in the language when shown, as RESULTS are.
-const CHOICES: [Result, MessageDescriptor, MessageDescriptor][] = [
-  ["runs", msg`It worked well`, msg`I followed the setup on this page and had no problems.`],
-  ["issues", msg`It ran, but I had issues`, msg`Crashes, poor performance, broken controls or features, or I had to do extra setup this page didn't mention.`],
-  ["broken", msg`It didn't run`, msg`It wouldn't install, open, or start.`],
+const CHOICES: [Result, MessageDescriptor][] = [
+  ["runs", msg`A nearly flawless experience after following the setup on this page.`],
+  ["minor", msg`Mostly enjoyable, with infrequent or minor issues, or I had to do some setup this page didn't mention.`],
+  ["major", msg`It runs, but has frequent or severe problems, such as crashes, broken controls or features, or very poor performance, which make it unpleasant to play.`],
+  ["broken", msg`It wouldn't install, open, or start.`],
 ];
 
 /**
  * The website's form: how it went, where, which release, and a note. Saving
- * again replaces what the player said before. The app needn't be installed.
+ * again replaces what the player said before for that platform; what they
+ * said for other platforms stays. It starts on their feedback for this
+ * computer's platform, or else their newest. The app needn't be installed.
  * The release starts on the installed one; otherwise the player picks one, or
  * Not sure, so a report never lacks it only because nobody looked. Anything
- * but "It worked well" needs a note saying what went wrong. Tried on this
+ * but "Runs great" needs a note saying what went wrong. Tried on this
  * computer's platform, its PC specs go with it: shown to other players unless
  * unticked, and to the app's developer either way.
  */
 function ReviewEditor({
   userId,
   entry,
-  existing,
+  mine,
   picked,
+  startPlatform,
   asked,
   releases,
   onCancel,
@@ -424,8 +464,11 @@ function ReviewEditor({
 }: {
   userId: string;
   entry: Entry;
-  existing: Feedback | null | undefined;
+  /** Their feedback on it, one for each platform, newest first; undefined while loading. */
+  mine: Feedback[] | undefined;
   picked?: Result;
+  /** "" to start on a platform of their choosing, for feedback on another one. */
+  startPlatform?: "";
   /** More with each press that asks for the form (FeedbackTab), which takes the focus to its answer. */
   asked: number;
   releases: Release[];
@@ -440,8 +483,21 @@ function ReviewEditor({
   // Unsent changes from earlier (another tab, or before a restart) come back.
   const [draft] = useState(() => readDraft(userId, entry.id));
   // What they said before from the start, when it's here, so the focus goes to that answer.
-  const [result, setResult] = useState<Result>(picked ?? draft?.result ?? existing?.result ?? "runs");
-  const [platform, setPlatform] = useState(draft?.platform ?? (config.os === "unknown" ? "" : config.os));
+  const here = config.os === "unknown" ? "" : config.os;
+  // Feedback from before it named a platform is taken over by the first platform saved without feedback of its own
+  // (reviews.save on the site).
+  const unnamed = mine?.find((r) => !r.platform || r.platform === "unknown");
+  const forPlatform = (p: string) => (p && mine?.find((r) => r.platform === p)) || unnamed;
+  /** Where the form starts: on another platform when asked, else this computer's if they said, else their newest. */
+  const startOn = () => {
+    if (startPlatform === "") return "";
+    const newest = mine?.[0]?.platform;
+    return here && (forPlatform(here) || !newest || newest === "unknown") ? here : (newest ?? "");
+  };
+  const [platform, setPlatform] = useState<string>(draft?.platform ?? startOn());
+  const existing = forPlatform(platform);
+  const named = (mine ?? []).filter((r) => r.platform && r.platform !== "unknown");
+  const [result, setResult] = useState<Result>(picked ?? draft?.result ?? (existing ? tierOf(existing) : "runs"));
   const [releaseId, setReleaseId] = useState(draft?.releaseId ?? (installed && releases.some((r) => r.id === installed) ? installed : ""));
   const [body, setBody] = useState(draft?.body ?? "");
   // Whether other players see the specs, once the player changed it; until then, what they chose before (shown by default).
@@ -461,14 +517,30 @@ function ReviewEditor({
   const [message, setMessage] = useState("");
   // Changed here since opening (or kept from before): what's kept if they leave.
   const [changed, setChanged] = useState(!!draft);
+  /** What they said before for a platform, in the form. */
+  const load = (r: Feedback) => {
+    setResult(picked ?? tierOf(r));
+    setBody(r.body);
+    setReleaseId(r.entryReleaseId ?? NOT_SURE);
+  };
   // What they said before, when it arrives, unless they've changed it since.
+  const loaded = useRef(false);
   useEffect(() => {
-    if (!existing || changed) return;
-    setResult(picked ?? existing.result);
-    setBody(existing.body);
-    if (existing.platform && existing.platform !== "unknown") setPlatform(existing.platform);
-    setReleaseId(existing.entryReleaseId ?? NOT_SURE);
-  }, [existing]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!mine || loaded.current) return;
+    loaded.current = true;
+    if (changed) return;
+    const p = startOn();
+    setPlatform(p);
+    const r = forPlatform(p);
+    if (r) load(r);
+  }, [mine]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Another platform: what they said for it, when they did, in the form; else what's there stays. */
+  const choosePlatform = (p: string) => {
+    const theirs = p ? mine?.find((r) => r.platform === p) : undefined;
+    if (theirs && theirs !== existing) load(theirs);
+    setChanged(true);
+    setPlatform(p);
+  };
   // The installed release, once the releases it's among have loaded.
   useEffect(() => {
     if (!changed && !existing && !releaseId && installed && releases.some((r) => r.id === installed)) setReleaseId(installed);
@@ -528,7 +600,7 @@ function ReviewEditor({
         <Trans>Tell others how it worked for you after following the setup on this page.</Trans>
       </p>
       <div className="result-options" ref={answers}>
-        {CHOICES.map(([value, title, text]) => (
+        {CHOICES.map(([value, text]) => (
           <button
             key={value}
             type="button"
@@ -536,7 +608,7 @@ function ReviewEditor({
             className={result === value ? `selected ${RESULTS[value].tone}` : ""}
             onClick={() => edit(setResult)(value)}
           >
-            <strong>{i18n._(title)}</strong>
+            <strong>{i18n._(RESULTS[value].label)}</strong>
             <small>{i18n._(text)}</small>
           </button>
         ))}
@@ -544,7 +616,7 @@ function ReviewEditor({
       <div className="form-row">
         <label className="field">
           <Trans comment="The platform the player tried the app on">Tested on</Trans>
-          <select required value={platform} onChange={(e) => edit(setPlatform)(e.target.value as typeof platform)}>
+          <select required value={platform} onChange={(e) => choosePlatform(e.target.value)}>
             <option value="">{t`Choose a platform`}</option>
             {Object.entries(OS_NAMES).map(([id, name]) => (
               <option key={id} value={id}>
@@ -566,6 +638,13 @@ function ReviewEditor({
           </select>
         </label>
       </div>
+      {platform && named.some((r) => r.platform !== platform) && (
+        <p className="muted review-platform-note">
+          {existing
+            ? t`This updates your feedback for ${OS_NAMES[platform]}. What you said for other platforms stays as it is.`
+            : t`This adds feedback for ${OS_NAMES[platform]}. What you said for other platforms stays as it is.`}
+        </p>
+      )}
       <label className="field">
         <Trans comment="The player's note about how the app ran">Note</Trans>
         <textarea

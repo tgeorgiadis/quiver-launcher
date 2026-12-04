@@ -9,8 +9,8 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #: ../../apps/launcher/src/ways-to-play.tsx
-msgid "\"Runs well\" is the share of players who said it runs well for them."
-msgstr "“运行良好”是表示运行良好的玩家所占的比例。"
+msgid "\"Runs well\" is the share of players who said it runs great, or runs well with minor issues, for them."
+msgstr "“运行良好”是表示运行完美，或运行良好但有小问题的玩家所占的比例。"
 
 #. Beside Launch options: the player changed them
 #: ../../apps/launcher/src/launch-options.tsx
@@ -553,14 +553,6 @@ msgstr "{hours, plural, one {它正处于 48 小时等待期，大约还需 # �
 msgid "{hours, plural, one {not offered yet · available in about # hour} other {not offered yet · available in about # hours}}"
 msgstr "{hours, plural, one {暂未提供 · 约 # 小时后可用} other {暂未提供 · 约 # 小时后可用}}"
 
-#: ../../apps/launcher/src/detail.tsx
-msgid "{issues, plural, one {# has issues} other {# have issues}}"
-msgstr "{issues, plural, one {# 个存在问题} other {# 个存在问题}}"
-
-#: ../ui/src/index.tsx
-msgid "{issues, plural, one {# with issues} other {# with issues}}"
-msgstr "{issues, plural, one {# 个有问题} other {# 个有问题}}"
-
 #: ../../apps/launcher/src/mods.tsx
 msgid "{kb} KB"
 msgstr "{kb} KB"
@@ -601,9 +593,19 @@ msgstr "本分钟还剩 {left}/{most} 次请求。"
 msgid "{listed} and {more} more"
 msgstr "{listed} 等 {more} 个"
 
+#: ../../apps/launcher/src/detail.tsx
+#: ../ui/src/index.tsx
+msgid "{major, plural, one {# major issues} other {# major issues}}"
+msgstr "{major, plural, one {# 个有严重问题} other {# 个有严重问题}}"
+
 #: ../../apps/launcher/src/mods.tsx
 msgid "{mb} MB"
 msgstr "{mb} MB"
+
+#: ../../apps/launcher/src/detail.tsx
+#: ../ui/src/index.tsx
+msgid "{minor, plural, one {# minor issues} other {# minor issues}}"
+msgstr "{minor, plural, one {# 个有小问题} other {# 个有小问题}}"
 
 #: ../../apps/launcher/src/sidebar.ts
 msgid "{minutes, plural, one {# minute} other {# minutes}}"
@@ -866,12 +868,12 @@ msgid "{release} is less than 48 hours old. You've chosen to wait 48 hours for u
 msgstr "{release} 发布还不到 48 小时。你已选择等待 48 小时再更新，这样如果某个版本被证实有恶意，Quiver 就有时间在它到达你这里之前将其撤回。立即安装会跳过这段等待时间。"
 
 #: ../ui/src/index.tsx
-msgid "{runs, plural, one {# runs well} other {# run well}}"
-msgstr "{runs, plural, one {# 个运行良好} other {# 个运行良好}}"
+msgid "{runs, plural, one {# runs great} other {# run great}}"
+msgstr "{runs, plural, one {# 个运行完美} other {# 个运行完美}}"
 
 #: ../../apps/launcher/src/detail.tsx
-msgid "{runs, plural, one {# runs well} other {# runs well}}"
-msgstr "{runs, plural, one {# 个运行良好} other {# 个运行良好}}"
+msgid "{runs, plural, one {# runs great} other {# runs great}}"
+msgstr "{runs, plural, one {# 个运行完美} other {# 个运行完美}}"
 
 #. The share of players who said an app runs well, on a list of a game's apps
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -916,17 +918,14 @@ msgstr "{tb} TB"
 msgid "{there, plural, one {This folder already has saves of # app. Quiver offers them when you start it here.} other {This folder already has saves of # apps. Quiver offers them when you start those apps here.}}"
 msgstr ""
 
-#: ../ui/src/index.tsx
-msgid "{total, plural, one {# player} other {# players}}"
-msgstr "{total, plural, one {# 位玩家} other {# 位玩家}}"
-
 #: ../../apps/launcher/src/ways-to-play.tsx
+#: ../ui/src/index.tsx
 msgid "{total, plural, one {# report} other {# reports}}"
 msgstr "{total, plural, one {# 条反馈} other {# 条反馈}}"
 
 #: ../../apps/launcher/src/detail.tsx
-msgid "{total, plural, one {From the newest player feedback: # player tested this version} other {From the newest player feedback: # players tested this version}}"
-msgstr "{total, plural, one {根据最新的玩家反馈，有 # 位玩家测试了此版本} other {根据最新的玩家反馈，有 # 位玩家测试了此版本}}"
+msgid "{total, plural, one {From the newest player feedback: # report on this version} other {From the newest player feedback: # reports on this version}}"
+msgstr "{total, plural, one {来自最新的玩家反馈：此版本有 # 条反馈} other {来自最新的玩家反馈：此版本有 # 条反馈}}"
 
 #: ../../apps/launcher/src/library.tsx
 msgid "{unavailable, plural, one {# of its apps left the catalog.} other {# of its apps left the catalog.}}"
@@ -1117,6 +1116,10 @@ msgstr "维护者查看了你报告的 {app} 问题，并决定保留其页面�
 msgid "A moderator hid your feedback, so others can't see it."
 msgstr "版主隐藏了你的反馈，因此其他人无法看到。"
 
+#: ../../apps/launcher/src/feedback.tsx
+msgid "A nearly flawless experience after following the setup on this page."
+msgstr "按照此页面上的设置说明操作后，体验近乎完美。"
+
 #. Library Group by menu: sorted by name, each first letter starts a row of its own
 #: ../../apps/launcher/src/library-view.tsx
 msgid "A new row for each letter"
@@ -1300,6 +1303,11 @@ msgstr "添加并获取"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Add another folder…"
 msgstr "添加另一个文件夹…"
+
+#. Button: share feedback on how an app ran on another platform than the ones already done
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Add another platform"
+msgstr "添加其他平台"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Add another system for {name}"
@@ -2967,10 +2975,6 @@ msgstr "封面"
 msgid "Cover address"
 msgstr "封面地址"
 
-#: ../../apps/launcher/src/feedback.tsx
-msgid "Crashes, poor performance, broken controls or features, or I had to do extra setup this page didn't mention."
-msgstr "崩溃、性能不佳、控制或功能失效，或者我不得不进行此页面未提及的额外设置。"
-
 #: ../../apps/launcher/src/repository-tokens.tsx
 msgid "Create a token"
 msgstr "创建令牌"
@@ -3915,11 +3919,6 @@ msgstr ""
 msgid "Group options"
 msgstr ""
 
-#: ../../apps/launcher/src/feedback.tsx
-#: ../ui/src/index.tsx
-msgid "Has issues"
-msgstr "存在问题"
-
 #. Library section, Group by status: installed apps with an update waiting
 #: ../../apps/launcher/src/group.ts
 msgid "Has updates"
@@ -4131,10 +4130,6 @@ msgstr "如何创建"
 #: ../../apps/launcher/src/App.tsx
 msgid "I already have an account"
 msgstr "我已经有帐户"
-
-#: ../../apps/launcher/src/feedback.tsx
-msgid "I followed the setup on this page and had no problems."
-msgstr "我按照此页面上的设置说明操作，没有遇到问题。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "I have {updateVersion}"
@@ -4524,10 +4519,6 @@ msgstr ""
 msgid "It closed, and its developer explains why like this:"
 msgstr ""
 
-#: ../../apps/launcher/src/feedback.tsx
-msgid "It didn't run"
-msgstr "无法运行"
-
 #: ../../apps/launcher/src/game-report-prompt.tsx
 msgid "It didn't say why."
 msgstr ""
@@ -4553,8 +4544,8 @@ msgid "It may have been deleted or hidden."
 msgstr "它可能已被删除或隐藏。"
 
 #: ../../apps/launcher/src/feedback.tsx
-msgid "It ran, but I had issues"
-msgstr "它可以运行，但我遇到了一些问题"
+msgid "It runs, but has frequent or severe problems, such as crashes, broken controls or features, or very poor performance, which make it unpleasant to play."
+msgstr "能运行，但存在频繁或严重的问题，例如崩溃、控制或功能失效、性能极差，玩起来很不愉快。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "It starts <0>{executable}</0>. That file is outside the app's folder, so it won't be deleted. You can delete it yourself if you don't need it."
@@ -4580,10 +4571,6 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "It takes: {0}"
 msgstr "它需要：{0}"
-
-#: ../../apps/launcher/src/feedback.tsx
-msgid "It worked well"
-msgstr "运行良好"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "It wouldn't install, open, or start."
@@ -5121,6 +5108,13 @@ msgstr ""
 msgid "Main releases only"
 msgstr "仅正式版本"
 
+#. Answer to “How did it run?”: it runs poorly, with major issues
+#. Verdict on an app: most players said it runs poorly, with major issues
+#: ../../apps/launcher/src/feedback.tsx
+#: ../ui/src/index.tsx
+msgid "Major issues"
+msgstr "严重问题"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Make a copy"
 msgstr "创建副本"
@@ -5239,6 +5233,13 @@ msgstr ""
 msgid "Minimize"
 msgstr "最小化"
 
+#. Answer to “How did it run?”: it runs well, with minor issues
+#. Verdict on an app: most players said it runs well, with minor issues
+#: ../../apps/launcher/src/feedback.tsx
+#: ../ui/src/index.tsx
+msgid "Minor issues"
+msgstr "小问题"
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Miss the tag filters from Quiver Launcher 3? Try the side panel view that holds your playlists."
 msgstr "怀念 Quiver Launcher 3 的标签筛选吗？试试收纳你播放列表的侧边面板视图。"
@@ -5324,6 +5325,10 @@ msgstr "主要使用 AI"
 #: ../ui/src/index.tsx
 msgid "Mostly AI-generated"
 msgstr "主要由 AI 生成"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Mostly enjoyable, with infrequent or minor issues, or I had to do some setup this page didn't mention."
+msgstr "大体上玩得愉快，问题不常出现或很轻微，或者我不得不进行此页面未提及的设置。"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Mouse wheel speed"
@@ -7387,12 +7392,16 @@ msgstr "使用以下方式运行"
 
 #: ../../apps/launcher/src/feedback.tsx
 #: ../ui/src/index.tsx
-msgid "Runs well"
-msgstr "运行良好"
+msgid "Runs great"
+msgstr "运行完美"
 
 #: ../../apps/launcher/src/feedback.tsx
-msgid "Runs with issues"
-msgstr "运行时有问题"
+msgid "Runs poorly, major issues"
+msgstr "运行较差，有严重问题"
+
+#: ../../apps/launcher/src/feedback.tsx
+msgid "Runs well, minor issues"
+msgstr "运行良好，有小问题"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Same as the system"
@@ -9002,6 +9011,11 @@ msgstr "它们都已安装，或无法在此安装。"
 msgid "This account is suspended."
 msgstr "此帐户已被暂停。"
 
+#. placeholder {0}: OS_NAMES[platform]
+#: ../../apps/launcher/src/feedback.tsx
+msgid "This adds feedback for {0}. What you said for other platforms stays as it is."
+msgstr "这会添加你在 {0} 上的反馈。你对其他平台的反馈保持不变。"
+
 #: ../../apps/launcher/src/own.tsx
 msgid "This app gets that app's page, artwork and reviews. Its files stay yours: Quiver won't update, move or delete them, so you'd get new versions yourself."
 msgstr "此应用会使用另一个应用的页面、插画和评价。文件仍归你所有：Quiver 不会更新、移动或删除这些文件，因此新版本需要由你自行获取。"
@@ -9136,6 +9150,11 @@ msgstr "此版本已撤回，因此不会关联其文件。安装前，你需要
 #: ../../apps/launcher/src/store.tsx
 msgid "This repository has no releases yet."
 msgstr "此代码仓库尚无版本。"
+
+#. placeholder {0}: OS_NAMES[platform]
+#: ../../apps/launcher/src/feedback.tsx
+msgid "This updates your feedback for {0}. What you said for other platforms stays as it is."
+msgstr "这会更新你在 {0} 上的反馈。你对其他平台的反馈保持不变。"
 
 #. Heading of a README's tip callout, as on GitHub
 #: ../ui/src/index.tsx
@@ -10173,6 +10192,11 @@ msgstr "已达到 {limit} 个字符的上限。"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "You've reached the {max}-character limit."
 msgstr "已达到 {max} 个字符的上限。"
+
+#. On an app's feedback tab; the platforms are like 'Windows and Linux'
+#: ../../apps/launcher/src/feedback.tsx
+msgid "You've shared how it ran on {list}. Has anything changed since?"
+msgstr "你已分享在 {list} 上的运行体验。之后有什么变化吗？"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "You've shared how it ran. Has anything changed since?"

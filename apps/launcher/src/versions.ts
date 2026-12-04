@@ -3,7 +3,7 @@
  * quiverlauncher.com knows, each verified, unverified or blocked.
  */
 import { t } from "@lingui/core/macro";
-import type { Asset, Feedback, HistoryRelease, Release, ReleaseScan, UnverifiedRelease, Withdrawn } from "@quiverlauncher/api";
+import { tierOf, type Asset, type Feedback, type FeedbackTier, type HistoryRelease, type Release, type ReleaseScan, type UnverifiedRelease, type Withdrawn } from "@quiverlauncher/api";
 import type { ReleaseState } from "@quiverlauncher/ui";
 
 /**
@@ -175,17 +175,17 @@ export function installedFile(checksum: string | undefined, release: Pick<Releas
 export const insteadOf = (releases: Release[], failed: string, installed: { version: string; releasedAt?: number } | undefined, fits: (release: Release) => boolean) =>
   releases.find((r) => bare(r.version) !== bare(failed) && (!installed || (bare(r.version) !== bare(installed.version) && cameAfter(r, installed))) && fits(r));
 
-/** How many players said a version runs well, has issues, or is broken. */
-export type Said = { runs: number; issues: number; broken: number };
+/** How many players said a version runs great, has minor or major issues, or doesn't run. */
+export type Said = Record<FeedbackTier, number>;
 
 /** Feedback counted by the version it tested; feedback naming none isn't counted. */
-export function saidOf(feedback: Pick<Feedback, "version" | "result">[]): Map<string, Said> {
+export function saidOf(feedback: Pick<Feedback, "version" | "result" | "tier">[]): Map<string, Said> {
   const counts = new Map<string, Said>();
   for (const f of feedback) {
     if (!f.version) continue;
     const key = bare(f.version);
-    const c = counts.get(key) ?? { runs: 0, issues: 0, broken: 0 };
-    c[f.result] += 1;
+    const c = counts.get(key) ?? { runs: 0, minor: 0, major: 0, broken: 0 };
+    c[tierOf(f)] += 1;
     counts.set(key, c);
   }
   return counts;

@@ -359,31 +359,44 @@ export function ScrollingText({
 export function Score({
   runs,
   issues,
+  minor = 0,
   broken,
   scroll = false,
 }: {
   runs: number;
+  /** Minor and major issues together, as sites count them (`reportIssues`). */
   issues: number;
+  /** How many of `issues` were minor; the rest were major. Older sites don't say, so all read as major. */
+  minor?: number;
   broken: number;
   /** On a catalog card: truncate to one line and scroll it while the card is hovered. */
   scroll?: boolean;
 }) {
-  if (runs + issues + broken === 0) return <span className="score muted">{t`Not rated yet`}</span>;
+  const major = issues - minor;
+  const total = runs + issues + broken;
+  if (total === 0) return <span className="score muted">{t`Not rated yet`}</span>;
   // Always one verdict, as ProtonDB always shows one tier: what most players
   // said, and when it's a tie the more careful of the answers tied (the
   // counts after it show the split).
-  const max = Math.max(runs, issues, broken);
+  const max = Math.max(runs, minor, major, broken);
   const [label, tone] =
-    broken === max ? [t`Doesn't run`, "negative"] : issues === max ? [t`Has issues`, "caution"] : [t`Runs well`, "positive"];
+    broken === max
+      ? [t`Doesn't run`, "negative"]
+      : major === max
+        ? [t({ message: "Major issues", comment: "Verdict on an app: most players said it runs poorly, with major issues" }), "caution"]
+        : minor === max
+          ? [t({ message: "Minor issues", comment: "Verdict on an app: most players said it runs well, with minor issues" }), "minor"]
+          : [t`Runs great`, "positive"];
   // Only what people actually said, in words that read naturally.
   const said = [
-    runs && plural(runs, { one: "# runs well", other: "# run well" }),
-    issues && plural(issues, { one: "# with issues", other: "# with issues" }),
+    runs && plural(runs, { one: "# runs great", other: "# run great" }),
+    minor && plural(minor, { one: "# minor issues", other: "# minor issues" }),
+    major && plural(major, { one: "# major issues", other: "# major issues" }),
     broken && plural(broken, { one: "# doesn't run", other: "# don't run" }),
   ].filter(Boolean);
-  // Everyone agrees: "Runs well · 4 players", rather than repeating the verdict.
-  const total = runs + issues + broken;
-  const counts = ` · ${said.length === 1 ? plural(total, { one: "# player", other: "# players" }) : said.join(", ")}`;
+  // Everyone agrees: "Runs great · 4 reports", rather than repeating the verdict. Reports, not players: a player can
+  // report on each platform they played on.
+  const counts = ` · ${said.length === 1 ? plural(total, { one: "# report", other: "# reports" }) : said.join(", ")}`;
   const content = (
     <>
       {label}
@@ -430,6 +443,7 @@ export type CardEntry = {
   games: readonly { id: string; title: string }[];
   recommended: number;
   reportIssues: number;
+  reportMinor?: number;
   reportBroken: number;
   addedAt: number;
   lastReleaseAt?: number;
@@ -638,7 +652,7 @@ export function EntryCardContent({
       <ScrollingText text={entry.projectName} onCut={setCut} />
     </Title>
   );
-  const score = <Score runs={entry.recommended} issues={entry.reportIssues} broken={entry.reportBroken} scroll />;
+  const score = <Score runs={entry.recommended} issues={entry.reportIssues} minor={entry.reportMinor} broken={entry.reportBroken} scroll />;
   const fresh = !badge && !shelf && shows("new") && isNew(entry.addedAt);
   const newBadge = <span className="cover-badge">{t({ message: "New", comment: "Badge on an app added to the catalog lately" })}</span>;
   const bottom = (shows("rating") || shows("updated")) && (
