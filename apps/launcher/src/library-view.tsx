@@ -283,7 +283,7 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       {showLibrary && !tv && fits && (
         <ViewSection id="layout" icon={<LayoutGrid size={15} aria-hidden="true" />} title={t({ message: "Layout", comment: "Library View options: heading over Grid or List" })}>
           <div className="view-choice layout-group" data-tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them.", comment: "Tooltip in the library's View options: Layout" })}>
-            <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => set({ layout })} />
+            <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => (inSettings || keepViewOpen(), set({ layout }))} />
           </div>
         </ViewSection>
       )}
@@ -620,6 +620,17 @@ function CardSizeSlider({ value, onChange }: { value: number; onChange: (scale: 
  * chevron). In the View menu, each opens folded; in Settings, open.
  */
 const SectionsOpen = createContext(false);
+
+/**
+ * Layout's Grid or List puts the library in another page, View options' button with it, so its menu would close: the
+ * button that comes opens it again (library.tsx's Popover `reopen`), focus in it if a key or a controller picked.
+ */
+export const viewReopen = { at: -Infinity, keys: false };
+const keepViewOpen = () => {
+  const now = document.activeElement;
+  viewReopen.at = performance.now();
+  viewReopen.keys = Boolean(now?.closest(".view-panel") && now.matches(":focus-visible"));
+};
 
 /** Which of View options' sections the player left open, kept on this computer, so the menu opens as they left it. */
 const OPEN_SECTIONS_KEY = "quiver.viewSectionsOpen";
