@@ -3929,9 +3929,10 @@ pub fn run() {
                     links::arrived(_app, target);
                 }
             }
-            // Back from an app started from Quiver: that's its play time.
+            // Back from an app started from Quiver: that's its play time. Android tells it as the window's event:
+            // RunEvent::Resumed only follows a poll of the event loop, which Quiver's never is.
             #[cfg(target_os = "android")]
-            if let tauri::RunEvent::Resumed = _event {
+            if let tauri::RunEvent::Resumed | tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Resumed, .. } = _event {
                 if let Some((id, started)) = _app.state::<Playing>().0.lock().unwrap().take() {
                     let _ = _app.emit("app-closed", Played { id, seconds: started.elapsed().as_secs() });
                 }
