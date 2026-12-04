@@ -131,8 +131,8 @@ test("the library's sidebar layout", async () => {
   await home();
   await open("button", { text: "Library" });
   await open('button[aria-label="View options"]');
-  // Its sections open folded, one open at a time: Cards has the layout, the card picture and the card size.
-  await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Cards")?.click());
+  // Its sections open folded, one open at a time: Layout has Grid and List.
+  await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Layout")?.click());
   await app.execute(() => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "List").focus());
   await reach.press(app, "South");
   await back();

@@ -2175,6 +2175,11 @@ msgstr ""
 msgid "Card options"
 msgstr ""
 
+#. Library View options: heading over the card picture (Cover, Box art, Icon) and the card size
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Card shape"
+msgstr ""
+
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card size"
 msgstr "Dimensione delle schede"
@@ -2183,11 +2188,6 @@ msgstr "Dimensione delle schede"
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card style"
 msgstr "Stile della scheda"
-
-#. Library View options: heading over Grid or List, the card picture and the card size
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Cards"
-msgstr ""
 
 #. What a screen reader calls the setup's slides of new features
 #. What the featured apps across the top of Browse are, for screen readers
@@ -3857,9 +3857,9 @@ msgstr "Mostra in grigio le app non installate"
 msgid "Grid"
 msgstr "Griglia"
 
-#. Tooltip in the library's View options: the Layout box
+#. Tooltip in the library's View options: Layout
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Grid shows your apps as cards, List as names down the side with the app picked open beside them. The card picture and card size are for the grid: List has no cards."
+msgid "Grid shows your apps as cards, List as names down the side with the app picked open beside them."
 msgstr ""
 
 #. Library Group by menu: a box behind each group, its name and its apps
@@ -4854,6 +4854,7 @@ msgstr "Avvia tramite Quiver"
 msgid "Launcher update"
 msgstr "Aggiornamento del launcher"
 
+#. Library View options: heading over Grid or List
 #. Library view option
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Layout"
@@ -8767,6 +8768,11 @@ msgstr "Il backup più recente di {name} è solo su questo computer, come ogni b
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
 msgstr "IL GIOCO ORIGINALE"
+
+#. Tooltip in the library's View options: the Card shape box
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The picture the cards show, and how big they are."
+msgstr ""
 
 #: ../../apps/launcher/src/correction.tsx
 msgid "The problem you reported on {sent} was fixed. Thanks!"

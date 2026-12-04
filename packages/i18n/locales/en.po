@@ -2174,6 +2174,11 @@ msgstr "Card names"
 msgid "Card options"
 msgstr "Card options"
 
+#. Library View options: heading over the card picture (Cover, Box art, Icon) and the card size
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Card shape"
+msgstr "Card shape"
+
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card size"
 msgstr "Card size"
@@ -2182,11 +2187,6 @@ msgstr "Card size"
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card style"
 msgstr "Card style"
-
-#. Library View options: heading over Grid or List, the card picture and the card size
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Cards"
-msgstr "Cards"
 
 #. What a screen reader calls the setup's slides of new features
 #. What the featured apps across the top of Browse are, for screen readers
@@ -3856,10 +3856,10 @@ msgstr "Grey out apps that aren't installed"
 msgid "Grid"
 msgstr "Grid"
 
-#. Tooltip in the library's View options: the Layout box
+#. Tooltip in the library's View options: Layout
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Grid shows your apps as cards, List as names down the side with the app picked open beside them. The card picture and card size are for the grid: List has no cards."
-msgstr "Grid shows your apps as cards, List as names down the side with the app picked open beside them. The card picture and card size are for the grid: List has no cards."
+msgid "Grid shows your apps as cards, List as names down the side with the app picked open beside them."
+msgstr "Grid shows your apps as cards, List as names down the side with the app picked open beside them."
 
 #. Library Group by menu: a box behind each group, its name and its apps
 #: ../../apps/launcher/src/library-view.tsx
@@ -4853,6 +4853,7 @@ msgstr "Launch through Quiver"
 msgid "Launcher update"
 msgstr "Launcher update"
 
+#. Library View options: heading over Grid or List
 #. Library view option
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Layout"
@@ -8766,6 +8767,11 @@ msgstr "The newest backup of {name} is on this computer only, and so is each one
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
 msgstr "THE ORIGINAL GAME"
+
+#. Tooltip in the library's View options: the Card shape box
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The picture the cards show, and how big they are."
+msgstr "The picture the cards show, and how big they are."
 
 #: ../../apps/launcher/src/correction.tsx
 msgid "The problem you reported on {sent} was fixed. Thanks!"
