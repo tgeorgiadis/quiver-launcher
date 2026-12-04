@@ -2684,6 +2684,12 @@ main:has(> div:not([hidden]) > .kept-screen > .kept-box > .library-split) > div 
 .play-stats dt { color: var(--text-3); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .play-stats dd { margin: 0; color: var(--text-2); font-size: 14px; }
 .sidebar-filters-foot { gap: 10px; }
+/* Group by in the List layout's filters: a button the height of the Sort select beside it. Its 100% height (made to fill the
+   grid's search row) took the whole wrapped row here, so its hover covered the line under it and pushed Expand/Collapse groups
+   down onto Save as playlist. */
+.sidebar-filters button.group-by-button { height: 30px; min-height: 30px; padding: 0 8px; }
+/* Sections over its own row, so Group by and Expand/Collapse groups stay together on one line, however long the grouping's name. */
+.sidebar-sections > .view-label { flex-basis: 100%; }
 /* Back to top: over the bottom corner of a long page, under any dialog. */
 .back-to-top {
   position: fixed; right: var(--gutter); bottom: calc(24px + var(--pad-hints, env(safe-area-inset-bottom, 0px))); z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
