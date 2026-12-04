@@ -868,7 +868,7 @@ export function LibraryPage({
                       <ChevronDown size={14} aria-hidden="true" />
                     </span>
                   </div>
-                  <div className="filter-bar sidebar-filters-foot">
+                  <div className="filter-bar sidebar-filters-foot sidebar-sections">
                     <span className="view-label">
                       <Trans comment="Label of how the library is split into sections (by console, say)">Sections</Trans>
                     </span>
