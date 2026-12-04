@@ -22,6 +22,8 @@ export type CardImage = "cover" | "box" | "icon";
 export type CardSize = "small" | "medium" | "large";
 /** Which name is the large one on a card: the game's, or the app's (the port's). */
 export type NameOrder = "game" | "app";
+/** What a mouse's click on a library card does (Clicking a card): open its page, or press its Play or Install. */
+export type CardClick = "page" | "play";
 export type LibraryView = {
   layout: Layout;
   /** The grid's playlists: along the top, or a side panel (wide windows only, not TV mode), or nowhere ("none"). */
@@ -45,6 +47,8 @@ export type LibraryView = {
   greyUninstalled: boolean;
   /** A card's main button (Play, Install): dark and frosted, or blue as before. */
   cardButton: "dark" | "blue";
+  /** What a mouse's click on a library card does: open the app's page, or press its main button (Play, Install). */
+  cardClick: CardClick;
   /** The library's search bar: small, medium or large (0 to 2), with a little more room above and below it as it grows. */
   searchSize: number;
   /** The search bar in the middle, or at the left with the playlists in the middle in its place. */
@@ -138,14 +142,14 @@ export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardF
  * so the preview's cards are the library's.
  */
 export const libraryGridClass = (view: LibraryView) =>
-  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
+  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.cardClick === "play" ? " click-play" : ""}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
 /** And its style: the lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names), and the hover's look. */
 export const libraryGridStyle = (view: LibraryView) => ({
   "--tile-lines": view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0),
   ...hoverStyle(view),
 });
 
-export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, installedMarks: true, greyUninstalled: true, searchSize: 1, searchAlign: "center", cardButton: "dark", cardFont: "inter", hoverDarken: 2, hoverBlur: 0, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", bannerScroll: "slides", groupIcons: false, groupBoxes: false, shortNames: false, groupCounts: false, stickySearch: false };
+export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, installedMarks: true, greyUninstalled: true, searchSize: 1, searchAlign: "center", cardButton: "dark", cardClick: "page", cardFont: "inter", hoverDarken: 2, hoverBlur: 0, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", bannerScroll: "slides", groupIcons: false, groupBoxes: false, shortNames: false, groupCounts: false, stickySearch: false };
 /** TV mode's look (tvModeOn), over the player's own view, which stays saved for when it's left. */
 export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "cardScale" | "size"> = { layout: "grid", playlists: "top", image: "box", cardScale: 1.3, size: "large" };
 
@@ -243,6 +247,7 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     searchSize: typeof saved?.searchSize === "number" && [0, 1, 2].includes(saved.searchSize) ? saved.searchSize : DEFAULT_VIEW.searchSize,
     searchAlign: saved?.searchAlign === "left" ? "left" : DEFAULT_VIEW.searchAlign,
     cardButton: saved?.cardButton === "blue" ? "blue" : DEFAULT_VIEW.cardButton,
+    cardClick: saved?.cardClick === "play" ? "play" : DEFAULT_VIEW.cardClick,
     cardFont: CARD_FONTS.some(([f]) => f === saved?.cardFont) ? (saved!.cardFont as CardFont) : DEFAULT_VIEW.cardFont,
     hoverDarken: hoverLevel(saved?.hoverDarken, DEFAULT_VIEW.hoverDarken),
     hoverBlur: hoverLevel(saved?.hoverBlur, DEFAULT_VIEW.hoverBlur),

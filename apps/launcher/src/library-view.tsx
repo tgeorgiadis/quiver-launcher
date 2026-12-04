@@ -17,7 +17,7 @@ import { CARD_LOOKS, DETAIL_NAMES, browseCardsOf, sampleEntry, savedBrowseCards,
 import { PLATFORMS, platformsOf, savedPlatforms, type Platform } from "./platforms";
 import { SIDEBAR_SIZES } from "./sidebar";
 import { GRID_GROUP_BYS, GROUP_BYS, gridGroupBy, isGroupBy, type GroupBy } from "./group";
-import { libraryGridClass, libraryGridStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
+import { libraryGridClass, libraryGridStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardClick, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
 
 /** This computer's library view, and a way to change it. */
 export function useLibraryView() {
@@ -392,6 +392,14 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       {/* Everything below is about the cards. */}
       {showCards && cards && (
         <ViewSection id="cards" icon={<SquareStack size={15} aria-hidden="true" />} title={t({ message: "Card options", comment: "Library View options: heading over the options for the library's cards" })}>
+          <Choice
+            bare
+            label={t({ message: "Clicking a card", comment: "Library view option: what a mouse click on a library card does (open the app's page, or Play / Install)" })}
+            options={CARD_CLICKS}
+            value={view.cardClick}
+            onChange={(cardClick) => set({ cardClick })}
+            tip={t({ message: "What a click on a card does: open its app page, or press its Play or Install button. The buttons that show on hover do the rest either way.", comment: "Tooltip in the library's View options: Clicking a card" })}
+          />
           <label className="toggle" data-tip={t({ message: "Apps that play the same game share one card, which lists them. While it's on, those cards show the game's name, so Large name can't be changed.", comment: "Tooltip in the library's View options: Combine same game" })}>
             <input type="checkbox" checked={view.byGame} onChange={(e) => set({ byGame: e.target.checked })} />
             <span className="toggle-text">
@@ -491,6 +499,10 @@ const SEARCH_SIZES: ["0" | "1" | "2", MessageDescriptor][] = [
 const CARD_BUTTONS: ["dark" | "blue", MessageDescriptor][] = [
   ["dark", msg({ message: "Dark button", comment: "Library view option, Main button: dark and frosted" })],
   ["blue", msg({ message: "Blue button", comment: "Library view option, Main button: blue, as before" })],
+];
+const CARD_CLICKS: [CardClick, MessageDescriptor][] = [
+  ["page", msg({ message: "App page", comment: "Library view option, Clicking a card: opens the app's page" })],
+  ["play", msg({ message: "Play / Install", comment: "Library view option, Clicking a card: plays the app, or installs it when it isn't installed" })],
 ];
 const LAYOUT_ICONS: Record<LibraryView["layout"], ReactNode> = { grid: <LayoutGrid size={15} aria-hidden="true" />, sidebar: <List size={15} aria-hidden="true" /> };
 const PLAYLISTS_ICONS: Record<PlaylistsPlace, ReactNode> = { top: <PanelTop size={15} aria-hidden="true" />, side: <PanelLeft size={15} aria-hidden="true" />, none: <EyeOff size={15} aria-hidden="true" /> };
