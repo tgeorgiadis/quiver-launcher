@@ -16,17 +16,34 @@ type SetAuth = ConvexReactClient["setAuth"];
  * With no token instead, Convex reports the player signed out and reconnects,
  * so Sign in works. The saved session is kept: the next start tries it again,
  * and signing in replaces it. `failed` hears why, for the log.
+ *
+ * Convex Auth still holds the expired token after such a failure, so it keeps
+ * calling the player signed in, and a new sign-in doesn't hand Convex the new
+ * token by itself. Call `afterSignIn` once a sign-in completes to do that.
  */
-export function signedOutWhenRefreshFails(client: ConvexReactClient, failed: (error: unknown) => void): ConvexReactClient {
+export function signedOutWhenRefreshFails(
+  client: ConvexReactClient,
+  failed: (error: unknown) => void,
+): { client: ConvexReactClient; afterSignIn: () => void } {
   const setAuth: SetAuth = client.setAuth.bind(client);
-  client.setAuth = (fetchToken, ...rest) =>
-    setAuth(async (args) => {
+  let last: Parameters<SetAuth> | undefined;
+  let refreshFailed = false;
+  client.setAuth = (fetchToken, ...rest) => {
+    last = [fetchToken, ...rest];
+    return setAuth(async (args) => {
       try {
         return await fetchToken(args);
       } catch (e) {
+        refreshFailed = true;
         failed(e);
         return null;
       }
     }, ...rest);
-  return client;
+  };
+  const afterSignIn = () => {
+    if (!refreshFailed || !last) return;
+    refreshFailed = false;
+    client.setAuth(...last);
+  };
+  return { client, afterSignIn };
 }

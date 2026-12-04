@@ -234,7 +234,7 @@ const OAUTH_ERRORS: Record<string, MessageDescriptor> = {
 
 function ConvexAccount({ url, returnTo, children }: { url: string; returnTo: string; children: ReactNode }) {
   // A refresh the website fails leaves the player signed out for the run, not the account stuck loading (auth-client.ts).
-  const client = useMemo(
+  const { client, afterSignIn } = useMemo(
     () => signedOutWhenRefreshFails(new ConvexReactClient(url), (e) => void native.logError(`account: couldn't renew the sign-in: ${errorText(e)}`).catch(() => {})),
     [url],
   );
@@ -242,7 +242,7 @@ function ConvexAccount({ url, returnTo, children }: { url: string; returnTo: str
     // The website's auth functions, without its generated API types (the site is private).
     // GitHub and Discord come back through browserSignIn, so none of the library's own OAuth handling.
     <ConvexAuthProvider client={client} api={fns as never} storage={keychain} ambientSignIns={[]}>
-      <ConvexAccountState client={client} returnTo={returnTo}>
+      <ConvexAccountState client={client} afterSignIn={afterSignIn} returnTo={returnTo}>
         {children}
       </ConvexAccountState>
     </ConvexAuthProvider>
@@ -251,7 +251,18 @@ function ConvexAccount({ url, returnTo, children }: { url: string; returnTo: str
 
 type Tokens = Parameters<ReturnType<typeof useAuthActions>["setSession"]>[0];
 
-function ConvexAccountState({ client, returnTo, children }: { client: ConvexReactClient; returnTo: string; children: ReactNode }) {
+function ConvexAccountState({
+  client,
+  afterSignIn,
+  returnTo,
+  children,
+}: {
+  client: ConvexReactClient;
+  // Hands Convex the new token when an earlier refresh failed this run (auth-client.ts).
+  afterSignIn: () => void;
+  returnTo: string;
+  children: ReactNode;
+}) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const me = useQuery(fns.me, isAuthenticated ? {} : "skip") as
     | {
@@ -310,11 +321,16 @@ function ConvexAccountState({ client, returnTo, children }: { client: ConvexReac
       // Usernames may contain "@", so one that looks like an email is tried as a username too when no account has that email.
       if (!create && emailLogin && username.includes("@")) {
         const result = await emailSignIn.signIn({ email: username, password });
-        if (result.status === "complete") return null;
+        if (result.status === "complete") {
+          afterSignIn();
+          return null;
+        }
         if (result.userError.error !== "USER_NOT_FOUND") return messageOf(result);
       }
       const result = await (create ? register.signUp : login.signIn)({ username, password });
-      return result.status === "complete" ? null : messageOf(result);
+      if (result.status !== "complete") return messageOf(result);
+      afterSignIn();
+      return null;
     },
     async signInWith(provider) {
       const [start, complete] = fns[provider];
@@ -328,6 +344,7 @@ function ConvexAccountState({ client, returnTo, children }: { client: ConvexReac
       );
       if ("error" in result) return result.error;
       await setSession(result.session);
+      afterSignIn();
       return null;
     },
     signOut: async () => void (await signOut()),
