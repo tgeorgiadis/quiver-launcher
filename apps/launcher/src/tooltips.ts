@@ -24,17 +24,17 @@ function cardTip(target: EventTarget | null) {
   if (!open) return;
   const grid = open.closest(".library-grid");
   const card = open.closest<HTMLElement>(".library-tile");
-  delete open.dataset.tip;
-  delete open.dataset.tipIcon;
-  if (!grid || !card || grid.classList.contains("click-none") || card.closest("[data-ticking]")) return;
-  if (grid.classList.contains("click-play")) {
-    const installed = card.dataset.installed === "true";
-    open.dataset.tip = installed ? t({ message: "Play", comment: "Tooltip on a library card when a click on it plays the app" }) : t({ message: "Install", comment: "Tooltip on a library card when a click on it installs the app" });
-    open.dataset.tipIcon = installed ? "play" : "install";
-  } else {
-    open.dataset.tip = t({ message: "App page", comment: "Tooltip on a library card when a click on it opens the app's page" });
-    open.dataset.tipIcon = "info";
-  }
+  const [tip, icon] =
+    !grid || !card || grid.classList.contains("click-none") || card.closest("[data-ticking]")
+      ? [undefined, undefined]
+      : grid.classList.contains("click-play")
+        ? card.dataset.installed === "true"
+          ? [t({ message: "Play", comment: "Tooltip on a library card when a click on it plays the app" }), "play"]
+          : [t({ message: "Install", comment: "Tooltip on a library card when a click on it installs the app" }), "install"]
+        : [t({ message: "App page", comment: "Tooltip on a library card when a click on it opens the app's page" }), "info"];
+  // Changed only where it's different: an attribute set again, even to the same, restyles more than the card.
+  if (open.dataset.tip !== tip) tip === undefined ? delete open.dataset.tip : (open.dataset.tip = tip);
+  if (open.dataset.tipIcon !== icon) icon === undefined ? delete open.dataset.tipIcon : (open.dataset.tipIcon = icon);
 }
 
 const DELAY = 450;
@@ -44,44 +44,97 @@ const MOUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 const MOUSE_LEFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v8h7"/><path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v1H12z" fill="currentColor" stroke="none"/></svg>';
 
 export function startTooltips() {
+  /**
+   * The one box, made once with all its parts and kept on the page, hidden between tooltips: only its words change and
+   * its parts show or hide. Putting a new box (with its icons) on the page each time made the browser restyle every
+   * card that a :has() rule looks inside, as the pointer went from card to card (docs/ui-performance.md).
+   */
   let box: HTMLDivElement | null = null;
+  let parts: {
+    icons: Record<string, SVGElement>;
+    text: HTMLSpanElement;
+    lines: { el: HTMLDivElement; mouse: SVGElement; left: SVGElement; key: HTMLSpanElement; does: HTMLSpanElement }[];
+  } | null = null;
+  const svg = (html: string) => {
+    const holder = document.createElement("span");
+    holder.innerHTML = html;
+    return holder.firstElementChild as SVGElement;
+  };
+  const made = () => {
+    if (box && parts) return { box, parts };
+    box = Object.assign(document.createElement("div"), { className: "fluent-tooltip" });
+    box.setAttribute("role", "tooltip");
+    box.style.visibility = "hidden";
+    const main = Object.assign(document.createElement("div"), { className: "tip-main" });
+    const icons = Object.fromEntries(Object.keys(ICONS).map((name) => [name, svg(icon(name))]));
+    const text = document.createElement("span");
+    text.append("");
+    main.append(...Object.values(icons), text);
+    box.append(main);
+    const lines = [0, 1].map(() => {
+      const el = Object.assign(document.createElement("div"), { className: "tip-hint" });
+      const mouse = svg(MOUSE);
+      const left = svg(MOUSE_LEFT);
+      const key = Object.assign(document.createElement("span"), { className: "tip-key" });
+      const does = document.createElement("span");
+      key.append("");
+      does.append("");
+      el.append(mouse, left, key, does);
+      box?.append(el);
+      return { el, mouse, left, key, does };
+    });
+    parts = { icons, text, lines };
+    document.body.append(box);
+    return { box, parts };
+  };
+  // Words changed in their own text, never a new one put in: anything put on the page has the browser look again at
+  // every card a :has() rule looks inside.
+  const say = (el: HTMLElement, words: string) => {
+    const text = el.firstChild instanceof Text ? el.firstChild : el.appendChild(document.createTextNode(""));
+    if (text.data !== words) text.data = words;
+  };
+  const shownIf = (el: Element, on: boolean) => {
+    const display = on ? "" : "none";
+    if ((el as HTMLElement).style.display !== display) (el as HTMLElement).style.display = display;
+  };
+
   let timer = 0;
   let shown: Element | null = null;
+
+  // On the page from the start, hidden: never put there as the pointer moves.
+  made();
 
   const hide = () => {
     window.clearTimeout(timer);
     shown = null;
-    box?.remove();
-    box = null;
+    if (box && box.style.visibility !== "hidden") box.style.visibility = "hidden";
   };
 
   const show = (el: HTMLElement) => {
     const text = el.dataset.tip;
     if (!text || !el.isConnected) return;
-    box ??= Object.assign(document.createElement("div"), { className: "fluent-tooltip" });
-    box.setAttribute("role", "tooltip");
-    box.textContent = text;
+    const { box, parts } = made();
+    say(parts.text, text);
     // An icon before its words (data-tip-icon): a card's Play, Install or App page.
-    if (el.dataset.tipIcon && ICONS[el.dataset.tipIcon]) {
-      const main = Object.assign(document.createElement("div"), { className: "tip-main" });
-      main.innerHTML = icon(el.dataset.tipIcon);
-      main.append(Object.assign(document.createElement("span"), { textContent: text }));
-      box.replaceChildren(main);
-    }
-    // A second line with a mouse, what to press and what it does (data-tip-key, data-tip-hint): Right-click, On / off.
-    // Its mouse's left button filled in with data-tip-mouse="left"; a third line, right-click's, with data-tip-key2 and data-tip-hint2.
-    const line = (mouse: string, keyText: string, hintText: string) => {
-      const hint = document.createElement("div");
-      hint.className = "tip-hint";
-      hint.innerHTML = mouse;
-      const key = Object.assign(document.createElement("span"), { className: "tip-key", textContent: keyText });
-      const does = Object.assign(document.createElement("span"), { textContent: hintText });
-      hint.append(key, does);
-      box?.append(hint);
-    };
-    if (el.dataset.tipKey && el.dataset.tipHint) line(el.dataset.tipMouse === "left" ? MOUSE_LEFT : MOUSE, el.dataset.tipKey, el.dataset.tipHint);
-    if (el.dataset.tipKey2 && el.dataset.tipHint2) line(MOUSE, el.dataset.tipKey2, el.dataset.tipHint2);
-    document.body.append(box);
+    for (const [name, svg] of Object.entries(parts.icons)) shownIf(svg, el.dataset.tipIcon === name);
+    // A line with a mouse, what to press and what it does (data-tip-key, data-tip-hint): Right-click, On / off. Its
+    // mouse's left button filled in with data-tip-mouse="left"; a second line, right-click's, with data-tip-key2 and data-tip-hint2.
+    const said = [
+      el.dataset.tipKey && el.dataset.tipHint ? { left: el.dataset.tipMouse === "left", key: el.dataset.tipKey, does: el.dataset.tipHint } : null,
+      el.dataset.tipKey2 && el.dataset.tipHint2 ? { left: false, key: el.dataset.tipKey2, does: el.dataset.tipHint2 } : null,
+    ].filter((x) => x !== null);
+    parts.lines.forEach((line, i) => {
+      const it = said[i];
+      shownIf(line.el, Boolean(it));
+      if (!it) return;
+      shownIf(line.mouse, !it.left);
+      shownIf(line.left, it.left);
+      say(line.key, it.key);
+      say(line.does, it.does);
+    });
+    // Hidden, not taken off the page, between tooltips (visibility, not display): showing it restyles only itself.
+    box.style.visibility = "";
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) box.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 120, easing: "ease-out" });
     // The element's box is on the screen; the tooltip's place is in the page's pixels (zoom.ts).
     const z = zoom();
     const r = el.getBoundingClientRect();
@@ -127,7 +180,7 @@ export function startTooltips() {
     const button = target.closest<HTMLElement>(".library-tile .tile-overlay button");
     // Named here before (data-tip-named): again, as its words change (Play, Installing…).
     if (!button || button.hasAttribute("title") || (button.dataset.tip && !button.dataset.tipNamed)) return;
-    const text = button.getAttribute("aria-label") || button.innerText.replace(/s+/g, " ").trim();
+    const text = button.getAttribute("aria-label") || button.innerText.replace(/\s+/g, " ").trim();
     if (text) Object.assign(button.dataset, { tip: text, tipNamed: "" });
   };
   const tipped = (target: EventTarget | null) => (adopt(target), named(target), target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null);

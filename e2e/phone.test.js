@@ -118,7 +118,7 @@ for (const [device, theme] of [
     test("Library", async () => {
       await page.locator("article").first().waitFor();
       await check("01-library");
-      await tap(/^View/);
+      await tap(/^Library look/);
       await check("02-library-view");
       await page.keyboard.press("Escape");
       await page.locator(".library-bar .search").getByRole("button", { name: "Filters" }).click();

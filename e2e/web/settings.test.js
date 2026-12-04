@@ -45,7 +45,7 @@ test("the player's picture shows behind the library's grid and nowhere else, and
     const preview = setting.locator(".background-preview img");
     await preview.waitFor();
     // Its Opacity, for whatever's behind the grid: 4 steps, to 100%, shown in the Library look preview.
-    await setting.locator('.level-slider input[type="range"]').fill("3");
+    await setting.locator('.level-slider input[type="range"][aria-label="Opacity"]').fill("3");
     await s2.until(() => p.locator(".look-backdrop").evaluate((b) => b.style.opacity === "1"));
 
     await s2.page.locator(".topbar nav button", { hasText: "Library" }).click();
@@ -113,6 +113,11 @@ test("the player's picture shows behind the library's grid and nowhere else, and
     assert.equal(await s4.page.locator(".library-background").count(), 0);
     await s4.page.locator(".topbar button[aria-label='Settings']").click();
     await s4.page.locator(".settings-nav button", { hasText: "Library" }).first().click();
+    // Library look and its Background section, folded at first, opened.
+    const look4 = s4.page.locator('section[aria-label="Library look"] > h3');
+    if ((await look4.getAttribute("aria-expanded")) === "false") await look4.click();
+    const head4 = s4.page.locator('.view-section[data-section="background"] > .view-section-head');
+    if ((await head4.getAttribute("aria-expanded")) === "false") await head4.click();
     await s4.page.getByText("Quiver couldn't show that picture.", { exact: false }).waitFor();
   } finally {
     await s4.close();

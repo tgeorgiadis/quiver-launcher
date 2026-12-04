@@ -313,7 +313,8 @@ test("a click on a dropdown opens Quiver's list, not the system's: a click picks
   await page.locator(SORT).click();
   assert.equal(await list.count(), 1, "the click opened Quiver's list");
   const other = (await list.locator("[role=option]").allInnerTexts()).find((label) => label !== was);
-  await list.locator("[role=option]", { hasText: other }).click();
+  // The whole name: "Recent" is the start of other sorts' names too.
+  await list.locator("[role=option]", { hasText: new RegExp(`^${other}$`) }).click();
   assert.equal(await list.count(), 0, "picking closes it");
   assert.equal(await picked(), other);
   assert.equal(await reach.focused(app), 'select "Sort"');

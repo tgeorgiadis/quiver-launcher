@@ -1100,6 +1100,11 @@ msgstr "Адрес обложки хранится в вашем аккаунт�
 msgid "A download that's a setup program stays in the app's folder as it is, and Play starts it, so you install the app yourself."
 msgstr "Загрузка, которая является установщиком, остаётся в папке приложения как есть, и «Играть» запускает её, чтобы вы установили приложение сами."
 
+#. Tooltip in the library's Group by menu: Group shadows
+#: ../../apps/launcher/src/library-view.tsx
+msgid "A drop shadow behind each group's box. Not on Transparent groups, which have none."
+msgstr ""
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "A few quick questions to get you started. You can change any of these later in Settings."
 msgstr "Несколько быстрых вопросов для начала. Всё это можно изменить позже в настройках."
@@ -1176,6 +1181,11 @@ msgstr ""
 msgid "A small tick beside the name of an app installed on this computer."
 msgstr ""
 
+#. Under the Selection tick setting
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "A soft tick as you pick a card in the Single row layout, with the mouse or a controller."
+msgstr ""
+
 #: ../../apps/launcher/src/custom-art.tsx
 msgid "A transparent PNG. For its Steam shortcut."
 msgstr "Прозрачный PNG. Для ярлыка в Steam."
@@ -1202,6 +1212,11 @@ msgstr ""
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Abuse"
 msgstr "Оскорбления"
+
+#. The background's colour: the accent colour, as the rest of Quiver
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Accent"
+msgstr ""
 
 #. Top bar button, in Settings → Top Bar
 #: ../../apps/launcher/src/top-bar-buttons.tsx
@@ -1659,10 +1674,12 @@ msgid "App name"
 msgstr ""
 
 #. Library view option, Clicking a card: opens the app's page
+#. Tooltip on a library card when a click on it opens the app's page
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 #: ../../apps/launcher/src/library-tile.tsx
 #: ../../apps/launcher/src/library-view.tsx
+#: ../../apps/launcher/src/tooltips.ts
 msgid "App page"
 msgstr "Страница приложения"
 
@@ -1766,7 +1783,7 @@ msgstr "Приложения, которые Quiver скачивает и обн
 
 #. Tooltip in the library's View options: Combine same game
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Apps that play the same game share one card, which lists them. While it's on, those cards show the game's name, so Large name can't be changed."
+msgid "Apps that play the same game share one card, which lists them."
 msgstr ""
 
 #: ../../apps/launcher/src/app-files.tsx
@@ -1837,6 +1854,11 @@ msgstr ""
 #. Under the Ask each time setting
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Ask where to install each new app."
+msgstr ""
+
+#. Library view option, Game colours: every game's colours in turn, by themselves
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Auto"
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
@@ -1921,7 +1943,9 @@ msgstr "Резервные копии"
 msgid "Backups can also go in a folder of your own, such as one in Dropbox, OneDrive or Syncthing, so your saves follow you to your other computers without an account. Choose it in Settings, under Cloud saves."
 msgstr ""
 
+#. Library view option, Game colours: the colours of the banner showing at the top of the library
 #: ../../apps/launcher/src/custom-art.tsx
+#: ../../apps/launcher/src/library-view.tsx
 msgid "Banner"
 msgstr "Баннер"
 
@@ -1945,21 +1969,6 @@ msgstr ""
 #. Tooltip in the library's View options: Banners
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Banners above the library, sliding from one app to the next, to start it again in one press. Tall makes them taller."
-msgstr ""
-
-#. Library view option: where the banners go (Top or Middle)
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Banners place"
-msgstr ""
-
-#. Library view option: what the mouse wheel does over the banners (Scroll down or Scroll tabs)
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Banners scroll"
-msgstr ""
-
-#. Library view option: which apps the banners show (Playing, Updates or All)
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Banners show"
 msgstr ""
 
 #. Before the game(s) an app is made from
@@ -2053,13 +2062,10 @@ msgid "Blocked"
 msgstr "Заблокирована"
 
 #. A colour for a library group's background
+#. Library view option, Button colour: blue, as before
 #: ../../apps/launcher/src/group.ts
-msgid "Blue"
-msgstr ""
-
-#. Library view option, Main button: blue, as before
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Blue button"
+msgid "Blue"
 msgstr ""
 
 #. Library view option: how much a card's picture blurs when the pointer is over it (4 steps)
@@ -2116,6 +2122,11 @@ msgstr "Сборка"
 msgid "Built with some AI assistance"
 msgstr "Создано с частичной помощью ИИ"
 
+#. Library view option: the colour of a card's Play or Install button (dark or blue)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Button colour"
+msgstr ""
+
 #. Settings → Top Bar: the group of which buttons show, and their order
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Buttons - reorder and hide"
@@ -2139,6 +2150,16 @@ msgstr "автор: {author}"
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "By name"
 msgstr "По названию"
+
+#. Tooltip on the library's App name sort
+#: ../../apps/launcher/src/sort.ts
+msgid "By the app's name, A to Z."
+msgstr ""
+
+#. Tooltip on the library's Game name sort
+#: ../../apps/launcher/src/sort.ts
+msgid "By the name of the game each app plays, A to Z."
+msgstr ""
 
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/detail.tsx
@@ -2204,6 +2225,11 @@ msgstr "Отменить загрузку"
 msgid "Cancel downloading {name}"
 msgstr "Отменить загрузку {name}"
 
+#. Library view option, Game colours: the colours of the card the pointer is on
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Card"
+msgstr ""
+
 #. Library View options: heading over what cards show with their names, and their marks
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card details"
@@ -2223,11 +2249,6 @@ msgstr "Изображение карточки"
 msgid "Card names"
 msgstr ""
 
-#. Library View options: heading over the options for the library's cards
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Card options"
-msgstr ""
-
 #. Library View options: heading over the card picture (Cover, Box art, Icon) and the card size
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card shape"
@@ -2241,6 +2262,11 @@ msgstr "Размер карточек"
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Card style"
 msgstr "Стиль карточек"
+
+#. Tooltip in the library's Background options: Games
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Card: the colours of the game you point at. Banner: the colours of the banner showing at the top of your library. Auto: every game in your library in turn, by themselves, as if the pointer moved to another card every few seconds: every 5 seconds at the slowest Speed, every second at the fastest."
+msgstr ""
 
 #. Library look window: title over the buttons for how the library's cards look
 #: ../../apps/launcher/src/library-view.tsx
@@ -2709,6 +2735,11 @@ msgstr "Удалить лишние…"
 msgid "Clear search"
 msgstr "Очистить поиск"
 
+#. In Group by's tooltip, beside a mouse: clicking the button…
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Click"
+msgstr ""
+
 #. Settings → Top Bar's instructions with a mouse; {options} is a key, such as O
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Click a button to show or hide it in the top bar. Drag a button to change its place, or press {options} on it, then the arrow keys and Enter. + adds a divider; drag a divider onto + to remove it."
@@ -2716,7 +2747,7 @@ msgstr ""
 
 #. Library view option: what a mouse click on a library card does (open the app's page, or Play / Install)
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Clicking a card"
+msgid "Click card"
 msgstr ""
 
 #. Window button: close Quiver's window
@@ -2827,6 +2858,12 @@ msgstr ""
 msgid "Collapsed"
 msgstr ""
 
+#. Library view option: the colour of the background's bubbles or waves
+#. Library view option: the colour of the background's bubbles or waves
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Colour"
+msgstr ""
+
 #. Library view option: how grey the cards but the one under the pointer are (4 steps; at 0 all in colour)
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Colour on hover"
@@ -2882,6 +2919,11 @@ msgstr ""
 #: ../../apps/launcher/src/spatial.ts
 msgid "Confirm / Select"
 msgstr "Подтвердить / Выбрать"
+
+#. Beside the library's Group by icon, one word: grouped by console
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Console"
+msgstr ""
 
 #. Settings → Saves → Custom games: what the player changed of an app
 #: ../../apps/launcher/src/custom-games.tsx
@@ -3168,11 +3210,6 @@ msgstr ""
 msgid "Dark"
 msgstr "Тёмная"
 
-#. Library view option, Main button: dark and frosted
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Dark button"
-msgstr ""
-
 #. Library view option: how much a card's picture darkens when the pointer is over it (4 steps)
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Darken on hover"
@@ -3245,6 +3282,11 @@ msgstr "Подробнее"
 
 #: ../../apps/launcher/src/own.tsx
 msgid "Detect it"
+msgstr ""
+
+#. Beside the library's Group by icon, one word: grouped by developer (short for developer)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Dev"
 msgstr ""
 
 #. Tag after the name of an app's developer
@@ -3515,6 +3557,11 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 msgid "Each gets a folder of its own in there, and updates keep installing into it."
 msgstr "У каждого там будет своя папка, и обновления будут устанавливаться в неё."
+
+#. Tooltip in the library's Group by menu: Single row groups
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Each group's apps on one row, cut at the edges where there are more: the arrows at its ends slide it along."
+msgstr ""
 
 #. Browse card detail: a chip on apps whose game files Quiver Launcher finds and puts in place
 #. Chip on apps whose game files Quiver Launcher finds and puts in place for the player
@@ -3872,8 +3919,10 @@ msgstr "Полноэкранный режим"
 msgid "Fullscreen"
 msgstr ""
 
+#. Beside the library's Group by icon, one word: grouped by game
 #. Which name is the large one on a library card: the game's
 #: ../../apps/launcher/src/game.tsx
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/own.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Game"
@@ -3907,7 +3956,9 @@ msgstr ""
 msgid "Gameplay"
 msgstr "Геймплей"
 
+#. Library view option, Game colours: whose colours show, the pointed-at game's or every game's in turn
 #: ../../apps/launcher/src/game.tsx
+#: ../../apps/launcher/src/library-view.tsx
 msgid "Games"
 msgstr "Игры"
 
@@ -4032,14 +4083,14 @@ msgstr "Группировать по разработчикам"
 msgid "Group by game"
 msgstr "Группировать по играм"
 
+#. Library Group by: Has updates, Installed and Not installed
+#: ../../apps/launcher/src/group.ts
+msgid "Group by installed status"
+msgstr ""
+
 #. Library Group by: a section for each first letter of the names
 #: ../../apps/launcher/src/group.ts
 msgid "Group by letter"
-msgstr ""
-
-#. Library Group by: Has updates, Installed and Not installed
-#: ../../apps/launcher/src/group.ts
-msgid "Group by status"
 msgstr ""
 
 #. Menu from a right-click on a library group: a colour for its background
@@ -4048,8 +4099,15 @@ msgid "Group colour"
 msgstr ""
 
 #. Title at the top of a library group's right-click menu
+#. Title at the top of the library's Group by menu
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/library.tsx
 msgid "Group options"
+msgstr ""
+
+#. Library Group by menu: a drop shadow behind each group's box
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Group shadows"
 msgstr ""
 
 #: ../../apps/launcher/src/feedback.tsx
@@ -4398,6 +4456,7 @@ msgstr ""
 #. Controller hint: what Quick action does on a catalog card or an app's page, installing the app
 #. Installs an app
 #. Menu item that installs an app
+#. Tooltip on a library card when a click on it installs the app
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/browse-ticking.tsx
 #: ../../apps/launcher/src/card-menu.tsx
@@ -4405,6 +4464,7 @@ msgstr ""
 #: ../../apps/launcher/src/library-tile.tsx
 #: ../../apps/launcher/src/mods.tsx
 #: ../../apps/launcher/src/spatial.ts
+#: ../../apps/launcher/src/tooltips.ts
 msgid "Install"
 msgstr "Установить"
 
@@ -4652,6 +4712,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Interface size"
 msgstr "Размер интерфейса"
+
+#. Settings → Sounds: the group of the small sounds Quiver makes as you use it
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Interface sounds"
+msgstr ""
 
 #. Which download?: the system a release file is the build for, to tell the maintainers
 #: ../../apps/launcher/src/App.tsx
@@ -5046,6 +5111,11 @@ msgstr "Исключён"
 msgid "Let Quiver choose"
 msgstr "Пусть выберет Quiver"
 
+#. Beside the library's Group by icon, one word: grouped by first letter
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Letter"
+msgstr ""
+
 #. Controller hint: what the triggers do in a library listed by name, jump letter to letter
 #. The list of letters beside a library sorted by name, each going to its first app
 #: ../../apps/launcher/src/letter-index.tsx
@@ -5270,11 +5340,6 @@ msgstr "Автор"
 msgid "Made by you"
 msgstr "Создана вами"
 
-#. Library view option: the look of a card's Play or Install button
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Main button"
-msgstr ""
-
 #. Which releases an app gets: only the ones its developer didn't mark as pre-releases
 #: ../../apps/launcher/src/App.tsx
 msgid "Main releases only"
@@ -5291,6 +5356,11 @@ msgstr "Сделать папкой по умолчанию"
 #: ../../apps/launcher/src/own.tsx
 msgid "Make the folder"
 msgstr "Создать папку"
+
+#. Beside the library's Group by icon, one word: grouped by console maker
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Maker"
+msgstr ""
 
 #: ../../apps/launcher/src/own.tsx
 msgid "Makes a folder in your apps folder to put the app in."
@@ -5632,6 +5702,11 @@ msgstr ""
 msgid "Name on top"
 msgstr "Название сверху"
 
+#. Library Group by menu: the whole of a group's name row reacts to the pointer, not only its name
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Name row hover"
+msgstr ""
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Name system folders"
 msgstr "Названия папок систем"
@@ -5690,6 +5765,13 @@ msgstr "Нужна для игры"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Needs your {label}"
 msgstr "Нужно: {label}"
+
+#. Library view option, Button colour: frosted dark, or frosted white with Darken on hover
+#. One of the colours for a library group's background: its own, no colour
+#: ../../apps/launcher/src/library-view.tsx
+#: ../../apps/launcher/src/library.tsx
+msgid "Neutral"
+msgstr ""
 
 #. Last played: never
 #: ../../apps/launcher/src/library-sidebar.tsx
@@ -5782,7 +5864,9 @@ msgstr ""
 msgid "Newest right away"
 msgstr "Самая новая сразу"
 
+#. A library group on one row: the big arrow at its right end, sliding it on
 #. The setup's next step
+#: ../../apps/launcher/src/group-row.tsx
 #: ../../apps/launcher/src/setup.tsx
 msgid "Next"
 msgstr "Далее"
@@ -6249,14 +6333,9 @@ msgstr "Предлагать"
 msgid "OK"
 msgstr "OK"
 
-#. In Group by's tooltip, after Right-click: turns the groups off, or back on as they were
+#. In Group by's tooltip, after Click: turns the groups off, or back on as they were
 #: ../../apps/launcher/src/library-view.tsx
 msgid "On / off"
-msgstr ""
-
-#. Over the app whose page is open, at the top of the list of the apps that play its game
-#: ../../apps/launcher/src/ways-to-play.tsx
-msgid "On this page"
 msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
@@ -6382,7 +6461,7 @@ msgid "Optional"
 msgstr "Необязательно"
 
 #. Controller action that opens the focused item's menu
-#. Library look window: the short name of its Card options section's button, under Cards or General
+#. In Group by's tooltip, after Right-click: opens Group by's options
 #: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Options"
@@ -6548,6 +6627,8 @@ msgstr "Пиратство или вредоносное ПО"
 
 #. Controller hint: what Confirm does on a button picked up to move it, putting it down
 #. Controller hint: what Confirm does on a button picked up to move it, putting it down
+#. Library view option: where the banners go (Top or Middle)
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Place"
 msgstr ""
@@ -6583,6 +6664,7 @@ msgstr "Платформы"
 #. Button: start the app
 #. Controller hint: what Confirm does on a library card
 #. Menu item that starts an installed app
+#. Tooltip on a library card when a click on it plays the app
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/downloads-page.tsx
@@ -6590,6 +6672,7 @@ msgstr "Платформы"
 #: ../../apps/launcher/src/library.tsx
 #: ../../apps/launcher/src/own-copy-setup.tsx
 #: ../../apps/launcher/src/spatial.ts
+#: ../../apps/launcher/src/tooltips.ts
 msgid "Play"
 msgstr "Играть"
 
@@ -6717,6 +6800,11 @@ msgstr "Плейлисты с этим приложением"
 msgid "Playlists position"
 msgstr "Расположение плейлистов"
 
+#. Tooltip in the library's Group by menu: Name row hover
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Pointing anywhere on a group's name row lights the group. Off, only its icon, name, number and arrow do."
+msgstr ""
+
 #. A kind of project: a game brought to other platforms
 #. Project type: a game ported to another platform
 #: ../../apps/launcher/src/App.tsx
@@ -6789,6 +6877,11 @@ msgstr "Нажмите то, что хотите использовать, ил�
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Preview"
 msgstr "Предпросмотр"
+
+#. A library group on one row: the big arrow at its left end, sliding it back
+#: ../../apps/launcher/src/group-row.tsx
+msgid "Previous"
+msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Previous feature"
@@ -7224,7 +7317,7 @@ msgid "Ready: a good copy ({dump})"
 msgstr "Готово: хорошая копия ({dump})"
 
 #. Library sidebar heading: apps played or added in the last two weeks
-#. Library sort: the app played, added or updated most lately first, whichever of the three was latest
+#. Library sort: the app played, added, installed or updated most lately first, whichever was latest
 #: ../../apps/launcher/src/sidebar.ts
 #: ../../apps/launcher/src/sort.ts
 msgid "Recent"
@@ -7764,6 +7857,8 @@ msgid "scroll"
 msgstr "прокрутка"
 
 #. Controller hint: what the scroll stick does
+#. Library view option: what the mouse wheel does over the banners (Scroll down or Scroll tabs)
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Scroll"
 msgstr "Прокрутка"
@@ -7974,6 +8069,11 @@ msgstr "Выбранные приложения"
 #: ../../apps/launcher/src/cache.ts
 msgid "Selected titles"
 msgstr "Выбранные"
+
+#. Setting: a soft tick sound as a card is picked
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Selection tick"
+msgstr ""
 
 #. Button: send a correction to the maintainers
 #. Sends the maintainers which system a release file is for
@@ -8376,6 +8476,11 @@ msgstr "Показывать внизу, что делают кнопки, ко�
 msgid "Showing"
 msgstr "Показаны"
 
+#. Library view option: which apps the banners show (Playing, Updates or All)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Shows"
+msgstr ""
+
 #. Where the library grid's playlists go: a panel down the left
 #: ../../apps/launcher/src/view.ts
 msgid "Side"
@@ -8458,6 +8563,21 @@ msgstr ""
 #. Tooltip in the library's View options: Name lines
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Single line cuts a long name short with …, Two lines after its second line, and Full shows it all, on as many lines as it takes. It needs Names."
+msgstr ""
+
+#. Library layout: all the cards on one row that slides sideways
+#: ../../apps/launcher/src/view.ts
+msgid "Single row"
+msgstr ""
+
+#. Library Group by menu: each group's apps on one row that slides sideways
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Single row groups"
+msgstr ""
+
+#. Library view option: the Single row layout while a controller is connected
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Single row with a controller"
 msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
@@ -8563,6 +8683,11 @@ msgstr "Занятое место"
 msgid "Spam"
 msgstr "Спам"
 
+#. Library view option: how fast the background moves, its bubbles, waves or game colours' changes (4 steps)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Speed"
+msgstr ""
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "Split screen"
 msgstr ""
@@ -8658,6 +8783,11 @@ msgstr "Запускает программу, которую вы положи�
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "startup autostart login boot"
 msgstr "автозапуск запуск вход загрузка"
+
+#. Beside the library's Group by icon, one word: grouped by installed status
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Status"
+msgstr ""
 
 #. How the selected apps update: never, each staying on the version it has
 #: ../../apps/launcher/src/library-ticking.tsx
@@ -8796,6 +8926,11 @@ msgstr "Перейти на версию для Linux"
 #: ../../apps/launcher/src/card-menu.tsx
 msgid "Switch to the Windows version (Wine)"
 msgstr "Перейти на версию для Windows (Wine)"
+
+#. Tooltip in the library's View options: Single row with a controller
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Switches to the Single row layout while a controller is connected, and back once it isn't."
+msgstr ""
 
 #. Heading in Settings: a folder of the player's own that save backups are also kept in
 #. Heading on an app's Saves tab: the backups of its saves in the player's own synced folder
@@ -8997,9 +9132,44 @@ msgstr "Разработчик приложения видит их в любо�
 msgid "The app's own folder"
 msgstr "Собственная папка приложения"
 
+#. Tooltip on the library's Installed first sort
+#: ../../apps/launcher/src/sort.ts
+msgid "The apps installed on this computer first."
+msgstr ""
+
+#. Tooltip on the library's Top rated sort
+#: ../../apps/launcher/src/sort.ts
+msgid "The apps players rate best first."
+msgstr ""
+
+#. Tooltip on the library's Recently updated sort
+#: ../../apps/launcher/src/sort.ts
+msgid "The apps with the newest release first."
+msgstr ""
+
+#. Tooltip on the library's Recently added sort
+#: ../../apps/launcher/src/sort.ts
+msgid "The apps you added to your library most lately first."
+msgstr ""
+
+#. Tooltip on the library's Recently played sort
+#: ../../apps/launcher/src/sort.ts
+msgid "The apps you played most lately first."
+msgstr ""
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
 msgstr "Кэш очищен."
+
+#. Tooltip in the library's View options: Main button
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The colour of a card's buttons: Neutral is frosted dark, or frosted white with Darken on hover; or blue."
+msgstr ""
+
+#. Tooltip in the library's Background options: Colour
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The colour the bubbles and waves are drawn in: your accent colour, or one of the groups' colours."
+msgstr ""
 
 #. Settings: description under the Controls heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
@@ -9087,11 +9257,6 @@ msgstr ""
 
 #: ../../apps/launcher/src/custom-games.tsx
 msgid "The games you changed on their pages, such as their name, pictures, folder or how they start."
-msgstr ""
-
-#. Tooltip in the library's View options: Main button
-#: ../../apps/launcher/src/library-view.tsx
-msgid "The look of a card's Play or Install button: dark and frosted, or blue."
 msgstr ""
 
 #: ../../apps/launcher/src/sync-folder-page.tsx
@@ -9195,6 +9360,11 @@ msgstr ""
 #. Tooltip in the library's View options: Search bar size
 #: ../../apps/launcher/src/library-view.tsx
 msgid "The search bar small, medium or large, with a little less or more room above and below it."
+msgstr ""
+
+#. Tooltip on a game in a library card's list of its installed ports
+#: ../../apps/launcher/src/library-tile.tsx
+msgid "The selected game will take over the card's buttons"
 msgstr ""
 
 #: ../../apps/launcher/src/library.tsx
@@ -9573,12 +9743,6 @@ msgstr ""
 msgid "Top rated"
 msgstr "Лучшие по оценкам"
 
-#. On the one app players rate best of a game's apps
-#: ../../apps/launcher/src/ways-to-play.tsx
-msgctxt "badge"
-msgid "Top rated"
-msgstr "Лучший рейтинг"
-
 #. On a featured app's slide: it's among the apps players rated best
 #: ../ui/src/discover.tsx
 msgctxt "one app"
@@ -9600,7 +9764,9 @@ msgstr "Трейлер"
 msgid "translation"
 msgstr "перевод язык"
 
+#. A colour for a library group's background: none, no box even with Group backgrounds on
 #. Top bar colour setting: see-through, the background behind it showing, with no line under it
+#: ../../apps/launcher/src/group.ts
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Transparent"
 msgstr ""
@@ -10228,6 +10394,11 @@ msgstr "Что будет перенесено"
 msgid "What it said last"
 msgstr ""
 
+#. Tooltip on the library's Recent sort
+#: ../../apps/launcher/src/sort.ts
+msgid "What needs your attention, or had it lately, first: the latest of when you played it, added it, installed it or installed an update, or when a new release came out. Opening its page doesn't count. The default."
+msgstr ""
+
 #: ../../apps/launcher/src/discussions.tsx
 msgid "What players are talking about across the catalog, and a place for everything else. Need help with Quiver Launcher? Ask on <0>Discord</0> or in <1>GitHub Issues</1>."
 msgstr "О чём игроки говорят по всему каталогу, и место для всего остального. Нужна помощь с Quiver Launcher? Спросите в <0>Discord</0> или в <1>GitHub Issues</1>."
@@ -10398,7 +10569,7 @@ msgstr ""
 
 #. Tooltip in the library's View options: Large name
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Which name is the large one on a card, and the one sorting by name goes by: the game's or the app's. Cards that combine a game's apps always show the game's name."
+msgid "Which name is the large one on a card, and the one sorting by name goes by: the game's or the app's. Cards that combine a game's apps show the selected app's name, else the game's."
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx

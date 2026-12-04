@@ -3620,7 +3620,7 @@ button.group-by-button.on, button.group-by-button.on > svg { color: var(--link);
 .fluent-tooltip {
   position: fixed; z-index: 2147483000; max-width: 300px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 8px;
   background: var(--panel); box-shadow: 0 8px 24px var(--shadow); color: var(--text-2); font-size: 12.5px; line-height: 1.45;
-  pointer-events: none; animation: fluent-tooltip-in 0.12s ease-out;
+  pointer-events: none;
 }
 @keyframes fluent-tooltip-in { from { opacity: 0; transform: translateY(3px); } }
 /* Its second line, for a right-click (tooltips.ts): a mouse, the press in a small key-like box, what it does. */
