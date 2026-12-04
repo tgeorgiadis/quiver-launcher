@@ -1025,7 +1025,7 @@ async fn saves_choose(data: State<'_, Data>, of: SavesOf, path: Option<String>) 
         }
         if let Some(tree) = state.tree.take() {
             android::drop_tree(&tree.uri);
-            let _ = fs::remove_dir_all(store.join(PICKED));
+            let _ = std::fs::remove_dir_all(store.join(PICKED));
         }
     }
     state.chosen = match path {
@@ -1064,7 +1064,7 @@ async fn saves_pick(data: State<'_, Data>, of: SavesOf) -> Result<SavesInfo, Str
             android::drop_tree(&old.uri);
         }
         // The copy was of the folder before.
-        let _ = fs::remove_dir_all(store.join(PICKED));
+        let _ = std::fs::remove_dir_all(store.join(PICKED));
         let named = !saves::picked_paths(&saves::catalog_templates(&of.locations, os)).is_empty();
         state.chosen = if named { vec![] } else { vec!["picked".into()] };
         state.tree = Some(tree);
