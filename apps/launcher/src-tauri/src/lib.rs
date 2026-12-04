@@ -976,7 +976,8 @@ async fn saves_restore_plan(data: State<'_, Data>, of: SavesOf, name: String) ->
     let (roots, store, os) = saves_at(&data, &of)?;
     let state = saves::state(&store);
     let (known, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
-    saves::restore_plan(&store, &name, &roots, &saves::chosen_abs(&state), &saves::Trust { known: &known, confirmed: &[], names: &of.names })
+    let moved = saves::moves(&of.locations, os, &known);
+    saves::restore_plan(&store, &name, &roots, &saves::chosen_abs(&state), &saves::Trust { known: &known, confirmed: &[], names: &of.names, moved: &moved })
 }
 
 /// Puts a backup back, after backing up what's there. Resolves to how many files it put back. Its files only go to
@@ -991,7 +992,8 @@ async fn saves_restore(data: State<'_, Data>, running: State<'_, Running>, of: S
     let mut state = saves::state(&store);
     let (known, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let confirmed = confirmed.unwrap_or_default();
-    let trust = saves::Trust { known: &known, confirmed: &confirmed, names: &of.names };
+    let moved = saves::moves(&of.locations, os, &known);
+    let trust = saves::Trust { known: &known, confirmed: &confirmed, names: &of.names, moved: &moved };
     let abs = saves::chosen_abs(&state);
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
     saves_reach(&store, &state, &known)?;

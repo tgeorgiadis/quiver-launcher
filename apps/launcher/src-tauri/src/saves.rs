@@ -859,6 +859,53 @@ pub struct Trust<'a> {
     pub confirmed: &'a [String],
     /// What the app is called, to tell a folder named like it.
     pub names: &'a [String],
+    /// Where another system's backup goes here (`moves`): the catalog's places for that system, each with this
+    /// system's place for the same saves.
+    pub moved: &'a [Move],
+}
+
+/// A place the catalog lists for another system, and this system's place for the same saves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Move {
+    pub os: String,
+    pub from: String,
+    pub to: String,
+}
+
+const SYSTEMS: [&str; 4] = ["windows", "linux", "macos", "android"];
+
+/// Where a backup made on another system goes on this one. The catalog lists an app's places a system at a time, in
+/// the same order, so a system's first place holds what another's first place does: an Android build's
+/// `storage/Game/Save` is a computer's `app/Save`. Only where both systems have as many places, and this one's are
+/// places this device keeps the app's saves in (`known`): a player who chose their own folder gets no guesses.
+pub fn moves(locations: &[Location], os: &str, known: &[String]) -> Vec<Move> {
+    let here = catalog_templates(locations, os);
+    if here.is_empty() || !here.iter().all(|t| known.contains(t)) {
+        return vec![];
+    }
+    SYSTEMS
+        .iter()
+        .filter(|other| **other != os)
+        .flat_map(|other| {
+            let there = catalog_templates(locations, other);
+            let pairs = if there.len() == here.len() { there.into_iter().zip(here.clone()).collect() } else { vec![] };
+            pairs.into_iter().filter(|(from, to)| from != to && from.contains('*') == to.contains('*')).map(|(from, to)| Move { os: other.to_string(), from, to })
+        })
+        .collect()
+}
+
+/// A backup as it's put back here: its places from another system's catalog list read as this system's (`Move`).
+fn here(mut manifest: Manifest, trust: &Trust) -> Manifest {
+    for place in &mut manifest.places {
+        if let Some(m) = trust.moved.iter().find(|m| m.os == manifest.os && m.from == place.template && (place.kind == Kind::Pattern) == m.to.contains('*')) {
+            place.template = m.to.clone();
+        }
+    }
+    // The picked folder it named only matters while something still goes there.
+    if !manifest.places.iter().any(|p| p.template == "picked" || p.template.starts_with("picked/")) {
+        manifest.tree = None;
+    }
+    manifest
 }
 
 pub const WRONG_PLACE: &str = "This backup's saves were in a folder Quiver doesn't keep this app's saves in on this computer. Choose where the app saves first, then restore it.";
@@ -908,7 +955,7 @@ fn unknown_places(manifest: &Manifest, roots: &Roots, abs: &[String], trust: &Tr
 /// the player to agree to (`Trust::confirmed`). None for a backup of the places known here. Fails when one of them
 /// can't be offered at all.
 pub fn restore_plan(store: &Path, name: &str, roots: &Roots, abs: &[String], trust: &Trust) -> Result<Vec<Shown>, String> {
-    let manifest = read_manifest(&backup_file(store, name)?).ok_or(DAMAGED)?;
+    let manifest = here(read_manifest(&backup_file(store, name)?).ok_or(DAMAGED)?, trust);
     let unknown = unknown_places(&manifest, roots, abs, trust)?;
     Ok(unknown
         .into_iter()
@@ -945,7 +992,7 @@ fn put(from: &Path, to: &Path) -> io::Result<()> {
 /// player agreed to. A backup naming any other place isn't restored at all.
 pub fn restore(store: &Path, name: &str, roots: &Roots, abs: &[String], stamp: &Stamp, trust: &Trust) -> Result<usize, String> {
     let zip_file = backup_file(store, name)?;
-    let manifest = read_manifest(&zip_file).ok_or(DAMAGED)?;
+    let manifest = here(read_manifest(&zip_file).ok_or(DAMAGED)?, trust);
     // The same paths inside another folder would be other files: `save/slot1.sav` of the app's whole folder isn't
     // `save/slot1.sav` of its save folder.
     if manifest.tree.is_some() && manifest.tree != roots.picked_of {
@@ -1549,9 +1596,46 @@ mod tests {
         let stamp = Stamp { app: "game", version: None, reason: "manual", os: "android" };
         let made = backup(&store, &templates, &roots("content://game/tree/root"), &[], &stamp).unwrap().unwrap();
         assert_eq!(made.files, 1);
-        let trust = Trust { known: &templates, confirmed: &[], names: &[] };
+        let trust = Trust { known: &templates, ..Default::default() };
         assert_eq!(restore(&store, &made.name, &roots("content://game/tree/root%2Fsave"), &[], &stamp, &trust).unwrap_err(), OTHER_FOLDER);
         assert_eq!(restore(&store, &made.name, &roots("content://game/tree/root"), &[], &stamp, &trust).unwrap(), 1);
+    }
+
+    #[test]
+    fn a_backup_from_android_goes_in_the_computers_place_for_the_same_saves_and_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let location = |root: &str, path: &str, os: &[&str]| Location { root: root.into(), path: path.into(), os: Some(os.iter().map(|o| o.to_string()).collect()) };
+        let catalog = vec![location("storage", "Game/Save", &["android"]), location("app", "Save", &["windows", "linux", "macos"])];
+        let phone = Roots { storage: Some(dir.path().join("sdcard")), ..Default::default() };
+        let computer = Roots { app: dir.path().join("game"), ..Default::default() };
+        let store = dir.path().join("store");
+        write(&dir.path().join("sdcard/Game/Save/slot1.sav"), "on the phone");
+        let android = catalog_templates(&catalog, "android");
+        let linux = catalog_templates(&catalog, "linux");
+        let made = backup(&store, &android, &phone, &[], &Stamp { app: "game", version: None, reason: "played", os: "android" }).unwrap().unwrap();
+        // The computer has other saves, and a save the phone's backup doesn't have.
+        write(&dir.path().join("game/Save/slot1.sav"), "on the computer");
+        write(&dir.path().join("game/Save/slot2.sav"), "only here");
+        let moved = moves(&catalog, "linux", &linux);
+        assert_eq!(moved, [Move { os: "android".into(), from: "storage/Game/Save".into(), to: "app/Save".into() }]);
+        let trust = Trust { known: &linux, moved: &moved, ..Default::default() };
+        assert!(restore_plan(&store, &made.name, &computer, &[], &trust).unwrap().is_empty());
+        assert_eq!(restore(&store, &made.name, &computer, &[], &STAMP, &trust).unwrap(), 1);
+        assert_eq!(fs::read_to_string(dir.path().join("game/Save/slot1.sav")).unwrap(), "on the phone");
+        assert!(!dir.path().join("game/Save/slot2.sav").exists());
+        // The same saves in the same order of places: the same checksum on both, so neither looks changed.
+        assert_eq!(current_hash(&linux, &computer, &[]).unwrap().as_deref(), Some(made.hash.as_str()));
+        // And the computer's next backup goes back to the phone.
+        write(&dir.path().join("game/Save/slot1.sav"), "played on the computer");
+        let back = backup(&store, &linux, &computer, &[], &STAMP).unwrap().unwrap();
+        let moved = moves(&catalog, "android", &android);
+        let trust = Trust { known: &android, moved: &moved, ..Default::default() };
+        assert_eq!(restore(&store, &back.name, &phone, &[], &Stamp { app: "game", version: None, reason: "restore", os: "android" }, &trust).unwrap(), 1);
+        assert_eq!(fs::read_to_string(dir.path().join("sdcard/Game/Save/slot1.sav")).unwrap(), "played on the computer");
+        // A player who chose their own folder gets no guesses, and nor does an app with more places on one system.
+        assert!(moves(&catalog, "linux", &["abs:0".to_string()]).is_empty());
+        let more = [catalog.clone(), vec![location("data", "Game", &["linux"])]].concat();
+        assert!(moves(&more, "linux", &catalog_templates(&more, "linux")).is_empty());
     }
 
     #[test]
@@ -1566,7 +1650,7 @@ mod tests {
         let made = backup(&store, &templates, &roots, &[], &stamp).unwrap().unwrap();
         fs::write(dir.path().join("copy/save/slot1.sav"), "later").unwrap();
         fs::write(dir.path().join("copy/save/slot2.sav"), "new").unwrap();
-        let trust = Trust { known: &templates, confirmed: &[], names: &[] };
+        let trust = Trust { known: &templates, ..Default::default() };
         assert_eq!(restore(&store, &made.name, &roots, &[], &stamp, &trust).unwrap(), 1);
         assert_eq!(fs::read_to_string(dir.path().join("copy/save/slot1.sav")).unwrap(), "progress");
         assert!(!dir.path().join("copy/save/slot2.sav").exists());
@@ -1861,7 +1945,7 @@ mod tests {
         write(&dir.path().join("home/Documents/Taxes/2025.txt"), "the player's own");
         let known = vec!["app/saves".to_string()];
         let names = vec!["Game".to_string()];
-        let trust = Trust { known: &known, confirmed: &[], names: &names };
+        let trust = Trust { known: &known, names: &names, ..Default::default() };
         let planted: [(&str, Kind, &str, &str); 5] = [
             ("home/.zshenv", Kind::File, ".zshenv", "home/.zshenv"),
             ("home/.config/fish", Kind::Folder, "config.fish", "home/.config/fish/config.fish"),
@@ -1892,7 +1976,7 @@ mod tests {
         let (dir, roots, store) = world();
         let names = vec!["Game".to_string()];
         let name = forged(&store, &manifest_of(&[("localData/Game/saves", Kind::Folder), ("app/data/*.sav", Kind::Pattern)], &[(0, "slot.sav", "progress"), (1, "a.sav", "more")]), &[("0/slot.sav", "progress"), ("1/a.sav", "more")]);
-        let trust = Trust { known: &[], confirmed: &[], names: &names };
+        let trust = Trust { names: &names, ..Default::default() };
         let plan = restore_plan(&store, &name, &roots, &[], &trust).unwrap();
         assert_eq!(plan.iter().map(|p| p.template.as_str()).collect::<Vec<_>>(), ["localData/Game/saves", "app/data/*.sav"]);
         assert_eq!(plan[0].path, dir.path().join("local").join("Game").join("saves").to_string_lossy());
@@ -1902,7 +1986,7 @@ mod tests {
         let one = vec!["localData/Game/saves".to_string()];
         assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &Trust { confirmed: &one, ..trust }).unwrap_err(), NOT_AGREED);
         let both = vec!["localData/Game/saves".to_string(), "app/data/*.sav".to_string()];
-        assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &Trust { confirmed: &both, names: &names, known: &[] }).unwrap(), 2);
+        assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &Trust { confirmed: &both, names: &names, ..Default::default() }).unwrap(), 2);
         assert_eq!(fs::read_to_string(dir.path().join("local/Game/saves/slot.sav")).unwrap(), "progress");
         // Known now, there's nothing left to ask.
         assert!(restore_plan(&store, &name, &roots, &[], &Trust { known: &both, ..Default::default() }).unwrap().is_empty());
@@ -1910,7 +1994,7 @@ mod tests {
         let whole = vec!["app".to_string(), "localData/Game".to_string()];
         assert!(restore_plan(&store, &name, &roots, &[], &knowing(&whole)).unwrap().is_empty());
         let other = vec!["app/data/*.dat".to_string(), "localData/Game/saves".to_string()];
-        assert_eq!(restore_plan(&store, &name, &roots, &[], &Trust { known: &other, names: &names, confirmed: &[] }).unwrap().len(), 1);
+        assert_eq!(restore_plan(&store, &name, &roots, &[], &Trust { known: &other, names: &names, ..Default::default() }).unwrap().len(), 1);
         // A folder not named like the app, outside its own, is never offered.
         let name = forged(&store, &manifest_of(&[("localData/Other/saves", Kind::Folder)], &[(0, "slot.sav", "x")]), &[("0/slot.sav", "x")]);
         assert_eq!(restore_plan(&store, &name, &roots, &[], &trust).unwrap_err(), WRONG_PLACE);
