@@ -2,10 +2,12 @@
  * The library's view options (view.ts): the controls, in the library's View
  * menu and in Settings, and the picture a box art or icon card shows.
  */
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { GameTile, LibraryTile } from "./library-tile";
 import { Popover } from "./library";
-import { MousePointer2, Droplets, SunDim, Hash, Search, Pin, ListChecks, Type, GalleryHorizontal, ListVideo, SquareStack, ArrowDownToLine, PanelBottom, SquareDashed, Folder, CaseSensitive, Check, Group, ChevronDown, EyeOff, Gamepad2, Ghost, Layers, Grid2x2, Grid3x3, LayoutGrid, List, PanelLeft, PanelTop, RectangleHorizontal, RectangleVertical, Square, MousePointerClick } from "lucide-react";
+import { SettingsGroup } from "./settings-heading";
+import { BackgroundOptions } from "./library-background-setting";
+import { AlignLeft, Tag, ThumbsUp, CalendarClock, RefreshCw, Monitor, Bot, CircleCheck, CircleArrowUp, SlidersHorizontal, Image as ImageIcon, Blend, AppWindow, Play, CircleOff, Sparkles, Circle, Waves, Palette, MousePointer2, Droplets, SunDim, Hash, Search, Pin, ListChecks, Type, GalleryHorizontal, ListVideo, SquareStack, ArrowDownToLine, PanelBottom, SquareDashed, Folder, CaseSensitive, Check, Group, ChevronDown, EyeOff, Gamepad2, Ghost, Layers, Grid2x2, Grid3x3, LayoutGrid, List, PanelLeft, PanelTop, RectangleHorizontal, RectangleVertical, Square, MousePointerClick } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -13,6 +15,7 @@ import { i18n } from "@quiverlauncher/i18n";
 import type { Entry } from "@quiverlauncher/api";
 import { CARD_DETAILS, EntryCardContent, OS_ICONS, OS_NAMES, blurSource, boxOf, cardSources, coverOf, imageLoading, type CardDetail, type CardLook } from "@quiverlauncher/ui";
 import { LauncherOverride, catalogOs, tvModeOn, useLauncher, type CatalogEntry, type Install } from "./store";
+import { PICTURE_OPACITY, backgroundLevel, backgroundMode, useBackgroundImage } from "./library-background";
 import { CARD_LOOKS, DETAIL_NAMES, browseCardsOf, sampleEntry, savedBrowseCards, type BrowseCards } from "./browse-cards";
 import { PLATFORMS, platformsOf, savedPlatforms, type Platform } from "./platforms";
 import { SIDEBAR_SIZES } from "./sidebar";
@@ -33,8 +36,10 @@ export function useLibraryView() {
     set: (next: Partial<LibraryView> & { groupBy?: GroupBy | null }) => {
       const { groupBy, ...rest } = next;
       const { byConsole: _, groupBy: __, ...others } = settings;
+      // The grouping it had, kept for a right-click on Group by's icon to bring back.
+      const was = isGroupBy(settings.groupBy) ? settings.groupBy : settings.byConsole ? "console" : undefined;
       setSettings({
-        ...(groupBy === undefined ? settings : { ...others, ...(groupBy ? { groupBy } : {}) }),
+        ...(groupBy === undefined ? settings : { ...others, ...(groupBy ? { groupBy } : {}), ...(was ? { lastGroupBy: was } : {}) }),
         library: savedView({ ...saved, ...rest }),
       });
     },
@@ -56,9 +61,18 @@ export function GroupBySelect({ grid, inSearch }: { grid?: boolean; inSearch?: b
     setSettings({ ...settings, ...(on && !byName ? { librarySort: "game" } : {}), library: savedView({ ...viewOf(settings.library), letterRows: on }) });
   };
   const name = options.find(([value]) => value === (groupBy ?? ""))?.[1];
+  // A right-click on the button: groups off, or back to the last way they were grouped (by console at first).
+  const toggle = (e: ReactMouseEvent) => {
+    e.preventDefault();
+    const last = isGroupBy(settings.lastGroupBy) && (!grid || gridGroupBy(settings.lastGroupBy)) ? settings.lastGroupBy : "console";
+    set({ groupBy: groupBy ? null : last });
+  };
   return (
+    <span className="group-by-toggle" onContextMenu={toggle}>
     <Popover
       label={t`Group by`}
+      tipKey={t({ message: "Right-click", comment: "In Group by's tooltip, beside a mouse: right-clicking the button…" })}
+      tipHint={t({ message: "On / off", comment: "In Group by's tooltip, after Right-click: turns the groups off, or back on as they were" })}
       role="group"
       className={inSearch ? `search-filters search-groups${groupBy ? " on filled" : ""}` : `group-by-button${groupBy ? " on" : ""}`}
       panel="view-panel group-by-panel"
@@ -137,6 +151,7 @@ export function GroupBySelect({ grid, inSearch }: { grid?: boolean; inSearch?: b
         </div>
       )}
     </Popover>
+    </span>
   );
 }
 
@@ -165,7 +180,7 @@ export function useSidebarFits() {
  */
 export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; inSettings?: boolean; part?: "library" | "cards" }) {
   const { view, set } = useLibraryView();
-  const { settings, config } = useLauncher();
+  const { settings, setSettings, config } = useLauncher();
   const fits = useSidebarFits();
   // In the menu, one section open at a time: opening another folds the one that was open.
   // In Settings the same, all folded at first and not remembered.
@@ -195,9 +210,30 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
   // What goes with a card's names: always there, so it's found, but faded and not to be changed while names are off
   // (a card without them has the art alone). Large name too while each game has one card, which has the game's name.
   const namesOff = !view.names;
+  const marks = cards && (
+    <>
+      <label className="toggle" data-tip={t({ message: "A small tick beside the name of an app installed on this computer.", comment: "Tooltip in the library's View options: Show installed" })}>
+        <input type="checkbox" checked={view.installedMarks} onChange={(e) => set({ installedMarks: e.target.checked })} />
+        <span className="toggle-text">
+          <CircleCheck size={14} aria-hidden="true" />
+          <Trans comment="Library view option: a small tick beside the name of an app installed on this computer">Show installed</Trans>
+        </span>
+      </label>
+      <label className="toggle" data-tip={t({ message: "A small mark beside the name of an app with an update waiting.", comment: "Tooltip in the library's View options: Show updates" })}>
+        <input type="checkbox" checked={view.marks} onChange={(e) => set({ marks: e.target.checked })} />
+        <span className="toggle-text">
+          <CircleArrowUp size={14} aria-hidden="true" />
+          <Trans comment="Library view option: a small mark beside the name of an app with an update waiting">Show updates</Trans>
+        </span>
+      </label>
+    </>
+  );
   const details = cards && (
-    <fieldset className="view-fieldset" disabled={namesOff} data-tip={t({ message: "What shows with a card's name, such as its icon, subtitle or rating. It needs Names.", comment: "Tooltip in the library's View options: Show on cards" })}>
-      <DetailChoice options={LIBRARY_DETAILS} value={view.details} onChange={(details) => set({ details })} names={LIBRARY_DETAIL_NAMES} titleIcon={<ListChecks size={13} aria-hidden="true" />} noTitle />
+    // Show installed and Show updates last in the same list, as rows like the rest (they don't need Names).
+    <fieldset className="view-fieldset" data-tip={t({ message: "What shows with a card's name, such as its icon, subtitle or rating. It needs Names.", comment: "Tooltip in the library's View options: Show on cards" })}>
+      <DetailChoice options={LIBRARY_DETAILS} value={view.details} onChange={(details) => set({ details })} names={LIBRARY_DETAIL_NAMES} icons={LIBRARY_DETAIL_ICONS} titleIcon={<ListChecks size={13} aria-hidden="true" />} noTitle off={namesOff}>
+        {marks}
+      </DetailChoice>
     </fieldset>
   );
   // Off, on the card's picture, or under it: as the card's picture is picked, three side by side.
@@ -238,18 +274,6 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       tip={t({ message: "Which name is the large one on a card, and the one sorting by name goes by: the game's or the app's. Cards that combine a game's apps always show the game's name.", comment: "Tooltip in the library's View options: Large name" })}
     />
   );
-  const marks = cards && (
-    <>
-      <label className="toggle" data-tip={t({ message: "A small tick beside the name of an app installed on this computer.", comment: "Tooltip in the library's View options: Show installed" })}>
-        <input type="checkbox" checked={view.installedMarks} onChange={(e) => set({ installedMarks: e.target.checked })} />
-        <Trans comment="Library view option: a small tick beside the name of an app installed on this computer">Show installed</Trans>
-      </label>
-      <label className="toggle" data-tip={t({ message: "A small mark beside the name of an app with an update waiting.", comment: "Tooltip in the library's View options: Show updates" })}>
-        <input type="checkbox" checked={view.marks} onChange={(e) => set({ marks: e.target.checked })} />
-        <Trans comment="Library view option: a small mark beside the name of an app with an update waiting">Show updates</Trans>
-      </label>
-    </>
-  );
   // The font of the cards' names: each choice written in its own font.
   const fontChoice = cards && (
     <div className="view-choice">
@@ -273,18 +297,45 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       <GroupBySelect grid={cards} />
     </div>
   );
+  // The menu's: its sections' buttons in a grid at the top, the one picked's options under them (app.css's
+  // .sectioned), one always picked: the one kept from last time if it's here, else the first.
+  const listBox = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (inSettings || !listBox.current) return;
+    const ids = [...listBox.current.querySelectorAll<HTMLElement>(":scope > .view-section")].map((s) => s.dataset.section);
+    if (!openSection || !ids.includes(openSection)) setOpenSection(ids[0] ?? null);
+  });
   const list = (
-    <div className="view-options">
+    <div ref={listBox} className={inSettings ? "view-options" : "view-options sectioned"} style={inSettings ? undefined : { gridTemplateRows: `repeat(${showCards && cards ? 5 : 3}, auto) 1fr` }}>
+      {/* The window's title, with its icon, over its sections' buttons (a sheet has its own title bar instead: app.css). */}
+      {!inSettings && (
+        <div className="view-options-title" aria-hidden="true">
+          <SlidersHorizontal size={16} />
+          {t({ message: "Library look", comment: "The library's button, and the window it opens, for how the library looks: as Settings' Library look" })}
+        </div>
+      )}
       {/* Settings' Library look: a small picture of the library's top, as these options have it. */}
       {inSettings && part === "library" && <LibraryLookPreview />}
       {/* Settings' Library cards look: a card from the library as these options have it. */}
       {inSettings && part === "cards" && cards && <LibraryCardSample />}
+      {/* In the window, its buttons in two rows, each under a title as Settings' groups have: General, then Cards (app.css orders them). */}
+      {!inSettings && (
+        <div className="view-row-title" data-row="general">
+          <SettingsGroup icon={<LayoutGrid size={16} aria-hidden="true" />} title={t({ message: "General", comment: "Library look window: title over the buttons for the library's layout, banners, search, playlists and background" })} />
+        </div>
+      )}
+      {!inSettings && showCards && cards && (
+        <div className="view-row-title" data-row="cards">
+          <SettingsGroup icon={<SquareStack size={16} aria-hidden="true" />} title={t({ message: "Cards", comment: "Library look window: title over the buttons for how the library's cards look" })} />
+        </div>
+      )}
       {/* First of all: Layout, Grid or List (where the sidebar doesn't fit, the grid is the only layout, and there's no choice to show). */}
       {showLibrary && !tv && fits && (
         <ViewSection id="layout" icon={<LayoutGrid size={15} aria-hidden="true" />} title={t({ message: "Layout", comment: "Library View options: heading over Grid or List" })}>
           <div className="view-choice layout-group" data-tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them.", comment: "Tooltip in the library's View options: Layout" })}>
             <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => (inSettings || keepViewOpen(), set({ layout }))} />
           </div>
+          <Choice bare label={t({ message: "Padding", comment: "Library view option: the room between the banners, the search bar's row and the games (Compact, Normal or Comfortable)" })} options={PADDINGS} value={String(view.padding) as "0" | "1" | "2"} onChange={(padding) => set({ padding: Number(padding) })} tip={t({ message: "The room between the banners, the search bar's row and the games below.", comment: "Tooltip in the library's View options: Padding" })} />
         </ViewSection>
       )}
       {/* Then the banners, off, on or tall, what they show and how many. The sidebar has none. */}
@@ -337,7 +388,7 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       )}
       {/* The search bar: whether it stays on screen as the library scrolls. The List layout has its own, in its list. */}
       {showLibrary && cards && (
-      <ViewSection id="search-bar" icon={<Search size={15} aria-hidden="true" />} title={t({ message: "Search bar", comment: "Library View options: heading over the options for the library's search bar" })}>
+      <ViewSection id="search-bar" icon={<Search size={15} aria-hidden="true" />} title={t({ message: "Search bar", comment: "Library View options: heading over the options for the library's search bar" })} short={t({ message: "Search", comment: "Library look window: the short name of its Search bar section's button, under Cards or General" })}>
         <label className="toggle" data-tip={t({ message: "The search bar and its filters stay at the top as you scroll down the library, over a dark shade.", comment: "Tooltip in the library's View options: Sticky search bar" })}>
           <input type="checkbox" checked={view.stickySearch} onChange={(e) => set({ stickySearch: e.target.checked })} />
           <span className="toggle-text">
@@ -365,7 +416,7 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       )}
       {/* Card shape: the cards' picture and their size, for the grid (the sidebar has no cards). */}
       {showCards && !tv && cards && (
-        <ViewSection id="card-shape" icon={<RectangleVertical size={15} aria-hidden="true" />} title={t({ message: "Card shape", comment: "Library View options: heading over the card picture (Cover, Box art, Icon) and the card size" })}>
+        <ViewSection id="card-shape" icon={<RectangleVertical size={15} aria-hidden="true" />} title={t({ message: "Card shape", comment: "Library View options: heading over the card picture (Cover, Box art, Icon) and the card size" })} short={t({ message: "Shape", comment: "Library look window: the short name of its Card shape section's button, under Cards or General" })}>
           <div className="view-choice layout-group" data-tip={t({ message: "The picture the cards show, and how big they are.", comment: "Tooltip in the library's View options: the Card shape box" })}>
             <Choice bare label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />
             <CardSizeSlider value={view.cardScale} onChange={(cardScale) => set({ cardScale })} />
@@ -373,7 +424,7 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
         </ViewSection>
       )}
       {showCards && cards && (
-        <ViewSection id="card-names" icon={<Type size={15} aria-hidden="true" />} title={t({ message: "Card names", comment: "Library View options: heading over where cards show their names and how" })}>
+        <ViewSection id="card-names" icon={<Type size={15} aria-hidden="true" />} title={t({ message: "Card names", comment: "Library View options: heading over where cards show their names and how" })} short={t({ message: "Names", comment: "Library look window: the short name of its Card names section's button, under Cards or General" })}>
           {largeName}
           {showNames}
           {nameOptions}
@@ -381,25 +432,26 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
         </ViewSection>
       )}
       {showCards && cards && (
-        <ViewSection id="card-details" icon={<ListChecks size={15} aria-hidden="true" />} title={t({ message: "Card details", comment: "Library View options: heading over what cards show with their names, and their marks" })}>
+        <ViewSection id="card-details" icon={<ListChecks size={15} aria-hidden="true" />} title={t({ message: "Card details", comment: "Library View options: heading over what cards show with their names, and their marks" })} short={t({ message: "Details", comment: "Library look window: the short name of its Card details section's button, under Cards or General" })}>
           {details}
-          {marks}
         </ViewSection>
       )}
       {showCards && cards && (
-        <ViewSection id="card-hover" icon={<MousePointer2 size={15} aria-hidden="true" />} title={t({ message: "Card hover", comment: "Library View options: heading over how a card looks while the pointer is over it" })}>
+        <ViewSection id="card-hover" icon={<MousePointer2 size={15} aria-hidden="true" />} title={t({ message: "Card hover", comment: "Library View options: heading over how a card looks while the pointer is over it" })} short={t({ message: "Hover", comment: "Library look window: the short name of its Card hover section's button, under Cards or General" })}>
           <Choice bare label={t({ message: "Main button", comment: "Library view option: the look of a card's Play or Install button" })} options={CARD_BUTTONS} value={view.cardButton} onChange={(cardButton) => set({ cardButton })} tip={t({ message: "The look of a card's Play or Install button: dark and frosted, or blue.", comment: "Tooltip in the library's View options: Main button" })} />
           <LevelSlider label={t({ message: "Darken on hover", comment: "Library view option: how much a card's picture darkens when the pointer is over it (4 steps)" })} icon={<SunDim size={14} aria-hidden="true" />} value={view.hoverDarken} onChange={(hoverDarken) => set({ hoverDarken })} />
           <LevelSlider label={t({ message: "Blur on hover", comment: "Library view option: how much a card's picture blurs when the pointer is over it (4 steps)" })} icon={<Droplets size={14} aria-hidden="true" />} value={view.hoverBlur} onChange={(hoverBlur) => set({ hoverBlur })} />
+          <LevelSlider label={t({ message: "Colour on hover", comment: "Library view option: how grey the cards but the one under the pointer are (4 steps; at 0 all in colour)" })} icon={<Palette size={14} aria-hidden="true" />} value={view.hoverColour} onChange={(hoverColour) => set({ hoverColour })} />
         </ViewSection>
       )}
       {/* Everything below is about the cards. */}
       {showCards && cards && (
-        <ViewSection id="cards" icon={<SquareStack size={15} aria-hidden="true" />} title={t({ message: "Card options", comment: "Library View options: heading over the options for the library's cards" })}>
+        <ViewSection id="cards" icon={<SquareStack size={15} aria-hidden="true" />} title={t({ message: "Card options", comment: "Library View options: heading over the options for the library's cards" })} short={t({ message: "Options", comment: "Library look window: the short name of its Card options section's button, under Cards or General" })}>
           <Choice
             label={t({ message: "Clicking a card", comment: "Library view option: what a mouse click on a library card does (open the app's page, or Play / Install)" })}
             labelIcon={<MousePointerClick size={15} aria-hidden="true" />}
             options={CARD_CLICKS}
+            icons={CARD_CLICK_ICONS}
             value={view.cardClick}
             onChange={(cardClick) => set({ cardClick })}
             tip={t({ message: "What a click on a card does: open its app page, press its Play or Install button, or nothing. The buttons that show on hover work whichever you pick.", comment: "Tooltip in the library's View options: Clicking a card" })}
@@ -411,11 +463,11 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
               <Trans comment="Library view option: a game's ports (apps that play it) share one card, which lists them">Combine same game</Trans>
             </span>
           </label>
-          <label className="toggle" data-tip={t({ message: "Apps in your library that aren't installed on this computer get a greyed picture, so the ones ready to play stand out.", comment: "Tooltip in the library's View options: Grey out apps that aren't installed" })}>
-            <input type="checkbox" checked={view.greyUninstalled} onChange={(e) => set({ greyUninstalled: e.target.checked })} />
+          <label className="toggle" data-tip={t({ message: "Apps in your library that aren't installed on this computer are see-through, names and all, until you point at or select them, so the ones ready to play stand out.", comment: "Tooltip in the library's View options: Uninstalled transparency" })}>
+            <input type="checkbox" checked={view.fadeUninstalled} onChange={(e) => set({ fadeUninstalled: e.target.checked })} />
             <span className="toggle-text">
               <Ghost size={15} aria-hidden="true" />
-              <Trans comment="Library view option: the cards of apps in the library but not installed on this computer have a greyed picture">Grey out apps that aren't installed</Trans>
+              <Trans comment="Library view option: the cards of apps not installed on this computer are see-through until pointed at">Uninstalled transparency</Trans>
             </span>
           </label>
           {!inSettings && sectionsPicker}
@@ -431,6 +483,29 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       )}
       {showCards && layout === "sidebar" && <SidebarWidth />}
       {showCards && !cards && sectionsPicker}
+      {/* What's behind the grid: a picture of the player's own, or something moving. Not on a phone, whose picker gives no path to read a picture by. */}
+      {showLibrary && config.os !== "android" && config.os !== "ios" && (
+        <ViewSection id="background" icon={<ImageIcon size={15} aria-hidden="true" />} title={t({ message: "Background", comment: "Settings → Library look: heading over the picture shown behind the library's grid" })}>
+          <Choice
+            label={t({ message: "Style", comment: "Settings → Library look → Background: what's behind the library's grid, a picture or something moving" })}
+            labelIcon={<Sparkles size={15} aria-hidden="true" />}
+            options={BACKGROUND_EFFECTS}
+            icons={BACKGROUND_EFFECT_ICONS}
+            value={backgroundMode(settings)}
+            onChange={(effect) => setSettings({ ...settings, libraryBackgroundEffect: effect })}
+            tip={t({ message: "What's behind the library: a picture of your own, bubbles rising, waves, or the colours of the game you're pointing at, blurred over the whole window.", comment: "Tooltip in Settings → Library look → Background" })}
+          />
+          <fieldset className="view-fieldset" disabled={backgroundMode(settings) === "off"}>
+            <LevelSlider
+              label={t({ message: "Opacity", comment: "Library view option: how strongly the background shows, its picture, bubbles, waves or game colours (4 steps, 0 to 100%)" })}
+              icon={<Blend size={14} aria-hidden="true" />}
+              value={backgroundLevel(settings)}
+              onChange={(level) => setSettings({ ...settings, libraryBackgroundLevel: level })}
+            />
+          </fieldset>
+          <BackgroundOptions disabled={backgroundMode(settings) !== "picture"} />
+        </ViewSection>
+      )}
     </div>
   );
   return <OneOpen.Provider value={{ open: openSection, setOpen: setOpenSection, remember: !inSettings, ...(inSettings ? { hover: hoverSection, setHover: setHoverSection } : {}) }}>{list}</OneOpen.Provider>;
@@ -495,6 +570,11 @@ const SEARCH_ALIGNS: ["center" | "left", MessageDescriptor][] = [
   ["left", msg({ message: "Left", comment: "Library view option, Search bar place: at the left, the playlists in the middle" })],
   ["center", msg({ message: "Middle", comment: "Library view option, Search bar place: in the middle" })],
 ];
+const PADDINGS: ["0" | "1" | "2", MessageDescriptor][] = [
+  ["0", msg({ message: "Compact", comment: "Library view option, Padding: as little room as before" })],
+  ["1", msg({ message: "Normal", comment: "Library view option, Padding" })],
+  ["2", msg({ message: "Comfortable", comment: "Library view option, Padding: the most room" })],
+];
 const SEARCH_SIZES: ["0" | "1" | "2", MessageDescriptor][] = [
   ["0", msg({ message: "Small", comment: "Library view option, Search bar size" })],
   ["1", msg({ message: "Medium", comment: "Library view option, Search bar size" })],
@@ -509,6 +589,11 @@ const CARD_CLICKS: [CardClick, MessageDescriptor][] = [
   ["play", msg({ message: "Play / Install", comment: "Library view option, Clicking a card: plays the app, or installs it when it isn't installed" })],
   ["none", msg({ message: "Nothing", comment: "Library view option, Clicking a card: a click on the card does nothing, only the buttons on it do" })],
 ];
+const CARD_CLICK_ICONS: Record<CardClick, ReactNode> = {
+  page: <AppWindow size={15} aria-hidden="true" />,
+  play: <Play size={15} aria-hidden="true" />,
+  none: <CircleOff size={15} aria-hidden="true" />,
+};
 const LAYOUT_ICONS: Record<LibraryView["layout"], ReactNode> = { grid: <LayoutGrid size={15} aria-hidden="true" />, sidebar: <List size={15} aria-hidden="true" /> };
 const PLAYLISTS_ICONS: Record<PlaylistsPlace, ReactNode> = { top: <PanelTop size={15} aria-hidden="true" />, side: <PanelLeft size={15} aria-hidden="true" />, none: <EyeOff size={15} aria-hidden="true" /> };
 const IMAGE_ICONS: Record<CardImage, ReactNode> = {
@@ -635,6 +720,9 @@ const keepViewOpen = () => {
 /** Which of View options' sections the player left open, kept on this computer, so the menu opens as they left it. */
 const OPEN_SECTIONS_KEY = "quiver.viewSectionsOpen";
 /** The next time View options opens, this section is the one open (a banner's right-click menu: Customise banners). */
+/** A card's menu asks the library to open Library look at its Cards (card-menu.tsx's Customise cards; library.tsx opens it). */
+export const CUSTOMISE_CARDS = "quiver-customise-cards";
+
 export const openViewSection = (id: string) => {
   try {
     localStorage.setItem(OPEN_SECTIONS_KEY, JSON.stringify([id]));
@@ -654,17 +742,29 @@ const openSections = (): string[] => {
 /** The menu's one open section, which opening another replaces. */
 const OneOpen = createContext<{ open: string | null; setOpen: (id: string | null) => void; remember: boolean; hover?: string | null; setHover?: (id: string | null) => void } | null>(null);
 
-function ViewSection({ id, icon, title, children }: { id: string; icon: ReactNode; title: string; children: ReactNode }) {
+/** `short`: its button's name in the window, under its row's title (Cards' Names for Card names). */
+function ViewSection({ id, icon, title, short, children }: { id: string; icon: ReactNode; title: string; short?: string; children: ReactNode }) {
   const inSettings = useContext(SectionsOpen);
   const one = useContext(OneOpen);
   const [ownOpen, setOwnOpen] = useState(inSettings);
   const open = one ? one.open === id : ownOpen;
-  const toggle = () => {
+  const toggle = (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (!one) {
       setOwnOpen(!open);
       return;
     }
-    one.setOpen(open ? null : id);
+    // In the menu, its sections are tabs: the one picked stays picked.
+    if (one.remember && open) return;
+    // In the window, the open tab's options fade out first, then this one's fade in (app.css).
+    const shown = one.remember && e.currentTarget.closest(".view-options")?.querySelector(":scope > .view-section[data-open] > .view-section-body");
+    if (shown && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const fading = [...shown.children].map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-in", fill: "forwards" }));
+      void Promise.all(fading.map((a) => a.finished.catch(() => undefined))).then(() => {
+        one.setOpen(id);
+        // Hidden by then: back to full for the next time it opens.
+        requestAnimationFrame(() => fading.forEach((a) => a.cancel()));
+      });
+    } else one.setOpen(open ? null : id);
     // In the menu, remembered: it opens that way next time.
     if (!one.remember) return;
     try {
@@ -677,7 +777,7 @@ function ViewSection({ id, icon, title, children }: { id: string; icon: ReactNod
     <div className="view-section" data-section={id} data-open={open || undefined}>
       <button type="button" className="view-section-head" aria-expanded={open} onClick={toggle} onPointerEnter={one?.setHover && (() => one.setHover?.(id))} onPointerLeave={one?.setHover && (() => one.setHover?.(null))}>
         {icon}
-        <span className="view-section-title">{title}</span>
+        <span className="view-section-title">{!inSettings && short ? short : title}</span>
         <ChevronDown size={16} className="view-section-chevron" aria-hidden="true" />
       </button>
       {/* Folded, it's still there, hidden, so the menu keeps its width. */}
@@ -710,6 +810,23 @@ function Choice<T extends string>({ label, labelIcon, options, icons, value, onC
     </div>
   );
 }
+
+/** Something moving behind the library's grid (Settings' Library look > Background, library-background.tsx). */
+type Effect = "off" | "picture" | "bubbles" | "waves" | "game";
+const BACKGROUND_EFFECTS: [Effect, MessageDescriptor][] = [
+  ["off", msg({ message: "Off", comment: "Background animation: none" })],
+  ["picture", msg({ message: "Picture", comment: "Background: a picture of the player's own" })],
+  ["bubbles", msg({ message: "Bubbles", comment: "Background animation: circles rising and swaying" })],
+  ["waves", msg({ message: "Waves", comment: "Background animation: slow waves along the bottom" })],
+  ["game", msg({ message: "Game colours", comment: "Background animation: the pointed-at game's colours, blurred over the window" })],
+];
+const BACKGROUND_EFFECT_ICONS: Record<Effect, ReactNode> = {
+  off: <EyeOff size={15} aria-hidden="true" />,
+  picture: <ImageIcon size={15} aria-hidden="true" />,
+  bubbles: <Circle size={15} aria-hidden="true" />,
+  waves: <Waves size={15} aria-hidden="true" />,
+  game: <Palette size={15} aria-hidden="true" />,
+};
 
 /** Continue playing's banner (View options' Banners). */
 const BANNER_SIZES: ["off" | "on" | "tall", MessageDescriptor][] = [
@@ -793,6 +910,28 @@ export function BrowseCardOptions() {
  * tall, at the top or under the search), the search bar (at the left or in the middle, small to large), the playlists'
  * tabs (along the top, or a panel at the side) and a row of cards.
  */
+/** The Background section's choices in the preview, simply: the picture at its opacity, and a few bubbles, waves or blurred colours moving. */
+function LookBackdrop() {
+  const { settings } = useLauncher();
+  const effect = backgroundMode(settings);
+  const url = useBackgroundImage(effect === "picture" ? settings.libraryBackground : undefined);
+  if (!url && effect === "off") return null;
+  // The Opacity slider's, over all of it, as in the library (library-background.tsx).
+  const strength = backgroundLevel(settings) / 3;
+  return (
+    <span className="look-backdrop" data-effect={effect} style={{ opacity: strength }}>
+      {url && <img src={url} alt="" style={{ opacity: PICTURE_OPACITY }} />}
+      {effect === "bubbles" && [0, 1, 2, 3, 4, 5, 6].map((n) => <span key={n} className="look-bubble" />)}
+      {effect === "waves" && [0, 1, 2].map((n) => (
+        <svg key={n} className="look-wave" viewBox="0 0 200 40" preserveAspectRatio="none">
+          <path d="M0 14 C 25 10, 75 18, 100 14 C 125 10, 175 18, 200 14 L 200 26 C 175 30, 125 22, 100 26 C 75 30, 25 22, 0 26 Z" />
+        </svg>
+      ))}
+      {effect === "game" && [0, 1, 2].map((n) => <span key={n} className="look-glow" />)}
+    </span>
+  );
+}
+
 function LibraryLookPreview() {
   const { view } = useLibraryView();
   // Blue: only what the open box changes (Banners, Search bar or Playlists); the rest grey.
@@ -829,7 +968,8 @@ function LibraryLookPreview() {
       <span className="view-label">
         <Trans comment="Above a sample card, showing how the options picked look">Preview</Trans>
       </span>
-      <div className="look-preview" data-lit={lit ?? undefined} data-size={view.searchSize} data-side={view.playlists === "side" || undefined}>
+      <div className="look-preview" data-lit={lit ?? undefined} data-size={view.searchSize} data-padding={view.padding} data-side={view.playlists === "side" || undefined}>
+        <LookBackdrop />
         {view.playlists === "side" && <span className="look-panel" />}
         <span className="look-page">
           {view.bannerPlace === "top" && banner}
@@ -847,11 +987,23 @@ function LibraryLookPreview() {
             </span>
           )}
           {view.bannerPlace === "middle" && banner}
-          <span className="look-cards">
-            {[0, 1, 2, 3, 4, 5].map((n) => (
-              <span key={n} />
-            ))}
-          </span>
+          {/* The List layout: a narrow sidebar full of games (an icon and a name each), the app picked open beside it; the Grid, cards. */}
+          {view.layout === "sidebar" ? (
+            <span className="look-list">
+              <span className="look-list-names">
+                {Array.from({ length: 14 }, (_, n) => (
+                  <span key={n} />
+                ))}
+              </span>
+              <span className="look-list-page" />
+            </span>
+          ) : (
+            <span className="look-cards">
+              {[0, 1, 2, 3, 4, 5].map((n) => (
+                <span key={n} />
+              ))}
+            </span>
+          )}
         </span>
       </div>
     </div>
@@ -1042,25 +1194,49 @@ function WrapNamesToggle({ value, onChange }: { value: boolean; onChange: (wrap:
 }
 
 /** A box for each detail cards can show, in the library's View menu and Browse's; `names` in place of Browse's words for some. */
-function DetailChoice<D extends string>({ options, value, onChange, names, title, titleIcon, noTitle }: { options: readonly D[]; value: readonly D[]; onChange: (details: D[]) => void; names?: Partial<Record<D, MessageDescriptor>>; title?: string; titleIcon?: ReactNode; noTitle?: boolean }) {
+/** `off`: its own boxes greyed and not to be changed; `children` (more rows, after them) stay as they are. */
+function DetailChoice<D extends string>({ options, value, onChange, names, icons, title, titleIcon, noTitle, off, children }: { options: readonly D[]; value: readonly D[]; onChange: (details: D[]) => void; names?: Partial<Record<D, MessageDescriptor>>; icons?: Partial<Record<D, ReactNode>>; title?: string; titleIcon?: ReactNode; noTitle?: boolean; off?: boolean; children?: ReactNode }) {
   return (
-    <div className="view-choice">
+    <div className="view-choice detail-list">
       {!noTitle && (
         <span className={`view-label${titleIcon ? " with-icon" : ""}`}>
           {titleIcon}
           {title ?? <Trans comment="Above a box for each detail the cards can show">Show on cards</Trans>}
         </span>
       )}
+      {/* Not a box of its own (app.css): only greys its rows out. */}
+      <fieldset className="detail-options" disabled={off}>
       {options.map((detail) => (
         <label key={detail} className="toggle">
           <input type="checkbox" checked={value.includes(detail)} onChange={(e) => onChange(e.target.checked ? [...value, detail] : value.filter((d) => d !== detail))} />
-          {i18n._(names?.[detail] ?? DETAIL_NAMES[detail as unknown as CardDetail])}
+          {icons?.[detail] ? (
+            <span className="toggle-text">
+              {icons[detail]}
+              {i18n._(names?.[detail] ?? DETAIL_NAMES[detail as unknown as CardDetail])}
+            </span>
+          ) : (
+            i18n._(names?.[detail] ?? DETAIL_NAMES[detail as unknown as CardDetail])
+          )}
         </label>
       ))}
+      </fieldset>
+      {children}
     </div>
   );
 }
 /** A library card's line under its name is the other name, the app's or its game's, not always the game and console. */
+/** An icon before each of Card details' names, a hint of what it shows. */
+const LIBRARY_DETAIL_ICONS: Partial<Record<LibraryDetail, ReactNode>> = {
+  icon: <AppWindow size={14} aria-hidden="true" />,
+  subtitle: <AlignLeft size={14} aria-hidden="true" />,
+  kinds: <Tag size={14} aria-hidden="true" />,
+  rating: <ThumbsUp size={14} aria-hidden="true" />,
+  updated: <CalendarClock size={14} aria-hidden="true" />,
+  version: <Hash size={14} aria-hidden="true" />,
+  update: <RefreshCw size={14} aria-hidden="true" />,
+  platforms: <Monitor size={14} aria-hidden="true" />,
+  ai: <Bot size={14} aria-hidden="true" />,
+};
 const LIBRARY_DETAIL_NAMES: Partial<Record<LibraryDetail, MessageDescriptor>> = {
   subtitle: msg({ message: "Name underneath", comment: "Library card detail: the other name (the app's or the game's) under the large one" }),
   version: msg({ message: "Installed version", comment: "Library card detail: the version installed on this computer, always shown under the name" }),

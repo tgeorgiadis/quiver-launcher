@@ -107,7 +107,7 @@ test("TV mode's library has Group by and View options, for what TV mode leaves t
     const rows = await tools.evaluate((t) => new Set([...t.children].map((c) => Math.round(c.getBoundingClientRect().y))).size);
     assert.equal(rows, 1, "the tools on one row, at a Deck's size");
 
-    assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="View options"]', "South"), /^not reached/);
+    assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="Library look"]', "South"), /^not reached/);
     const panel = p.locator(".view-panel");
     await panel.waitFor();
     // Its sections open folded, and one at a time: opening one folds the one before.

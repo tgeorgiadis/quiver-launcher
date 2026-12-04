@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "\"Ethos\" by Epic Spectrum, from freetouse.com. Change it, or choose music of your own, in Settings → Sounds."
+msgstr ""
+
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "\"Runs well\" is the share of players who said it runs well for them."
 msgstr "«Funciona bien» es la proporción de jugadores que dijeron que les funciona bien."
@@ -1865,6 +1869,7 @@ msgstr "Respaldo hecho."
 
 #. Settings → Sounds: the group of background music's settings
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/setup.tsx
 msgid "Background music"
 msgstr "Música de fondo"
 
@@ -5722,6 +5727,11 @@ msgstr "Aún no hay mods instalados. Busca algunos en Explorar."
 msgid "No mods match your search."
 msgstr "Ningún mod coincide con tu búsqueda."
 
+#. The setup's music step: Quiver plays no music
+#: ../../apps/launcher/src/setup.tsx
+msgid "No music"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "No playlists yet. Add one with +, or save your filters as one."
 msgstr "Aún no hay playlists. Agrega una con + o guarda tus filtros como una."
@@ -6401,6 +6411,16 @@ msgstr ""
 msgid "Play anyway"
 msgstr "Jugar de todos modos"
 
+#. The setup's music step: Quiver plays its own music in the background
+#: ../../apps/launcher/src/setup.tsx
+msgid "Play music"
+msgstr ""
+
+#. The first start's setup: the step that asks whether Quiver plays its own music
+#: ../../apps/launcher/src/setup.tsx
+msgid "Play music in the background?"
+msgstr ""
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Play time"
 msgstr "Tiempo de juego"
@@ -6856,6 +6876,10 @@ msgstr "Quiver crea una carpeta para ella en {dir} y la abre. Pon ahí los archi
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver necesita el catálogo para saber su sistema. Vuelve a intentarlo cuando tengas conexión."
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "Quiver plays its own music while it's open. It fades out while you play."
+msgstr ""
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
 msgstr "Quiver vio que la app guarda aquí."
@@ -6872,6 +6896,10 @@ msgstr "Equipo de Quiver"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Quiver staff hid this, so others can't see it."
 msgstr "El equipo de Quiver ocultó esto, así que los demás no pueden verlo."
+
+#: ../../apps/launcher/src/setup.tsx
+msgid "Quiver stays quiet."
+msgstr ""
 
 #. Heading in Settings → Quiver App: Quiver Launcher's own version and updates
 #: ../../apps/launcher/src/settings-page.tsx

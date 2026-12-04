@@ -21,11 +21,15 @@ describe("library sorting", () => {
     expect(sorted("game", apps)).toEqual(["BK Recomp", "2 Ship 2 Harkinian", "Ship of Harkinian", "Mine"]);
   });
 
-  it("puts installed apps first or last", () => {
+  it("puts installed apps first", () => {
     const apps = [app("C"), app("A"), app("B")];
     const facts = { B: { installed: true }, C: { installed: true } };
     expect(sorted("installed", apps, facts)).toEqual(["B", "C", "A"]);
-    expect(sorted("not-installed", apps, facts)).toEqual(["A", "B", "C"]);
+  });
+
+  it("puts whichever was latest first, played, added or updated", () => {
+    const apps = [app("A"), app("B"), { ...app("C"), lastReleaseAt: 7 } as Entry];
+    expect(sorted("recent", apps, { A: { lastPlayed: 5, addedAt: 1 }, B: { addedAt: 9 } })).toEqual(["B", "C", "A"]);
   });
 
   it("puts the most recently played or added first", () => {

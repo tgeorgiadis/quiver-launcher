@@ -2,14 +2,14 @@
  * The first start's setup: a few questions in turn, in place of a banner
  * for each. The language, where apps install, a Quiver Launcher 3 library
  * to import (and whether its apps move there), where the player keeps their game copies, how apps update,
- * usage data, and signing in, each answered or skipped, and
+ * whether Quiver's own music plays, usage data, and signing in, each answered or skipped, and
  * Settings has them all after. Only on a computer's first start; Skip setup
  * leaves what wasn't answered to the banners that ask it otherwise.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { ArrowUpDown, Bug, ChevronLeft, ChevronRight, CircleCheck, Clock3, Cloud, Disc3, Download, FolderSearch, Gamepad2, Languages, Laptop, ListPlus, ListVideo, Maximize, MessageSquare, Monitor, RefreshCw, Save, Share2, ShieldCheck, Sofa, Sparkles, Tv, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, Bug, ChevronLeft, ChevronRight, CircleCheck, Clock3, Cloud, Disc3, Download, FolderSearch, Gamepad2, Languages, Laptop, ListPlus, ListVideo, Maximize, MessageSquare, Monitor, Music, RefreshCw, Save, Share2, ShieldCheck, Sofa, Sparkles, Tv, UserRound, Users, VolumeX, type LucideIcon } from "lucide-react";
 import { useLauncher, type Settings } from "./store";
 import { useAccount } from "./account";
 import { AppsFolder, LanguageSetting, MoveOldApps } from "./settings-page";
@@ -18,8 +18,9 @@ import { GameCopySettings } from "./own-copy-settings";
 import { AppUpdatesSetting } from "./app-updates";
 import { TelemetrySetting, useTelemetrySwitch } from "./telemetry-ui";
 import { track, trackScreen } from "./telemetry";
+import { BUILT_IN_MUSIC } from "./music";
 
-type Step = "welcome" | "apps" | "v3" | "copies" | "updates" | "usage" | "account";
+type Step = "welcome" | "apps" | "v3" | "copies" | "updates" | "music" | "usage" | "account";
 
 /** Whether a start shows the setup: the first on this computer, until it's done. */
 export const showsSetup = (settings: Pick<Settings, "launched" | "setupDone">) => !settings.launched && !settings.setupDone;
@@ -31,7 +32,8 @@ export function Setup({ onClose, onSignIn }: { onClose: (brought: boolean) => vo
   const phone = config.os === "android" || config.os === "ios";
   // Quiver Launcher 3, an apps folder and game copies are a computer's; usage data only where it's sent.
   // Where apps install comes before Quiver Launcher 3, whose apps can then move there.
-  const steps = (["welcome", !phone && "apps", !phone && "v3", !phone && "copies", "updates", available && "usage", "account"] as const).filter(Boolean) as Step[];
+  // Music only on a computer: a phone's Settings have no Sounds to turn it off again.
+  const steps = (["welcome", !phone && "apps", !phone && "v3", !phone && "copies", "updates", !phone && "music", available && "usage", "account"] as const).filter(Boolean) as Step[];
   const [at, setAt] = useState(0);
   const step = steps[Math.min(at, steps.length - 1)];
   const [offering, setOffering] = useState(false);
@@ -83,6 +85,7 @@ export function Setup({ onClose, onSignIn }: { onClose: (brought: boolean) => vo
     apps: t`Where apps install`,
     copies: t`Where are your games?`,
     updates: t`How should apps update?`,
+    music: t({ message: "Play music in the background?", comment: "The first start's setup: the step that asks whether Quiver plays its own music" }),
     usage: t`Usage data`,
     account: t`Sign in to sync your library`,
   };
@@ -122,6 +125,7 @@ export function Setup({ onClose, onSignIn }: { onClose: (brought: boolean) => vo
             {step === "apps" && <AppsStep onBusy={setBusy} />}
             {step === "copies" && <CopiesStep />}
             {step === "updates" && <AppUpdatesSetting inSetup />}
+            {step === "music" && <MusicStep />}
             {step === "usage" && <TelemetrySetting />}
             {step === "account" && <AccountStep onSignIn={onSignIn} />}
           </div>
@@ -348,6 +352,43 @@ function CopiesStep() {
         <Trans>Most apps need your own copy of a game, like a ROM or a disc image, and Quiver Launcher has Easy setup for some of them. Add folders for a console or two now, and add more in Settings anytime.</Trans>
       </p>
       <GameCopySettings inSetup />
+    </>
+  );
+}
+
+/**
+ * Whether Quiver's own music plays behind it (music.ts): no music until the player picks it, so a new player chooses.
+ * Picked, it starts at once, to hear. A player updating from an earlier version never sees this, and has none.
+ */
+function MusicStep() {
+  const { settings, setSettings } = useLauncher();
+  const on = settings.music === BUILT_IN_MUSIC;
+  const pick = (play: boolean) => {
+    if (play === on) return;
+    setSettings((s) => ({ ...s, music: play ? BUILT_IN_MUSIC : undefined }));
+    track("setup_music_set", { play });
+  };
+  return (
+    <>
+      <div className="update-choices" role="radiogroup" aria-label={t`Background music`}>
+        <button type="button" role="radio" aria-checked={on} className="add-choice update-choice" onClick={() => pick(true)}>
+          <Music size={22} aria-hidden="true" />
+          <span>
+            <strong>{t({ message: "Play music", comment: "The setup's music step: Quiver plays its own music in the background" })}</strong>
+            <small>{t`Quiver plays its own music while it's open. It fades out while you play.`}</small>
+          </span>
+        </button>
+        <button type="button" role="radio" aria-checked={!on} className="add-choice update-choice" onClick={() => pick(false)}>
+          <VolumeX size={22} aria-hidden="true" />
+          <span>
+            <strong>{t({ message: "No music", comment: "The setup's music step: Quiver plays no music" })}</strong>
+            <small>{t`Quiver stays quiet.`}</small>
+          </span>
+        </button>
+      </div>
+      <p className="muted setup-music-credit">
+        <Trans>"Ethos" by Epic Spectrum, from freetouse.com. Change it, or choose music of your own, in Settings → Sounds.</Trans>
+      </p>
     </>
   );
 }

@@ -1578,13 +1578,13 @@ export type Settings = {
   topBarOrder?: string[];
   /** The top bar's buttons the player hid; Settings always shows. Unset, none, or TV mode on Android (topBarHidden). */
   topBarHidden?: string[];
-  /** The top bar's home button (Quiver Launcher's logo, to the library): just its icon, or none; unset, the logo and name. */
-  topBarHome?: "icon" | "none";
-  /** The top bar's colour: the page's own background with no line under it, or its usual colour fading out downwards; unset, flat (the usual). */
-  topBarColor?: "match" | "gradient";
+  /** The top bar's home button (Quiver Launcher's logo, to the library): the logo and name, or none; unset, just its icon. */
+  topBarHome?: "full" | "icon" | "none";
+  /** The top bar's colour: its usual solid colour, see-through ("match", Transparent), or its usual colour fading out downwards; unset, Transparent. */
+  topBarColor?: "flat" | "match" | "gradient";
   /** The top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons. */
   topBarNames?: boolean;
-  /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons. */
+  /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons; unset, they do. */
   topBarPageNames?: boolean;
   scale?: number;
   /** How many times as far a mouse wheel's turn scrolls, as in Quiver Launcher 3 (spatial.ts); unset, the system's. */
@@ -1595,6 +1595,8 @@ export type Settings = {
   settingsStartFolded?: boolean;
   /** Settings' parts open or folded as the player left them, kept between starts: each part's, by section and heading. */
   settingsRememberFolds?: boolean;
+  /** Settings keeps two columns even in a wide window (its 3-column layout turned off): parts open under their headings, not beside their list. */
+  settingsThreeColumnsOff?: boolean;
   settingsFolds?: Record<string, boolean>;
   /** A sound file played behind the launcher, looped (music.ts), as in Quiver Launcher 3. */
   music?: string;
@@ -1604,6 +1606,10 @@ export type Settings = {
   libraryBackground?: string;
   /** Its opacity, 0 to 1; unset, library-background.tsx's default. */
   libraryBackgroundOpacity?: number;
+  /** How strongly whatever's behind the library's grid shows, 0 to 3 (0, 33, 67 or 100%); unset, from the picture's opacity before, else 2. */
+  libraryBackgroundLevel?: number;
+  /** What's behind the library's grid (library-background.tsx): the picture, something moving, or nothing; unset, the picture if there is one. */
+  libraryBackgroundEffect?: "off" | "picture" | "bubbles" | "waves" | "game";
   /** Light or dark; unset follows the system. */
   theme?: Theme;
   /** The language Quiver shows in (@quiverlauncher/i18n); unset follows the system. */
@@ -1653,6 +1659,8 @@ export type Settings = {
   byConsole?: boolean;
   /** The library in sections (group.ts); unset is one piece. */
   groupBy?: string;
+  /** How the library was last in sections, for a right-click on Group by's icon to put it back (library-view.tsx). */
+  lastGroupBy?: string;
   /** A colour the player gave a library section, by how it's grouped and its name ("console:N64"): its background's tint (group.ts GROUP_COLORS). */
   groupColors?: Record<string, string>;
   /** The library sections the player pinned to the top, by how they're grouped and their name ("console:N64"). */

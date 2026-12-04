@@ -57,7 +57,7 @@ test("an app's page and its dialogs", async () => {
   assert.equal(await back(), "page: Test Port");
   // The game's name, on the path at the top, lists the ways to play it; the first opens the game's page.
   await reach.pressOn(app, ".app-path-games .ways-chip", "South");
-  assert.equal(await open(".ways-all .port-open"), "page: Test Port (original)");
+  assert.equal(await open(".ways-all-button"), "page: Test Port (original)");
   await everything("the game's page");
   assert.equal(await back(), "page: Test Port");
   assert.equal(await back(), "main");

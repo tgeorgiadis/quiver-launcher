@@ -31,7 +31,7 @@ test("with a controller connected, the bottom says what its buttons do, as it la
   await everything("the library, with the hints");
   // In the List layout: only beside the list, which runs to the window's bottom.
   const layout = async (name) => {
-    await open('button[aria-label="View options"]');
+    await open('button[aria-label="Library look"]');
     // Its sections open folded, one open at a time: Layout has Grid and List.
     await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Layout")?.click());
     await app.execute((name) => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === name).focus(), name);

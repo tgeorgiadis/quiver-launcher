@@ -1,6 +1,6 @@
 /**
- * How the library can be sorted: recently played, added or updated, by name or by
- * the game an app plays, best rated first, or installed apps first or last. Names sort without
+ * How the library can be sorted: recently played, added or updated (or Recent, whichever was latest), by name or by
+ * the game an app plays, best rated first, or installed apps first. Names sort without
  * a leading "The", "A" or "An", as in Quiver Launcher 3.
  */
 import { msg } from "@lingui/core/macro";
@@ -8,18 +8,18 @@ import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
 import type { Entry } from "@quiverlauncher/api";
 
-export type LibrarySort = "played" | "added" | "updated" | "name" | "game" | "rating" | "installed" | "not-installed";
+export type LibrarySort = "recent" | "played" | "added" | "updated" | "name" | "game" | "rating" | "installed";
 
 // Put in the language when shown (i18n._), not here, where the module loads before any is picked.
 export const LIBRARY_SORTS: [LibrarySort, MessageDescriptor][] = [
+  ["recent", msg({ message: "Recent", comment: "Library sort: the app played, added or updated most lately first, whichever of the three was latest" })],
   ["played", msg`Recently played`],
   ["added", msg`Recently added`],
   ["updated", msg`Recently updated`],
-  ["name", msg({ message: "Name", comment: "Library sort: by the app's name" })],
-  ["game", msg({ message: "Game", comment: "Library sort: by the game an app plays" })],
+  ["name", msg({ message: "App name", comment: "Library sort: by the app's name" })],
+  ["game", msg({ message: "Game name", comment: "Library sort: by the game an app plays" })],
   ["rating", msg`Top rated`],
   ["installed", msg`Installed first`],
-  ["not-installed", msg`Not installed first`],
 ];
 
 export const isLibrarySort = (value: unknown): value is LibrarySort => LIBRARY_SORTS.some(([sort]) => sort === value);
@@ -58,6 +58,11 @@ export function compareApps(sort: LibrarySort, a: Entry, b: Entry, facts: (entry
   const [fa, fb] = [facts(a), facts(b)];
   const name = byTitle(a.projectName, b.projectName);
   switch (sort) {
+    case "recent": {
+      // Whichever was latest: played, added to the library, or a new release.
+      const latest = (f: SortFacts, e: Entry) => Math.max(f.lastPlayed ?? 0, f.addedAt ?? 0, updatedAt(e));
+      return latest(fb, b) - latest(fa, a) || name;
+    }
     case "played":
       return (fb.lastPlayed ?? 0) - (fa.lastPlayed ?? 0) || name;
     case "added":
@@ -70,8 +75,6 @@ export function compareApps(sort: LibrarySort, a: Entry, b: Entry, facts: (entry
       return rating(b) - rating(a) || name;
     case "installed":
       return Number(fb.installed) - Number(fa.installed) || name;
-    case "not-installed":
-      return Number(fa.installed) - Number(fb.installed) || name;
     case "name":
       return name;
   }

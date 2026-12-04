@@ -310,7 +310,7 @@ test("after the mouse, a menu shows where the d-pad is", async () => {
 
 test("View options' card size slider: the d-pad's left and right size the cards a step at a time, and down leaves it", async () => {
   const scale = () => app.execute(() => getComputedStyle(document.querySelector(".library-grid")).getPropertyValue("--card-scale").trim());
-  await app.execute(() => document.querySelector("button[aria-label='View options']").click());
+  await app.execute(() => document.querySelector("button[aria-label='Library look']").click());
   // Its sections open folded, one open at a time: Card shape has the card picture and the card size.
   await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Card shape")?.click());
   await app.execute(() => document.querySelector(".card-size input").focus());
@@ -322,7 +322,7 @@ test("View options' card size slider: the d-pad's left and right size the cards 
   // Saved once it stops: the menu, opened again, has it.
   await pause(400);
   await back();
-  await app.execute(() => document.querySelector("button[aria-label='View options']").click());
+  await app.execute(() => document.querySelector("button[aria-label='Library look']").click());
   await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Card shape")?.click());
   assert.equal(await app.execute(() => document.querySelector(".card-size input").value), "1.1", "saved");
   await app.execute(() => document.querySelector(".card-size input").focus());

@@ -32,19 +32,27 @@ test("the player's picture shows behind the library's grid and nowhere else, and
     assert.equal(await behind.count(), 0, "none until the player chooses one");
 
     await settingsOpen("Library");
-    const setting = p.locator('section[aria-label="Library background"]');
-    await setting.waitFor();
+    // In Library look (folded at first), its Background section (folded too).
+    await p.locator('section[aria-label="Library look"] > h3').click();
+    const setting = p.locator('.view-section[data-section="background"]');
+    await setting.locator(":scope > .view-section-head").click();
+    // Choosing a picture is greyed out until its Picture style is picked.
+    await setting.locator(".segmented button", { hasText: "Picture" }).click();
+    await setting.locator("button", { hasText: "Choose a picture…" }).waitFor();
     await reach.install(a);
-    assert.doesNotMatch(await reach.pressOn(a, 'section[aria-label="Library background"] button', "South", { text: "Choose a picture…" }), /^not reached/);
+    assert.doesNotMatch(await reach.pressOn(a, '.view-section[data-section="background"] button', "South", { text: "Choose a picture…" }), /^not reached/);
     await setting.getByText("wall.png").waitFor();
     const preview = setting.locator(".background-preview img");
     await preview.waitFor();
-    await setting.locator('input[type="range"]').fill("60");
-    await s2.until(() => preview.evaluate((i) => i.style.opacity === "0.6"));
+    // Its Opacity, for whatever's behind the grid: 4 steps, to 100%, shown in the Library look preview.
+    await setting.locator('.level-slider input[type="range"]').fill("3");
+    await s2.until(() => p.locator(".look-backdrop").evaluate((b) => b.style.opacity === "1"));
 
     await s2.page.locator(".topbar nav button", { hasText: "Library" }).click();
     await behind.waitFor({ state: "attached" });
+    // The picture at its full strength, 60% (past it a bright one is too strong for the words over it), its layer at the slider's 100%.
     assert.equal(await behind.evaluate((i) => i.style.opacity), "0.6");
+    assert.equal(await behind.evaluate((i) => i.parentElement.style.opacity), "1");
     const placed = await behind.evaluate((i) => {
       const bar = document.querySelector(".topbar").getBoundingClientRect();
       const card = document.querySelector(".library-tile").getBoundingClientRect();

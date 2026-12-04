@@ -43,14 +43,18 @@ export type LibraryView = {
   marks: boolean;
   /** A small tick beside the name of an app installed on this computer (and the download mark on one that isn't). */
   installedMarks: boolean;
-  /** The grid's cards for apps not installed here have their picture greyed. */
-  greyUninstalled: boolean;
+  /** Colour on hover, 0 to 3: at 0 every card in colour; higher, the cards but the one under the pointer or the focus greyer (3: grey). */
+  hoverColour: number;
+  /** The grid's cards for apps not installed here are see-through (names and all), but under the pointer or the focus. */
+  fadeUninstalled: boolean;
   /** A card's main button (Play, Install): dark and frosted, or blue as before. */
   cardButton: "dark" | "blue";
   /** What a mouse's click on a library card does: open the app's page, press its main button (Play, Install), or nothing (only its buttons do). */
   cardClick: CardClick;
   /** The library's search bar: small, medium or large (0 to 2), with a little more room above and below it as it grows. */
   searchSize: number;
+  /** The room between the banners, the search bar's row and the games: low (as before), medium or high (0 to 2). */
+  padding: number;
   /** The search bar in the middle, or at the left with the playlists in the middle in its place. */
   searchAlign: "center" | "left";
   /** The font of the cards' names. */
@@ -132,8 +136,8 @@ export const cardFontFamily = (font: CardFont) => CARD_FONTS.find(([f]) => f ===
 /** A hover slider's step, 0 to 3; a switch from before the sliders, off or on (the middle step). */
 const hoverLevel = (saved: unknown, fallback: number) => (typeof saved === "number" && [0, 1, 2, 3].includes(saved) ? saved : typeof saved === "boolean" ? (saved ? 2 : 0) : fallback);
 /** How dark and how blurred each step is (app.css's --hover-shade and --hover-blur). */
-export const HOVER_SHADE = [0, 0.3, 0.58, 0.8];
-export const HOVER_BLUR = [0, 4, 10, 18];
+export const HOVER_SHADE = [0, 0.16, 0.32, 0.48];
+export const HOVER_BLUR = [0, 1.4, 2.8, 4.2];
 /** A library grid's hover look, as its style. */
 export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardFont: CardFont }) => ({ "--hover-shade": HOVER_SHADE[view.hoverDarken], "--hover-blur": `${HOVER_BLUR[view.hoverBlur]}px`, "--card-font": cardFontFamily(view.cardFont) });
 
@@ -142,14 +146,14 @@ export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardF
  * so the preview's cards are the library's.
  */
 export const libraryGridClass = (view: LibraryView) =>
-  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.greyUninstalled ? " grey-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.cardClick === "page" ? "" : ` click-${view.cardClick}`}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
+  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.hoverColour ? ` colour-hover-${view.hoverColour}` : ""}${view.fadeUninstalled ? " fade-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.cardClick === "page" ? "" : ` click-${view.cardClick}`}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
 /** And its style: the lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names), and the hover's look. */
 export const libraryGridStyle = (view: LibraryView) => ({
   "--tile-lines": view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0),
   ...hoverStyle(view),
 });
 
-export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 1, size: "medium", names: true, nameOrder: "game", bothNames: true, continuePlaying: true, marks: true, installedMarks: true, greyUninstalled: true, searchSize: 1, searchAlign: "center", cardButton: "dark", cardClick: "page", cardFont: "inter", hoverDarken: 2, hoverBlur: 0, byGame: false, details: ["icon", "subtitle"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "playing", bannerSlides: "3", bannerPlace: "top", bannerScroll: "slides", groupIcons: false, groupBoxes: false, shortNames: false, groupCounts: false, stickySearch: false };
+export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 0.8, size: "small", names: true, nameOrder: "app", bothNames: true, continuePlaying: true, marks: false, installedMarks: false, hoverColour: 0, fadeUninstalled: true, searchSize: 2, padding: 1, searchAlign: "center", cardButton: "dark", cardClick: "page", cardFont: "dm-sans", hoverDarken: 2, hoverBlur: 1, byGame: true, details: ["icon"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "all", bannerSlides: "5", bannerPlace: "top", bannerScroll: "slides", groupIcons: true, groupBoxes: false, shortNames: true, groupCounts: true, stickySearch: true };
 /** TV mode's look (tvModeOn), over the player's own view, which stays saved for when it's left. */
 export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "cardScale" | "size"> = { layout: "grid", playlists: "top", image: "box", cardScale: 1.3, size: "large" };
 
@@ -243,8 +247,11 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     continuePlaying: typeof saved?.continuePlaying === "boolean" ? saved.continuePlaying : DEFAULT_VIEW.continuePlaying,
     marks: typeof saved?.marks === "boolean" ? saved.marks : DEFAULT_VIEW.marks,
     installedMarks: typeof saved?.installedMarks === "boolean" ? saved.installedMarks : DEFAULT_VIEW.installedMarks,
-    greyUninstalled: typeof saved?.greyUninstalled === "boolean" ? saved.greyUninstalled : DEFAULT_VIEW.greyUninstalled,
+    // Only colour selection, a switch before the slider: on, the middle of it.
+    hoverColour: typeof saved?.hoverColour === "number" && [0, 1, 2, 3].includes(saved.hoverColour) ? saved.hoverColour : (saved as { colourSelection?: unknown } | undefined)?.colourSelection === true ? 2 : DEFAULT_VIEW.hoverColour,
+    fadeUninstalled: typeof saved?.fadeUninstalled === "boolean" ? saved.fadeUninstalled : DEFAULT_VIEW.fadeUninstalled,
     searchSize: typeof saved?.searchSize === "number" && [0, 1, 2].includes(saved.searchSize) ? saved.searchSize : DEFAULT_VIEW.searchSize,
+    padding: typeof saved?.padding === "number" && [0, 1, 2].includes(saved.padding) ? saved.padding : DEFAULT_VIEW.padding,
     searchAlign: saved?.searchAlign === "left" ? "left" : DEFAULT_VIEW.searchAlign,
     cardButton: saved?.cardButton === "blue" ? "blue" : DEFAULT_VIEW.cardButton,
     cardClick: saved?.cardClick === "play" || saved?.cardClick === "none" ? saved.cardClick : DEFAULT_VIEW.cardClick,

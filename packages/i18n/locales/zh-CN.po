@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "\"Ethos\" by Epic Spectrum, from freetouse.com. Change it, or choose music of your own, in Settings → Sounds."
+msgstr ""
+
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "\"Runs well\" is the share of players who said it runs well for them."
 msgstr "“运行良好”是表示运行良好的玩家所占的比例。"
@@ -1865,6 +1869,7 @@ msgstr "已备份。"
 
 #. Settings → Sounds: the group of background music's settings
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/setup.tsx
 msgid "Background music"
 msgstr "背景音乐"
 
@@ -5722,6 +5727,11 @@ msgstr "尚未安装模组。请在“浏览”中查找。"
 msgid "No mods match your search."
 msgstr "没有符合搜索条件的模组。"
 
+#. The setup's music step: Quiver plays no music
+#: ../../apps/launcher/src/setup.tsx
+msgid "No music"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "No playlists yet. Add one with +, or save your filters as one."
 msgstr "还没有播放列表。点 + 添加一个，或将筛选条件保存为播放列表。"
@@ -6401,6 +6411,16 @@ msgstr ""
 msgid "Play anyway"
 msgstr "仍要游玩"
 
+#. The setup's music step: Quiver plays its own music in the background
+#: ../../apps/launcher/src/setup.tsx
+msgid "Play music"
+msgstr ""
+
+#. The first start's setup: the step that asks whether Quiver plays its own music
+#: ../../apps/launcher/src/setup.tsx
+msgid "Play music in the background?"
+msgstr ""
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Play time"
 msgstr "游玩时间"
@@ -6856,6 +6876,10 @@ msgstr "Quiver 会在 {dir} 中为它创建文件夹并打开该文件夹。请�
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver 需要目录才能知道它们的系统。联网后请重试。"
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "Quiver plays its own music while it's open. It fades out while you play."
+msgstr ""
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
 msgstr "Quiver 发现应用在此处存档。"
@@ -6872,6 +6896,10 @@ msgstr "Quiver 工作人员"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Quiver staff hid this, so others can't see it."
 msgstr "Quiver 工作人员隐藏了此内容，其他人看不到。"
+
+#: ../../apps/launcher/src/setup.tsx
+msgid "Quiver stays quiet."
+msgstr ""
 
 #. Heading in Settings → Quiver App: Quiver Launcher's own version and updates
 #: ../../apps/launcher/src/settings-page.tsx

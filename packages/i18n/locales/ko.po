@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "\"Ethos\" by Epic Spectrum, from freetouse.com. Change it, or choose music of your own, in Settings → Sounds."
+msgstr ""
+
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "\"Runs well\" is the share of players who said it runs well for them."
 msgstr "\"잘 실행됨\"은 잘 실행된다고 답한 플레이어의 비율이에요."
@@ -1865,6 +1869,7 @@ msgstr "백업했습니다."
 
 #. Settings → Sounds: the group of background music's settings
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/setup.tsx
 msgid "Background music"
 msgstr "배경 음악"
 
@@ -5722,6 +5727,11 @@ msgstr "아직 설치된 모드가 없어요. 둘러보기에서 찾아보세요
 msgid "No mods match your search."
 msgstr "검색과 일치하는 모드가 없어요."
 
+#. The setup's music step: Quiver plays no music
+#: ../../apps/launcher/src/setup.tsx
+msgid "No music"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "No playlists yet. Add one with +, or save your filters as one."
 msgstr "아직 재생 목록이 없습니다. +로 추가하거나 필터를 재생 목록으로 저장하세요."
@@ -6401,6 +6411,16 @@ msgstr ""
 msgid "Play anyway"
 msgstr "그래도 플레이"
 
+#. The setup's music step: Quiver plays its own music in the background
+#: ../../apps/launcher/src/setup.tsx
+msgid "Play music"
+msgstr ""
+
+#. The first start's setup: the step that asks whether Quiver plays its own music
+#: ../../apps/launcher/src/setup.tsx
+msgid "Play music in the background?"
+msgstr ""
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Play time"
 msgstr "플레이 시간"
@@ -6856,6 +6876,10 @@ msgstr "Quiver가 {dir}에 폴더를 만들고 열어요. 그곳에 앱 파일�
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver가 시스템을 알려면 카탈로그가 필요합니다. 온라인 상태에서 다시 시도하세요."
 
+#: ../../apps/launcher/src/setup.tsx
+msgid "Quiver plays its own music while it's open. It fades out while you play."
+msgstr ""
+
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
 msgstr "Quiver가 앱이 여기에 저장하는 것을 확인했습니다."
@@ -6872,6 +6896,10 @@ msgstr "Quiver 운영진"
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Quiver staff hid this, so others can't see it."
 msgstr "Quiver 운영진이 숨겨서 다른 사람에게는 보이지 않아요."
+
+#: ../../apps/launcher/src/setup.tsx
+msgid "Quiver stays quiet."
+msgstr ""
 
 #. Heading in Settings → Quiver App: Quiver Launcher's own version and updates
 #: ../../apps/launcher/src/settings-page.tsx

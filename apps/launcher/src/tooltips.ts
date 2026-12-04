@@ -6,6 +6,8 @@
 import { zoom } from "./zoom";
 
 const DELAY = 450;
+/** A mouse, its right button filled in: for a tooltip's right-click line. */
+const MOUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v8H5"/><path d="M12 2.5a6.5 6.5 0 0 1 6.5 6.5v1H12z" fill="currentColor" stroke="none"/></svg>';
 
 export function startTooltips() {
   let box: HTMLDivElement | null = null;
@@ -25,6 +27,16 @@ export function startTooltips() {
     box ??= Object.assign(document.createElement("div"), { className: "fluent-tooltip" });
     box.setAttribute("role", "tooltip");
     box.textContent = text;
+    // A second line with a mouse, what to press and what it does (data-tip-key, data-tip-hint): Right-click, On / off.
+    if (el.dataset.tipKey && el.dataset.tipHint) {
+      const hint = document.createElement("div");
+      hint.className = "tip-hint";
+      hint.innerHTML = MOUSE;
+      const key = Object.assign(document.createElement("span"), { className: "tip-key", textContent: el.dataset.tipKey });
+      const does = Object.assign(document.createElement("span"), { textContent: el.dataset.tipHint });
+      hint.append(key, does);
+      box.append(hint);
+    }
     document.body.append(box);
     // The element's box is on the screen; the tooltip's place is in the page's pixels (zoom.ts).
     const z = zoom();

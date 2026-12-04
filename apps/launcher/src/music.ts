@@ -8,6 +8,14 @@ import { t } from "@lingui/core/macro";
 import { native } from "./native";
 
 export const DEFAULT_MUSIC_VOLUME = 0.2;
+/**
+ * Quiver's own music, in the launcher (public/music): what the first start's setup offers. Its setting is this name,
+ * not a file's path. "Ethos" by Epic Spectrum, free to use, from freetouse.com.
+ */
+export const BUILT_IN_MUSIC = "quiver:ethos";
+/** The built-in music's name, for Settings to show in place of a file's. */
+export const BUILT_IN_MUSIC_NAME = "Ethos – Epic Spectrum (freetouse.com)";
+const BUILT_IN_MUSIC_URL = "/music/ethos.mp3";
 const FADE_MS = 500;
 /** A game started that never took the launcher's place (no window, or it failed): the music comes back after this. */
 const HOLD_MS = 20_000;
@@ -59,11 +67,17 @@ export function musicForGame() {
 }
 
 async function load(from: string) {
+  // Quiver's own: played from the launcher's files, as it comes.
+  if (from === BUILT_IN_MUSIC) return start(BUILT_IN_MUSIC_URL);
   // Gone since it was picked, most likely: moved, renamed or deleted.
   const bytes = await native.readMusic(from).catch(() => (report(t`Quiver couldn't open that music file. It may have been moved or deleted.`), null));
   if (from !== path || !bytes) return;
   url = URL.createObjectURL(new Blob([bytes]));
-  audio = new Audio(url);
+  start(url);
+}
+
+function start(src: string) {
+  audio = new Audio(src);
   audio.loop = true;
   audio.volume = 0;
   level = 0;

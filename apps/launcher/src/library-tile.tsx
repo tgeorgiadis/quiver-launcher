@@ -14,7 +14,7 @@
  * has it; a controller's Options button lists the ports instead.
  */
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { Check, ChevronDown, CloudDownload, Info, Download, EyeOff, FolderOpen, History, Layers, Pin, Play, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, CloudDownload, Info, Download, EyeOff, FolderOpen, History, Layers, Pin, Play, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
@@ -27,6 +27,7 @@ import { CardArt, artSizes } from "./library-view";
 import { CopyStatus, Popover } from "./library";
 import { CardMenu, GameMenu } from "./card-menu";
 import { gameVersionLabel } from "./game";
+import { openGamePage, useGameApps } from "./ways-to-play";
 import type { Stack } from "./group";
 import { useTicked } from "./library-ticking";
 import type { CardImage, CardSize, LibraryDetail, NameOrder } from "./view";
@@ -610,11 +611,14 @@ function PortList({
 }
 
 /** A game's ways to play, to choose the one its card's Play starts: each with its icon, name and what this computer has of it. */
-function PortChoice({ ports, chosen, onPick, onOpen }: { ports: Entry[]; chosen?: Entry; onPick: (port: Entry) => void; onOpen: (port: Entry) => void }) {
+function PortChoice({ game, ports, chosen, onPick, onOpen, close }: { game: { slug: string; title: string }; ports: Entry[]; chosen?: Entry; onPick: (port: Entry) => void; onOpen: (port: Entry) => void; close: () => void }) {
   const { installs, jobs, catalog } = useLauncher();
+  // The game's ways to play on Discover that aren't here: one line under these opens the game's page, with them all.
+  const known = useGameApps(game.slug);
+  const more = known ? known.entries.filter((e) => !ports.some((p) => p.id === e.id)).length : 0;
   return (
     <>
-      <div className="port-choice-head">{plural(ports.length, { one: "# Port:", other: "# Ports:" })}</div>
+      <div className="port-choice-head">{plural(ports.length, { one: "# Port installed:", other: "# Ports installed:" })}</div>
       {ports.map((port) => {
         const on = port.id === chosen?.id;
         const have = copyFor(catalog[port.id] ?? port, installs[port.id], jobs[port.id]);
@@ -635,6 +639,20 @@ function PortChoice({ ports, chosen, onPick, onOpen }: { ports: Entry[]; chosen?
           </div>
         );
       })}
+      {more > 0 && (
+        <>
+          <hr className="ways-divider" />
+          <div className="port-row ways-more">
+            <button type="button" className="port-open" onClick={() => (close(), openGamePage(game))}>
+              <Layers size={16} aria-hidden="true" />
+              <span className="port-names">
+                <strong>{plural(more, { one: "# more way to play", other: "# more ways to play" })}</strong>
+              </span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -751,12 +769,6 @@ const Game = memo(
             <>
               <span className="card-cover">
                 {cover}
-                {apps > 1 && (
-                  <span className="tile-count" aria-hidden="true">
-                    <Layers size={13} strokeWidth={2.5} />
-                    {apps}
-                  </span>
-                )}
                 {hidden && <HiddenMark />}
                 {ticking && <TickMark ticked={ticked} />}
               </span>
@@ -801,15 +813,15 @@ const Game = memo(
               <CardMenu entry={mine} onOpen={openMine} heading={heading} pad={false} />
             </div>
           )}
-          {/* Its ports, once one is chosen: a small button at the top left, the stack and how many, to choose another. */}
-          {!busy && apps > 1 && chosen && (
+          {/* Its ports: a small button at the top left, the stack and how many, to choose one; shown hovered or not (app.css). */}
+          {!busy && apps > 1 && (
             <Popover label={t`Choose another way to play ${title}`} icon={
                 <>
                   <Layers size={15} aria-hidden="true" />
                   <span>{apps}</span>
                 </>
               } role="menu" className="tile-ports" panel="port-choice-panel" align="center" >
-              {(close) => <PortChoice ports={ports} chosen={chosen} onPick={(port) => (close(), choose(port))} onOpen={(port) => (close(), onOpen(port))} />}
+              {(close) => <PortChoice game={game} ports={ports} chosen={chosen} onPick={(port) => (close(), choose(port))} onOpen={(port) => (close(), onOpen(port))} close={close} />}
             </Popover>
           )}
           {!tv && ready && (
@@ -850,7 +862,7 @@ const Game = memo(
                   className="tile-play tile-choose"
                   panel="port-choice-panel" align="center"
                 >
-                  {(close) => <PortChoice ports={ports} onPick={(port) => (close(), choose(port))} onOpen={(port) => (close(), onOpen(port))} />}
+                  {(close) => <PortChoice game={game} ports={ports} onPick={(port) => (close(), choose(port))} onOpen={(port) => (close(), onOpen(port))} close={close} />}
                 </Popover>
               )
             ) : (

@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { FolderOpen, FolderSync } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
-import { SettingsHeading } from "./settings-heading";
+import { OptionText, SettingsGroup } from "./settings-heading";
+import { Button } from "@quiverlauncher/ui/controls";
 import { Trans } from "@lingui/react/macro";
 import { Artwork, cardSources } from "@quiverlauncher/ui";
 import { sizeLabel } from "./downloads";
@@ -74,42 +75,54 @@ export function SyncFolderSettings() {
   const size = sizeLabel(kept?.apps.reduce((sum, app) => sum + app.size, 0) ?? 0);
   const apps = kept?.apps.length ?? 0;
   return (
-    <section className="settings-section sync-folder" aria-label={t`Sync folder`}>
-      <SettingsHeading
-        icon={<FolderSync size={17} aria-hidden="true" />}
-        title={<Trans comment="Heading in Settings: a folder of the player's own that save backups are also kept in">Sync folder</Trans>}
-        summary={t({ message: "Sync saves through a folder", comment: "Settings: short description under the Sync folder heading" })}
-        details={t({ message: "Keep your save backups in a folder of your own too, such as one inside Dropbox, OneDrive, Google Drive or Syncthing. Choose the same folder on your other computers, and Quiver offers your newest saves when you start an app there. It needs no Quiver account, and works for apps you added yourself.", comment: "Settings: description under the Sync folder heading, while it's open" })}
-      />
-      {!folder ? (
-        <button disabled={busy} onClick={() => void choose()}>
-          <FolderSync size={16} aria-hidden="true" /> <Trans>Choose folder</Trans>
-        </button>
-      ) : (
-        <>
-          <div className="save-row sync-folder-row">
-            <span className="save-main">
-              <span className="save-path">{folder}</span>
+    <>
+      <SettingsGroup icon={<FolderSync size={16} aria-hidden="true" />} title={<Trans comment="Heading in Settings: a folder of the player's own that save backups are also kept in">Sync folder</Trans>} />
+      {/* One row as a setting's, as General's: its short name and the folder (or what it's for) under it, the buttons on the right. */}
+      <div className="steam-row-line sync-folder-row">
+        <OptionText
+          name={<Trans comment="Setting: the folder of the player's own that save backups are also kept in">Folder</Trans>}
+          description={
+            !folder ? (
+              t({ message: "Keep your save backups in a folder of your own too, such as one inside Dropbox, OneDrive, Google Drive or Syncthing. Choose the same folder on your other computers, and Quiver offers your newest saves when you start an app there. It needs no Quiver account, and works for apps you added yourself.", comment: "Settings: description under the Sync folder heading, while it's open" })
+            ) : (
+              <>
+                <span className="save-path">{folder}</span>
+                {kept?.there && (
+                  <>
+                    <br />
+                    {apps
+                      ? [plural(apps, { one: "# app", other: "# apps" }), plural(count, { one: "# backup", other: "# backups" }), size, t`the newest 5 of each app are kept`].join(" · ")
+                      : t`Nothing here yet. Backups appear after you play.`}
+                  </>
+                )}
+              </>
+            )
+          }
+        />
+        <div className="music-buttons">
+          {!folder ? (
+            <Button disabled={busy} onClick={() => void choose()}>
+              <Trans>Choose folder</Trans>
+            </Button>
+          ) : (
+            <>
               {kept?.there && (
-                <span className="save-note">
-                  {apps
-                    ? [plural(apps, { one: "# app", other: "# apps" }), plural(count, { one: "# backup", other: "# backups" }), size, t`the newest 5 of each app are kept`].join(" · ")
-                    : t`Nothing here yet. Backups appear after you play.`}
-                </span>
+                <Button disabled={busy} onClick={() => void native.savesFolderOpen(folder).catch((e) => setSaid({ text: String(e), error: true }))}>
+                  <FolderOpen size={14} aria-hidden="true" /> <Trans>Open folder</Trans>
+                </Button>
               )}
-            </span>
-            {kept?.there && (
-              <button className="save-button" disabled={busy} onClick={() => void native.savesFolderOpen(folder).catch((e) => setSaid({ text: String(e), error: true }))}>
-                <FolderOpen size={14} aria-hidden="true" /> <Trans>Open folder</Trans>
-              </button>
-            )}
-            <button className="save-button" disabled={busy} onClick={() => void choose()}>
-              <Trans comment="Button: choose another sync folder">Change</Trans>
-            </button>
-            <button className="save-button" disabled={busy} onClick={() => setAsking(true)}>
-              <Trans comment="Button: no longer keep save backups in the sync folder">Stop using</Trans>
-            </button>
-          </div>
+              <Button disabled={busy} onClick={() => void choose()}>
+                <Trans comment="Button: choose another sync folder">Change</Trans>
+              </Button>
+              <Button disabled={busy} onClick={() => setAsking(true)}>
+                <Trans comment="Button: no longer keep save backups in the sync folder">Stop using</Trans>
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+      {folder && (
+        <>
           {asking && (
             <div className="cloud-app-actions">
               <span className="save-note">
@@ -159,6 +172,6 @@ export function SyncFolderSettings() {
           })}
         </ul>
       )}
-    </section>
+    </>
   );
 }

@@ -4,7 +4,7 @@
  * player sees at once whether there's a better one for them.
  */
 import { useEffect, useState } from "react";
-import { Layers, SquareArrowOutUpRight } from "lucide-react";
+import { Disc3, Layers, SquareArrowOutUpRight } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry, GameDetail } from "@quiverlauncher/api";
@@ -63,8 +63,12 @@ export function prefetchWaysToPlay(launcher: Launcher, entry: Pick<Entry, "games
   if (entry.games.length === 1) gameApps(launcher, entry.games[0].slug).catch(() => {});
 }
 
+/** Asks for a game's page, with all its ways to play, from anywhere (App.tsx opens it): a library card's list of ports. */
+export const OPEN_GAME = "quiver-open-game";
+export const openGamePage = (game: { slug: string; title: string }) => window.dispatchEvent(new CustomEvent(OPEN_GAME, { detail: game }));
+
 /** The apps that play `slug`'s game, once they've come. */
-function useGameApps(slug: string | undefined) {
+export function useGameApps(slug: string | undefined) {
   const launcher = useLauncher();
   const { client } = launcher;
   const [data, setData] = useState(() => (slug ? (seen.get(slug) ?? keptAnswer<GameDetail | null>(appKey.game(slug))) : undefined));
@@ -99,17 +103,30 @@ function Way({ entry, current, top, installed, onOpen }: { entry: Entry; current
         <span className="port-names">
           <span className="way-title">
             <strong>{entry.projectName}</strong>
-            {share !== undefined ? (
-              <span className={`way-tag ${tone(share)}`}>{t({ message: `${share}% run well`, comment: "The share of players who said an app runs well, on a list of a game's apps" })}</span>
-            ) : (
-              <span className="way-tag muted">{total ? t`Too few reports` : t`Not rated yet`}</span>
-            )}
             {top && <span className="way-tag top">{t({ message: "Top rated", context: "badge", comment: "On the one app players rate best of a game's apps" })}</span>}
-            {current && <span className="way-tag here">{t({ message: "You're here", comment: "On the app whose page is open, in a list of the game's apps" })}</span>}
             {installed && <span className="way-tag installed">{t({ message: "Installed", context: "badge", comment: "On an app this computer has installed, in a list of a game's apps" })}</span>}
           </span>
-          <small>{[entry.developer?.name, total ? plural(total, { one: "# report", other: "# reports" }) : t`No reports yet`].filter(Boolean).join(" · ")}</small>
+          {entry.developer?.name && <small>{entry.developer.name}</small>}
         </span>
+        {/* Its feedback on two lines, on the right at a set distance from the edge (app.css). */}
+        {share !== undefined ? (
+          <span className={`way-feedback ${tone(share)}`}>
+            <strong>{share}%</strong>
+            <small>{t({ message: "Runs well", comment: "Under the share of players who said an app runs well, on a list of a game's apps" })}</small>
+          </span>
+        ) : total ? (
+          <span className="way-feedback muted">
+            <strong>{t({ message: "Too few", comment: "First line of Too few reports, on two lines on a list of a game's apps" })}</strong>
+            <small>{t({ message: "reports", comment: "Second line of Too few reports, on two lines on a list of a game's apps" })}</small>
+          </span>
+        ) : (
+          <span className="way-feedback muted">
+            <strong>{t({ message: "Not rated", comment: "First line of Not rated yet, on two lines on a list of a game's apps" })}</strong>
+            <small>{t({ message: "yet", comment: "Second line of Not rated yet, on two lines on a list of a game's apps" })}</small>
+          </span>
+        )}
+        {/* How many reports, right of its feedback. */}
+        <span className="way-reports">{total ? plural(total, { one: "# report", other: "# reports" }) : t`No reports yet`}</span>
         <PlatformIcons os={entry.supportedOS} />
       </button>
     </div>
@@ -129,12 +146,17 @@ export function WaysToPlay({ entry, onOpenApp, onOpenGame }: { entry: Entry; onO
   if (entries.length < 2)
     return (
       <button type="button" className="game-chip" data-game={game.slug} onClick={() => onOpenGame(game)}>
+        {/* A disc: one game, where a stack would say there are more ways to play it. In the name's colour, with it under the pointer. */}
+        <Disc3 size={13} className="game-chip-disc" aria-hidden="true" />
         {game.title}
       </button>
     );
   const { here, elsewhere, top } = waysToPlay(entries, config.os);
   const apps = entries.length;
   const title = game.title;
+  // The one whose page this is, on its own at the top; the others under it.
+  const current = entries.find((e) => e.id === entry.id);
+  const others = (list: Entry[]) => list.filter((e) => e.id !== entry.id);
   const way = (close: () => void) => (e: Entry) => (
     <Way key={e.id} entry={e} current={e.id === entry.id} top={e.id === top} installed={Boolean(installs[e.id])} onOpen={() => (close(), e.id !== entry.id && onOpenApp(e))} />
   );
@@ -158,26 +180,25 @@ export function WaysToPlay({ entry, onOpenApp, onOpenGame }: { entry: Entry; onO
     >
       {(close) => (
         <div className="port-list">
-          <div className="port-head">
-            <strong>{t`Ways to play ${title}`}</strong>
-            <span className="muted">{t`Best first, by player feedback`}</span>
-          </div>
-          {/* First, the game's page, with all its ports. */}
-          <div className="port-row way-row ways-all">
-            <button type="button" className="port-open" data-game={game.slug} onClick={() => (close(), onOpenGame(game))}>
-              <span className="port-names">
-                <strong>{t({ message: "Show all ports", comment: "First line of an app page's list of the apps that play its game: opens the game's page, with all of them" })}</strong>
-              </span>
-              <SquareArrowOutUpRight size={16} aria-hidden="true" />
+          <div className="ways-heading">{t({ message: "On this page", comment: "Over the app whose page is open, at the top of the list of the apps that play its game" })}</div>
+          {current && way(close)(current)}
+          <hr className="ways-divider" />
+          <div className="ways-heading">
+            <Layers size={13} aria-hidden="true" />
+            {plural(apps, { one: "# result for this game", other: "# results for this game" })}
+            {/* On the right of the same line: the game's page, with all its ports. */}
+            <button type="button" className="ways-all-button" data-game={game.slug} onClick={() => (close(), onOpenGame(game))}>
+              {t({ message: "Show all ports", comment: "First line of an app page's list of the apps that play its game: opens the game's page, with all of them" })}
+              <SquareArrowOutUpRight size={14} aria-hidden="true" />
             </button>
           </div>
-          {here.map(way(close))}
-          {elsewhere.length > 0 && (
+          {others(here).map(way(close))}
+          {others(elsewhere).length > 0 && (
             <div className="ways-group" role="presentation">
               {config.os === "android" ? <Trans>Not for this device</Trans> : <Trans>Not for this computer</Trans>}
             </div>
           )}
-          {elsewhere.map(way(close))}
+          {others(elsewhere).map(way(close))}
           <div className="ways-foot">
             <span className="muted">{t`"Runs well" is the share of players who said it runs well for them.`}</span>
           </div>
