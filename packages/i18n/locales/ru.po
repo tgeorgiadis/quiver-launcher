@@ -953,8 +953,8 @@ msgid "{used} of {limit} used."
 msgstr "Занято {used} из {limit}."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "Занято {used} из {limit}. Для каждого приложения хранятся {keep} последних копий."
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "Занято {used} из {limit}. Для каждого приложения хранятся {keep} последних копий. Если сохранения приложения не работают в разных системах, для каждой системы хранятся свои {keep}."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"

@@ -161,7 +161,7 @@ export function CloudSavesSettings() {
         >
           <span style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} />
         </div>
-        <p className="muted">{t`${used} of ${limit} used. Each app keeps its newest ${keep} copies.`}</p>
+        <p className="muted">{t`${used} of ${limit} used. Each app keeps its newest ${keep} copies. If an app's saves don't work across systems, each system keeps its own ${keep}.`}</p>
         {usage.why === "paused" && (
           <p className="save-said" role="status">
             <Trans>Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer.</Trans>

@@ -953,8 +953,8 @@ msgid "{used} of {limit} used."
 msgstr "{limit} 중 {used} 사용 중."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "{limit} 중 {used} 사용 중. 앱마다 최신 사본 {keep}개가 보관됩니다."
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "{limit} 중 {used} 사용 중. 앱마다 최신 사본 {keep}개가 보관됩니다. 앱의 세이브가 다른 시스템에서 작동하지 않으면 시스템마다 {keep}개씩 보관됩니다."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"

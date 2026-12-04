@@ -953,8 +953,8 @@ msgid "{used} of {limit} used."
 msgstr "已使用 {used}，共 {limit}。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "已使用 {used}，共 {limit}。每個應用程式保留最新的 {keep} 個副本。"
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "已使用 {used}，共 {limit}。每個應用程式保留最新的 {keep} 個副本。如果應用程式的存檔無法跨系統使用，每個系統各保留 {keep} 個。"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"
