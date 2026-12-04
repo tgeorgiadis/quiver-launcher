@@ -353,7 +353,9 @@ pub fn drive_gone(path: &Path, drive: &str) -> String {
 mod tests {
     use super::*;
 
+    // Only Linux runs apps in a prefix, and "/…" is a full path only there.
     #[test]
+    #[cfg(unix)]
     fn a_chosen_prefix_is_in_the_apps_folder_or_anywhere_by_its_full_path() {
         let app = Path::new("/apps/Game");
         assert_eq!(chosen_prefix(Some(".wine-prefix"), Some(app)), Some(app.join(".wine-prefix")));
