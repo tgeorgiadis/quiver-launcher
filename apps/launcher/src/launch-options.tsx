@@ -132,6 +132,9 @@ export function LaunchOptionsButton({ id }: { id: string }) {
   const [executable, setExecutable] = useState<string | undefined>();
   const [runner, setRunner] = useState<Runner>();
   const [command, setCommand] = useState("");
+  const [prefix, setPrefix] = useState("");
+  // A prefix Quiver Launcher 3 kept in the app's folder, to offer: where it is, and whether it's Wine's own.
+  const [oldPrefix, setOldPrefix] = useState<[string, boolean] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The executable Quiver starts when the player chooses none, to name it: undefined until known, null when it picks no file.
   const [found, setFound] = useState<string | null>();
@@ -145,6 +148,8 @@ export function LaunchOptionsButton({ id }: { id: string }) {
         (path) => current && setFound(path ?? null),
         () => current && setFound(null),
       );
+    setOldPrefix(null);
+    if (linux) native.oldPrefix(install.folder, install.dir).then((old) => current && setOldPrefix(old), () => {});
     return () => void (current = false);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -152,6 +157,7 @@ export function LaunchOptionsButton({ id }: { id: string }) {
     setExecutable(install.launch?.executable);
     setRunner(install.launch?.runner);
     setCommand(install.launch?.command ?? "");
+    setPrefix(install.launch?.prefix ?? "");
     setError(null);
     // What's saved fills the form as it opens.
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -179,7 +185,17 @@ export function LaunchOptionsButton({ id }: { id: string }) {
   const name = found ? fileName(found) : "";
   const unclosed = (command.match(/"/g)?.length ?? 0) % 2 === 1 || (command.match(/'/g)?.length ?? 0) % 2 === 1;
   // A Linux program runs as itself: a runner would only break it, so there's none to choose, and none is kept.
-  const runs = linux && windowsProgram(executable, install.wine);
+  // The one Quiver finds counts too: an app that came from Quiver Launcher 3 isn't marked as a Windows build.
+  const runs = linux && windowsProgram(executable ?? found ?? undefined, install.wine);
+  // Run directly, it has no prefix.
+  const prefixed = runs && runner?.kind !== "direct";
+  const choosePrefix = () => {
+    setError(null);
+    native.pickFolder(t`Choose a Wine prefix folder`, prefix.startsWith("/") ? prefix : undefined).then(
+      (path) => path && setPrefix(path),
+      (e) => setError(String(e)),
+    );
+  };
   return (
     <form
       className="panel-form launch-options"
@@ -187,7 +203,7 @@ export function LaunchOptionsButton({ id }: { id: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (unclosed) return;
-        setLaunch(id, { executable, runner: runs ? runner : undefined, command: command.trim() || undefined });
+        setLaunch(id, { executable, runner: runs ? runner : undefined, prefix: (prefixed && prefix.trim()) || undefined, command: command.trim() || undefined });
         setOpen(false);
       }}
     >
@@ -234,6 +250,37 @@ export function LaunchOptionsButton({ id }: { id: string }) {
           </span>
           <AppRunner value={runner} onChange={(r) => (setError(null), setRunner(r))} onError={setError} defaultRunner={settings.windowsRunner} />
         </label>
+      )}
+      {prefixed && (
+        <div className="launch-prefix">
+          <label>
+            <span className="field-label">
+              <Trans>Wine prefix</Trans>
+            </span>
+            <input aria-label={t`Wine prefix`} placeholder={t`Quiver's own folder for this app`} value={prefix} onChange={(e) => setPrefix(e.target.value)} />
+          </label>
+          <span className="muted small">
+            <Trans>The folder where Wine or Proton keeps this app&apos;s Windows files and settings. Leave it empty to use Quiver&apos;s own.</Trans>
+          </span>
+          <div className="row">
+            <button type="button" onClick={choosePrefix}>
+              <Trans>Choose folder…</Trans>
+            </button>
+            {oldPrefix && oldPrefix[0] !== prefix.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPrefix(oldPrefix[0]);
+                  // Wine's own prefix runs with Wine; a Proton's with the Proton chosen, as long as it's one.
+                  if (oldPrefix[1]) setRunner({ kind: "wine" });
+                  else if (runner?.kind === "wine") setRunner(undefined);
+                }}
+              >
+                <Trans comment="Launch options: fills in the Wine prefix folder that Quiver Launcher 3 made for this app">Use the one from Quiver Launcher 3</Trans>
+              </button>
+            )}
+          </div>
+        </div>
       )}
       <label>
         <span className="field-label">

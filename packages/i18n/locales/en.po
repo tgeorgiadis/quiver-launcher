@@ -2437,6 +2437,10 @@ msgstr "Choose a version or platform of {name}"
 msgid "Choose a version…"
 msgstr "Choose a version…"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose a Wine prefix folder"
+msgstr "Choose a Wine prefix folder"
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Choose an app that starts the app."
 msgstr "Choose an app that starts the app."
@@ -2473,6 +2477,10 @@ msgstr "Choose executable…"
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Choose folder"
 msgstr "Choose folder"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose folder…"
+msgstr "Choose folder…"
 
 #. Generate token is the name of GitHub's button, as GitHub shows it in English
 #. Generate token is the name of GitLab's button, as GitLab shows it in English
@@ -6918,6 +6926,10 @@ msgstr "Quiver's catalog lists this app now, and checks its releases. Switching 
 msgid "Quiver's maintainers trust this creator"
 msgstr "Quiver's maintainers trust this creator"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Quiver's own folder for this app"
+msgstr "Quiver's own folder for this app"
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "quiverlauncher.com can't be reached, so this is the copy saved in your download cache on {when}."
 msgstr "quiverlauncher.com can't be reached, so this is the copy saved in your download cache on {when}."
@@ -8734,6 +8746,10 @@ msgstr "The files the download cache downloads by itself show here."
 msgid "The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in."
 msgstr "The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in."
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "The folder where Wine or Proton keeps this app's Windows files and settings. Leave it empty to use Quiver's own."
+msgstr "The folder where Wine or Proton keeps this app's Windows files and settings. Leave it empty to use Quiver's own."
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "The folder with Quiver Launcher 3's program in it. For a portable copy, that's the folder you unzipped it to."
 msgstr "The folder with Quiver Launcher 3's program in it. For a portable copy, that's the folder you unzipped it to."
@@ -9654,6 +9670,11 @@ msgstr "Use the catalog's name"
 msgid "Use the catalog's name and artwork"
 msgstr "Use the catalog's name and artwork"
 
+#. Launch options: fills in the Wine prefix folder that Quiver Launcher 3 made for this app
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Use the one from Quiver Launcher 3"
+msgstr "Use the one from Quiver Launcher 3"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Use the same account as the website to sync your apps and playlists, share feedback and report issues without leaving Quiver."
 msgstr "Use the same account as the website to sync your apps and playlists, share feedback and report issues without leaving Quiver."
@@ -10052,6 +10073,10 @@ msgstr "Windows (Wine)"
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Windows apps"
 msgstr "Windows apps"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Wine prefix"
+msgstr "Wine prefix"
 
 #. A release that was taken back
 #: ../../apps/launcher/src/detail.tsx

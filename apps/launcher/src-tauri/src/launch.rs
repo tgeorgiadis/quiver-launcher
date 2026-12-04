@@ -16,6 +16,10 @@ pub struct LaunchOptions {
     /// What Settings runs every Windows program with on Linux, where the app has no runner of its own.
     #[serde(default)]
     pub windows_runner: Option<Runner>,
+    /// The Wine prefix (for a Proton, its compatdata folder) the player wants this app run in, in place of the one
+    /// Quiver keeps: inside the app's folder (relative), as 3.x kept each app's, or anywhere else (a full path).
+    #[serde(default)]
+    pub prefix: Option<String>,
     /// Steam-style: `NAME=value` words first set the environment, `%command%`
     /// marks where the game goes, and without it everything is arguments.
     #[serde(default)]
@@ -93,6 +97,33 @@ pub fn copy_words(copies: &[LaunchCopy], windows: bool) -> (Vec<String>, Vec<(St
     }
     bare.extend(args);
     (bare, env)
+}
+
+/// The prefix the player chose for an app whose folder is `app`, if any (`LaunchOptions::prefix`).
+pub fn chosen_prefix(prefix: Option<&str>, app: Option<&Path>) -> Option<PathBuf> {
+    let prefix = Path::new(prefix.map(str::trim).filter(|p| !p.is_empty())?);
+    if prefix.is_absolute() {
+        return Some(prefix.to_path_buf());
+    }
+    // Never out of the app's folder by a relative path.
+    let inside = prefix.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    app.filter(|_| inside).map(|app| app.join(prefix))
+}
+
+/// The folders 3.x kept an app's prefix in, in the app's folder, unless the player named another: Proton's
+/// compatdata, and Wine's prefix (its WindowsRunnerService).
+pub const V3_PREFIXES: [&str; 2] = [".steam-compat-data", ".wine-prefix"];
+
+/// The prefix 3.x ran an app in, to keep running it in: the one its entry names (`linuxPrefixPath`), else one 3.x
+/// made in the app's folder. Relative when it's in the app's folder, so it follows a folder that moves. With it,
+/// whether it's Wine's own (a `drive_c` right in it) and not a Proton's, which keeps its prefix in `pfx`.
+pub fn v3_prefix(app: &Path, named: Option<&str>) -> Option<(String, bool)> {
+    let made = |p: &PathBuf| p.join("drive_c").is_dir() || p.join("pfx").is_dir();
+    let named = named.map(str::trim).filter(|p| !p.is_empty()).map(|p| app.join(p)).filter(made);
+    let prefix = named.or_else(|| V3_PREFIXES.iter().map(|p| app.join(p)).find(made))?;
+    let wine = !prefix.join("pfx").is_dir();
+    let kept = prefix.strip_prefix(app).ok().filter(|p| !p.as_os_str().is_empty()).unwrap_or(&prefix);
+    Some((kept.to_string_lossy().into_owned(), wine))
 }
 
 #[derive(Deserialize, Clone, PartialEq, Debug)]
@@ -321,6 +352,41 @@ pub fn drive_gone(path: &Path, drive: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chosen_prefix_is_in_the_apps_folder_or_anywhere_by_its_full_path() {
+        let app = Path::new("/apps/Game");
+        assert_eq!(chosen_prefix(Some(".wine-prefix"), Some(app)), Some(app.join(".wine-prefix")));
+        assert_eq!(chosen_prefix(Some(" /prefixes/game "), Some(app)), Some(PathBuf::from("/prefixes/game")));
+        assert_eq!(chosen_prefix(Some("/prefixes/game"), None), Some(PathBuf::from("/prefixes/game")));
+        // None chosen, or one that isn't anywhere: Quiver's own.
+        assert_eq!(chosen_prefix(None, Some(app)), None);
+        assert_eq!(chosen_prefix(Some("  "), Some(app)), None);
+        assert_eq!(chosen_prefix(Some("../other"), Some(app)), None);
+        assert_eq!(chosen_prefix(Some(".wine-prefix"), None), None);
+    }
+
+    #[test]
+    fn finds_the_prefix_3x_ran_an_app_in() {
+        let root = tempfile::tempdir().unwrap();
+        let app = root.path().join("Game");
+        std::fs::create_dir_all(&app).unwrap();
+        assert_eq!(v3_prefix(&app, None), None);
+        // Wine's own, made in the app's folder: kept by its place in the folder.
+        std::fs::create_dir_all(app.join(".wine-prefix/drive_c")).unwrap();
+        assert_eq!(v3_prefix(&app, None), Some((".wine-prefix".into(), true)));
+        // A Proton's comes first, as 3.x ran it with a Proton when it could.
+        std::fs::create_dir_all(app.join(".steam-compat-data/pfx/drive_c")).unwrap();
+        assert_eq!(v3_prefix(&app, None), Some((".steam-compat-data".into(), false)));
+        // One the player named, anywhere: by its full path. Not one that was never made.
+        let own = root.path().join("prefixes/game");
+        assert_eq!(v3_prefix(&app, Some(&own.to_string_lossy())), Some((".steam-compat-data".into(), false)));
+        std::fs::create_dir_all(own.join("drive_c")).unwrap();
+        assert_eq!(v3_prefix(&app, Some(&own.to_string_lossy())), Some((own.to_string_lossy().into_owned(), true)));
+        let inside = app.join("my prefix");
+        std::fs::create_dir_all(inside.join("pfx")).unwrap();
+        assert_eq!(v3_prefix(&app, Some(&inside.to_string_lossy())), Some(("my prefix".into(), false)));
+    }
 
     #[test]
     fn reads_launch_options_as_steam_does() {

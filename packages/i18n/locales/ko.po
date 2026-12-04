@@ -2438,6 +2438,10 @@ msgstr "{name} 버전 또는 플랫폼 선택"
 msgid "Choose a version…"
 msgstr "버전 선택…"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose a Wine prefix folder"
+msgstr "Wine 프리픽스 폴더 선택"
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Choose an app that starts the app."
 msgstr "앱을 실행하는 앱을 선택하세요."
@@ -2474,6 +2478,10 @@ msgstr "실행 파일 선택…"
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Choose folder"
 msgstr "폴더 선택"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose folder…"
+msgstr "폴더 선택…"
 
 #. Generate token is the name of GitHub's button, as GitHub shows it in English
 #. Generate token is the name of GitLab's button, as GitLab shows it in English
@@ -6919,6 +6927,10 @@ msgstr "이제 Quiver 카탈로그에 이 앱이 등록되어 있고, 버전도 
 msgid "Quiver's maintainers trust this creator"
 msgstr "Quiver 관리자가 신뢰하는 제작자입니다"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Quiver's own folder for this app"
+msgstr "이 앱을 위한 Quiver 자체 폴더"
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "quiverlauncher.com can't be reached, so this is the copy saved in your download cache on {when}."
 msgstr "quiverlauncher.com에 연결할 수 없어 {when}에 다운로드 캐시에 저장된 사본을 표시합니다."
@@ -8735,6 +8747,10 @@ msgstr "다운로드 캐시가 직접 다운로드하는 파일이 여기에 표
 msgid "The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in."
 msgstr "처음 시작할 때의 질문을 차례로 다시 해요: 언어, Quiver Launcher 3에서 앱 추가, 앱 설치 위치, 사용 데이터, 로그인."
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "The folder where Wine or Proton keeps this app's Windows files and settings. Leave it empty to use Quiver's own."
+msgstr "Wine 또는 Proton이 이 앱의 Windows 파일과 설정을 보관하는 폴더입니다. 비워 두면 Quiver 자체 폴더를 사용합니다."
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "The folder with Quiver Launcher 3's program in it. For a portable copy, that's the folder you unzipped it to."
 msgstr "Quiver Launcher 3 프로그램이 들어 있는 폴더예요. 포터블 버전이라면 압축을 푼 폴더예요."
@@ -9655,6 +9671,11 @@ msgstr "카탈로그의 이름 사용"
 msgid "Use the catalog's name and artwork"
 msgstr "카탈로그의 이름과 아트워크 사용"
 
+#. Launch options: fills in the Wine prefix folder that Quiver Launcher 3 made for this app
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Use the one from Quiver Launcher 3"
+msgstr "Quiver Launcher 3의 폴더 사용"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Use the same account as the website to sync your apps and playlists, share feedback and report issues without leaving Quiver."
 msgstr "웹사이트와 같은 계정으로 앱과 재생 목록을 동기화하고, Quiver 안에서 바로 의견을 보내고 문제를 신고할 수 있어요."
@@ -10053,6 +10074,10 @@ msgstr "Windows (Wine)"
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Windows apps"
 msgstr "Windows 앱"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Wine prefix"
+msgstr "Wine 프리픽스"
 
 #. A release that was taken back
 #: ../../apps/launcher/src/detail.tsx

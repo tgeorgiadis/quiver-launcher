@@ -2438,6 +2438,10 @@ msgstr "选择 {name} 的版本或平台"
 msgid "Choose a version…"
 msgstr "选择版本…"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose a Wine prefix folder"
+msgstr "选择 Wine 前缀文件夹"
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Choose an app that starts the app."
 msgstr "选择用于启动该应用的应用程序。"
@@ -2474,6 +2478,10 @@ msgstr "选择可执行文件…"
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Choose folder"
 msgstr "选择文件夹"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose folder…"
+msgstr "选择文件夹…"
 
 #. Generate token is the name of GitHub's button, as GitHub shows it in English
 #. Generate token is the name of GitLab's button, as GitLab shows it in English
@@ -6919,6 +6927,10 @@ msgstr "Quiver 的目录现在已列出此应用，并会检查其版本。切�
 msgid "Quiver's maintainers trust this creator"
 msgstr "Quiver 维护者信任此创作者"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Quiver's own folder for this app"
+msgstr "Quiver 为此应用准备的文件夹"
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "quiverlauncher.com can't be reached, so this is the copy saved in your download cache on {when}."
 msgstr "无法连接 quiverlauncher.com，这是 {when} 保存在你的下载缓存中的副本。"
@@ -8735,6 +8747,10 @@ msgstr "下载缓存自行下载的文件会显示在这里。"
 msgid "The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in."
 msgstr "首次启动时会依次询问：语言、是否从 Quiver Launcher 3 添加应用、应用的安装位置、使用情况数据，以及是否登录。"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "The folder where Wine or Proton keeps this app's Windows files and settings. Leave it empty to use Quiver's own."
+msgstr "Wine 或 Proton 存放此应用的 Windows 文件和设置的文件夹。留空则使用 Quiver 自己的文件夹。"
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "The folder with Quiver Launcher 3's program in it. For a portable copy, that's the folder you unzipped it to."
 msgstr "包含 Quiver Launcher 3 程序的文件夹。如果是便携版，就是你解压它的文件夹。"
@@ -9655,6 +9671,11 @@ msgstr "使用目录中的名称"
 msgid "Use the catalog's name and artwork"
 msgstr "使用目录中的名称和插画"
 
+#. Launch options: fills in the Wine prefix folder that Quiver Launcher 3 made for this app
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Use the one from Quiver Launcher 3"
+msgstr "使用 Quiver Launcher 3 的文件夹"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Use the same account as the website to sync your apps and playlists, share feedback and report issues without leaving Quiver."
 msgstr "使用与网站相同的账户同步你的应用和播放列表，并直接在 Quiver 中提交反馈和报告问题。"
@@ -10053,6 +10074,10 @@ msgstr "Windows（Wine）"
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Windows apps"
 msgstr "Windows 应用"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Wine prefix"
+msgstr "Wine 前缀"
 
 #. A release that was taken back
 #: ../../apps/launcher/src/detail.tsx

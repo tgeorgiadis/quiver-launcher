@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "@quiverlauncher/api";
-import { mergedInto, sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, setupAsked, versionKnown, type ImportedApp, type LibraryItem } from "./store";
+import { mergedInto, sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, launchAcross, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, setupAsked, versionKnown, type ImportedApp, type LibraryItem } from "./store";
 import type { OldApp, OldFilter } from "./native";
 
 const entry = {
@@ -49,6 +49,21 @@ describe("adoptedInstall", () => {
       folder: "TestPort",
       executables: ["port.sh"],
     });
+  });
+
+  it("keeps running it in the prefix 3.x ran it in, on Linux", () => {
+    const old = { name: "Test Port", provider: "github", dir: "/old/Apps/TestPort", version: "v1.2.0" };
+    expect(adoptedInstall({ ...old, prefix: ".steam-compat-data" }, entry, "linux")?.launch).toEqual({ prefix: ".steam-compat-data" });
+    expect(adoptedInstall({ ...old, prefix: "/prefixes/port", runner: "wine" }, entry, "linux")?.launch).toEqual({ prefix: "/prefixes/port", runner: { kind: "wine" } });
+    expect(adoptedInstall({ ...old, prefix: ".steam-compat-data", runner: "/protons/GE" }, entry, "linux")?.launch).toEqual({ prefix: ".steam-compat-data", runner: { kind: "proton", path: "/protons/GE" } });
+    expect(adoptedInstall({ ...old, prefix: ".wine-prefix" }, entry, "windows")?.launch).toBeUndefined();
+  });
+
+  it("keeps the prefix when an update makes it a Windows build, and only the flags otherwise", () => {
+    const old = { executable: "port.exe", runner: { kind: "wine" as const }, prefix: ".wine-prefix", command: "--fullscreen" };
+    expect(launchAcross(old, true)).toEqual({ command: "--fullscreen", prefix: ".wine-prefix" });
+    expect(launchAcross(old, false)).toEqual({ command: "--fullscreen" });
+    expect(launchAcross({ executable: "port.exe" }, true)).toBeUndefined();
   });
 
   it("brings one 3.x didn't know the version of up to date", () => {
