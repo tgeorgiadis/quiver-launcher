@@ -96,6 +96,12 @@ it("only uses a copy from another system when the app's saves load anywhere", ()
   expect(loadsAnywhere(saves(false), false)).toBe(false);
 });
 
+it("sends a backup made on Android too", async () => {
+  const { api, native } = world({ state: { hash: A, off: false, os: "android" } });
+  expect(await sendBackup(of, "e1", backup(A, { os: "android", device: "Pixel" }), { api, native })).toBe("sent");
+  expect(api.begin).toHaveBeenCalledWith(expect.objectContaining({ os: "android", device: "Pixel" }));
+});
+
 it("sends a backup: asks for a link, uploads to it, confirms, and remembers they match", async () => {
   const { api, native } = world({ state: { hash: A, off: false, os: "windows" } });
   expect(await sendBackup(of, "e1", backup(A), { api, native })).toBe("sent");

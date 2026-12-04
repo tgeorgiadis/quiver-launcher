@@ -154,7 +154,8 @@ export async function restoreBackup(of: SavesOf, name: string, via: { native: Pi
   return true;
 }
 
-const SYSTEMS = ["windows", "linux", "macos"];
+/** The systems a backup can come from (`savesOn`): the account keeps copies from these. */
+const SYSTEMS = ["windows", "linux", "macos", "android"];
 
 /**
  * Sends one backup to the account. "later" when it didn't get there (no connection, too many at once): the next
