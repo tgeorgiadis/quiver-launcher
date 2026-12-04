@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SetupFile } from "@quiverlauncher/api";
-import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setupFiles, withWrongInput, sizeText, withCopyFolder } from "./own-copy";
+import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setUpByPlayer, setupFiles, withWrongInput, sizeText, withCopyFolder } from "./own-copy";
 
 describe("copy folders", () => {
   const folders = { n64: ["D:/roms/n64", "E:/n64"], ps1: ["D:/roms/ps1"], [EVERY_CONSOLE]: ["D:/roms", "E:/n64"] };
@@ -206,11 +206,37 @@ describe("what the port's own setup step needs", () => {
     expect(copiesNeeded(undefined, never, "windows").map((f) => f.id)).toEqual(["port-dlc"]);
   });
 
+  it("takes the kinds of file the installed port takes, over a catalog entry from a release that took fewer", () => {
+    const game: SetupFile = { id: "game", portInput: "game", label: "Skyward Sword HD", prompt: "Your base game as an .nsp.", extensions: ["nsp"], accepted: [], crc32: [{ value: "0d5d486c" }] };
+    const entry = { launcher: { setupFiles: [game] } } as unknown as Parameters<typeof setupFiles>[0];
+    const [asked] = portFilesFor(entry, {}, [missing("game", { orFolder: true, extensions: ["nsp", "xci"] })]);
+    expect(asked).toEqual({ ...game, extensions: ["nsp", "xci"], orFolder: true, required: true });
+    // Only a folder: the catalog's kinds of file go.
+    const [folder] = portFilesFor(entry, {}, [missing("game", { folder: true, extensions: [] })]);
+    expect(folder).toMatchObject({ kind: "folder", label: "Skyward Sword HD" });
+    expect(folder.orFolder).toBeUndefined();
+    // Any file, as far as the port says: the catalog's kinds stay.
+    expect(portFilesFor(entry, {}, [missing("game", { extensions: [] })])[0]).toEqual({ ...game, required: true });
+  });
+
+  it("asks again for a copy the player said they set up, while the step's own files aren't there", () => {
+    const portFiles = portFilesFor(undefined, {}, [missing("game", { notSetUp: true })]);
+    expect(portFiles[0].notSetUp).toBe(true);
+    const said = { portFiles, copies: { "port-game": { path: "", yours: true as const, at: 1 } } };
+    expect(copiesNeeded(undefined, said, "windows").map((f) => f.id)).toEqual(["port-game"]);
+    expect(setUpByPlayer(portFiles[0], said.copies["port-game"])).toBe(false);
+    expect(launchCopies(undefined, said)).toEqual([]);
+    // A step that names no files it leaves is taken at the player's word, as is a catalog file.
+    const loose = portFilesFor(undefined, {}, [missing("game")]);
+    expect(copiesNeeded(undefined, { ...said, portFiles: loose }, "windows")).toEqual([]);
+    expect(setUpByPlayer(loose[0], said.copies["port-game"])).toBe(true);
+  });
+
   it("uses the catalog's own words and choice, and asks for one the catalog calls optional", () => {
     const update: SetupFile = { id: "up", portInput: "update", label: "Update 4.0.0", required: false, accepted: [] };
     const entry = { launcher: { setupFiles: [update] } } as unknown as Parameters<typeof setupFiles>[0];
     const portFiles = portFilesFor(entry, {}, [missing("update")]);
-    expect(copiesNeeded(entry, { portFiles }, "windows")).toEqual([{ ...update, required: true }]);
+    expect(copiesNeeded(entry, { portFiles }, "windows")).toEqual([{ ...update, required: true, extensions: ["nsp"] }]);
     expect(setupFiles(entry, "windows", { portFiles })).toHaveLength(1);
     expect(launchCopies(entry, { portFiles, copies: { up: copy } })).toEqual([{ portInput: "update", path: "D:/g.nsp" }]);
   });

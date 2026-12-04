@@ -86,6 +86,11 @@ export type SetupFile = {
   orFolder?: boolean;
   /** Handed to the port as the player chose it: never unpacked, and only its kind checked. */
   asGiven?: boolean;
+  /**
+   * The port's setup step hasn't left its files where Quiver starts it, so it needs this copy whatever the player set
+   * up in the port's own window. Set by the launcher.
+   */
+  notSetUp?: boolean;
 };
 
 /** The setup file a port's repository keeps for other launchers (format 1 JSON), as the site last read it. */

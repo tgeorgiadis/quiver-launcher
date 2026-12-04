@@ -38,10 +38,20 @@ export function portFilesFor(entry: Pick<Entry, "launcher"> | undefined, install
   return [...given, ...missing.map((m) => portFile(entry, m))];
 }
 
-/** A file the port asks for, in the catalog's words when it has it. */
+/**
+ * A file the port asks for, in the catalog's words when it has it. Which kinds of file or folder will do is the
+ * port's to say, as its file belongs to the release installed: the catalog's entry may be from a release that took fewer.
+ */
 function portFile(entry: Pick<Entry, "launcher"> | undefined, input: MissingInput): SetupFile {
   const known = entry?.launcher?.setupFiles?.find((f) => f.portInput === input.id);
-  if (known) return { ...known, required: true };
+  const notSetUp = input.notSetUp ? { notSetUp: true } : {};
+  if (known) {
+    const { kind: _kind, orFolder: _orFolder, ...words } = known;
+    const kinds = input.folder ? { kind: "folder" as const } : { ...(input.orFolder ? { orFolder: true } : {}), ...(input.extensions.length ? { extensions: input.extensions } : {}) };
+    // One the port takes any file for keeps the catalog's kinds.
+    const same = !input.folder && !input.orFolder && !input.extensions.length;
+    return { ...(same ? known : words), ...kinds, required: true, ...notSetUp };
+  }
   const { label, help } = input;
   const short = label.length > 80 ? `${label.slice(0, 79).replace(/\s+\S*$/, "")}…` : label;
   return {
@@ -54,6 +64,7 @@ function portFile(entry: Pick<Entry, "launcher"> | undefined, input: MissingInpu
     ...(input.asGiven ? { asGiven: true } : {}),
     extensions: input.extensions,
     accepted: [],
+    ...notSetUp,
   };
 }
 
@@ -71,10 +82,18 @@ export function withWrongInput<T extends Pick<Install, "copies" | "portFiles">>(
   };
 }
 
+/**
+ * Whether the player saying they set it up themselves stands for this file. Not for one a port's setup step needs
+ * while the files it leaves aren't there (`notSetUp`): Quiver starts the port with its data in a folder of its own, so
+ * a setup done in the port's own window, kept beside its program, isn't what it starts with.
+ */
+export const setUpByPlayer = (file: SetupFile, copy: { yours?: true } | undefined): boolean => Boolean(copy?.yours) && !file.notSetUp;
+
 /** Whether Play waits for this file: needed and not given, or given and wrong. */
 export function copyNeeded(file: SetupFile, install: Pick<Install, "copies"> | undefined): boolean {
   const copy = install?.copies?.[file.id];
-  return delivered(file) && (copy?.wrong !== undefined || (file.required !== false && !copy));
+  const given = copy && (!copy.yours || setUpByPlayer(file, copy));
+  return delivered(file) && (copy?.wrong !== undefined || (file.required !== false && !given));
 }
 
 /** The setup files Play waits for: got to the app by the launcher, and needed without the player's copy yet, or with one that's wrong. */
