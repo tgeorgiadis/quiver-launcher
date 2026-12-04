@@ -246,6 +246,8 @@ button.danger { color: var(--danger); }
 .port-prepare-step { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .port-prepare-lines { max-height: 220px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .port-prepare-body .row { flex-wrap: wrap; }
+/* Five buttons once the step failed: each keeps its words on one line, and they wrap to a second row instead. */
+.port-prepare-body .row > button { flex: 1 0 auto; white-space: nowrap; }
 /* On a narrow screen the buttons go under the text rather than squeezing it to a word a line. */
 .banner { flex-wrap: wrap; }
 .banner p { flex: 1 1 220px; }
