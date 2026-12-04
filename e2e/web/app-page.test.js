@@ -116,6 +116,9 @@ test("Report a problem, in the app's More menu: signing in opens its dialog, B c
   await dialog.locator("button.primary").click();
   const form = page.locator(".correction-dialog .correction-form");
   await form.waitFor();
+  // Over the whole window, not squeezed into the page's buttons it's opened from (issue 668: Chromium, WebView2).
+  const box = await page.locator(".correction-dialog").boundingBox();
+  assert.ok(box.height > 200, `the dialog is ${box.height}px tall`);
   // The focus in it, on its first control: the topic.
   await s.until(async () => /^select .* in Report a problem$/.test(await reach.focused(app)));
   await everything("the Report a problem dialog");
