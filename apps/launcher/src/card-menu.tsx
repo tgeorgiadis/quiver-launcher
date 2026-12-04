@@ -9,7 +9,7 @@
  * the same ways.
  */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyEvent, type PointerEvent as PointerEv, type PointerEventHandler, type ReactNode } from "react";
-import { AppWindow, Check, ChevronRight, Clock, CloudDownload, Download, Folder, FolderOpen, History, Info, ListPlus, Loader, MoreHorizontal, Play, Plus, RotateCw, SkipForward, SquareCheck, Tag, X } from "lucide-react";
+import { AppWindow, Check, ChevronRight, Clock, CloudDownload, Download, ExternalLink, Folder, FolderOpen, History, Info, ListPlus, Loader, MoreHorizontal, Play, Plus, RotateCw, SkipForward, SquareCheck, Tag, X } from "lucide-react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
@@ -382,6 +382,14 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
   const { main, top } = useMainItems(entry, onOpen);
   const tickToggle = useTickToggle();
   const { ticked } = useTicked([entry.id]);
+  // Where its code lives, as Discover's menu has it: asked for as the menu opens, greyed till it's known; the player's own files have none.
+  const { source } = useAppDetail(entry);
+  const repo: Item | undefined =
+    source === undefined
+      ? { glyph: <ExternalLink size={15} aria-hidden="true" />, text: t`View repository`, act: () => {}, disabled: true }
+      : source
+        ? { glyph: <ExternalLink size={15} aria-hidden="true" />, text: t`View on ${providerName(source.provider, source.host)}`, act: () => void native.openUrl(source.url) }
+        : undefined;
 
   const inLibrary = library.find((i) => i.id === entry.id);
   const manage: Item[] = [];
@@ -601,9 +609,10 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
   return (
     <div ref={root} className="game-menu" data-arrows="" onKeyDown={keys} onPointerMoveCapture={track}>
       {main && <MainItem main={main} onClick={choose(main.act)} onPointerMove={hover()} />}
-      {/* Under the main item: App page, Open folder and Manage; the rest under a line. */}
+      {/* Under the main item: App page, Open folder, its repository and Manage; the rest under a line. */}
       {item({ glyph: <Info size={15} aria-hidden="true" />, text: t`App page`, act: onOpen })}
       {openFolder && item(openFolder)}
+      {repo && item(repo)}
       {opens("manage", t({ message: "Manage", comment: "Menu item opening an app's folder, shortcuts and uninstalling" }), <Folder size={15} aria-hidden="true" />)}
       {submenu(
         "manage",
