@@ -1538,7 +1538,8 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .game-copy-folder span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .game-copy-folder button.icon { flex: none; display: grid; place-items: center; padding: 4px; border: 0; background: none; color: var(--muted); }
 .game-copy-folder button.icon:hover, .game-copy-folder button.icon:focus-visible { color: var(--strong); }
-.game-copy-add { display: grid; gap: 6px; max-width: 360px; }
+/* Its one column no wider than the box: a long console name in the dropdown would otherwise widen it past the box's edge on a phone. */
+.game-copy-add { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 360px; }
 .own-copy-prompt .choices button { flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 14px; text-align: left; }
 .own-copy-prompt .choices button .muted { font-size: 12px; overflow-wrap: anywhere; }
 .own-copy-prompt .progress { margin: 10px 0; }
@@ -1819,6 +1820,10 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
   .card-sample > .entry-card { zoom: 0.62; }
   .card-sample > .entry-card.wide { width: 250px; }
 }
+/* The narrowest phones (320px): no room for the card beside its boxes, so the boxes go under it. */
+@media (max-width: 359px) {
+  .card-preview { grid-template-columns: minmax(0, 1fr); }
+}
 /* A short window: as much of the card in sight as there's room for. */
 @media (max-height: 720px) {
   .card-sample > .entry-card { zoom: 0.62; }
@@ -1838,7 +1843,9 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .view-options .segmented button[aria-pressed="true"] { background: var(--segment-on); color: var(--strong); box-shadow: 0 1px 3px var(--card-shadow), inset 0 0 0 1px var(--line-strong); }
 .view-options .toggle { color: var(--text-2); }
 .view-options .toggle:has(input:disabled) { opacity: 0.55; }
-.settings-section { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.settings-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Nothing in Settings wider than the box it's in, however narrow the window: a dropdown as wide as its longest choice or a field shrinks rather than spilling past the box's right edge. */
+.settings-pane :is(select, input:not([type="checkbox"], [type="radio"])) { min-width: 0; max-width: 100%; }
 .settings-section h3 { font-size: 16px; }
 /*
  * The settings themselves, set in a little from their headings and in a darker grey, the headings staying white:
@@ -4455,8 +4462,12 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
   justify-content: center; width: max-content; max-width: 100%; margin: 0; padding: 0;
   color: var(--fg); font-size: 1rem; font-weight: 400; line-height: 1.5; text-align: start;
 }
-/* Settings' Library look and Library cards look: the whole width of the section's box, the preview centred in it. */
-.settings-pane .settings-section > .view-options { width: 100%; max-width: none; }
+/*
+ * Settings' Library look and Library cards look: the whole width of the section's box, the preview centred in it.
+ * Stretched by the section's grid, not width: 100%, which added the box's left margin (32px, the settings' indent) on
+ * top and pushed the options past the box's right edge.
+ */
+.settings-pane .settings-section > .view-options { width: auto; min-width: 0; max-width: none; }
 .settings-pane .settings-section > .view-options > :is(.look-sample, .library-card-sample) { justify-self: stretch; }
 .settings-pane .settings-section > .view-options > :is(.look-sample, .library-card-sample) > .view-label { justify-self: center; }
 
