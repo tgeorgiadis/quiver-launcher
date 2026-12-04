@@ -797,7 +797,7 @@ export function LibraryPage({
                 {playlistMenu}
                 {addPlaylist}
                 {/* The way back to a grid or a list. */}
-                <Popover label={t`View options`} icon={<Palette size={17} />} role="group" panel="view-panel" sheet={t`View options`} opener={viewOpener}>
+                <Popover label={t`View options`} icon={<Palette size={17} />} role="group" panel="view-panel" sheet={t`View options`} sheetBeside=".library-sidebar" opener={viewOpener}>
                   {() => <ViewOptions />}
                 </Popover>
               </div>
@@ -2006,6 +2006,7 @@ export function Popover({
   escape,
   bare,
   sheet,
+  sheetBeside,
   children,
 }: {
   label: string;
@@ -2023,6 +2024,8 @@ export function Popover({
   panelLabel?: string;
   /** Shown whole at the window's right edge, centred top to bottom, under a title bar with this title and an X. */
   sheet?: string;
+  /** With `sheet`: shown beside what this selector finds around the button (the Sidebar layout's list), from the button's top, not at the window's right edge. */
+  sheetBeside?: string;
   /** Set to a function that opens the panel at a point on the page, its first control focused. */
   opener?: { current: ((x: number, y: number) => void) | null };
   /** Set to a function that handles Escape or Back inside the panel first (a submenu closing), true when it did. */
@@ -2034,7 +2037,7 @@ export function Popover({
   // Where it's open; `keys`, opened by a key or a controller's button (a click with no mouse), not the mouse; `above`,
   // above its button, as tall as the room there; `over`, from that far down the window, over its button, where it fits
   // neither under it nor above it (a game's ports, from a card as tall as a phone's screen).
-  const [at, setAt] = useState<{ left: number; right: number; top: number; bottom: number; center: number; point?: true; keys?: true; above?: number; over?: number } | null>(null);
+  const [at, setAt] = useState<{ left: number; right: number; top: number; bottom: number; center: number; point?: true; keys?: true; above?: number; over?: number; beside?: { left: number; top: number } } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // What had focus when it opened at a point.
@@ -2090,7 +2093,10 @@ export function Popover({
     const [z, box] = [boxZoom(), windowBox()];
     const card = (button.current!.closest(".entry-card") ?? button.current!).getBoundingClientRect();
     const edge = ((alignWith && button.current!.closest(alignWith)) || button.current!).getBoundingClientRect();
+    const side = sheet && sheetBeside ? button.current!.closest(sheetBeside)?.getBoundingClientRect() : undefined;
     setAt({
+      // Where there's room beside it for the panel (300px wide at least); else at the window's edge as before.
+      ...(side && (box.width - side.right) / z >= 300 + 24 ? { beside: { left: side.right / z + 12, top: Math.max(12, r.top / z) } } : {}),
       center: (card.left + card.width / 2) / z,
       left: r.left / z,
       right: (box.width - edge.right) / z,
@@ -2180,7 +2186,9 @@ export function Popover({
             role={role}
             aria-label={panelLabel ?? label}
             style={
-              sheet
+              sheet && at.beside
+                ? { left: at.beside.left, top: at.beside.top, maxWidth: `calc(${window.innerWidth / zoom()}px - ${at.beside.left + 12}px)`, maxHeight: `calc(${window.innerHeight / zoom()}px - ${at.beside.top + 12}px - max(env(safe-area-inset-bottom, 0px), var(--pad-hints, 0px)))`, overflowY: "auto" }
+                : sheet
                 ? { left: "auto", right: 12, top: "50%", transform: "translateY(-50%)", maxHeight: `calc(${window.innerHeight / zoom()}px - 24px)`, overflowY: "auto" }
                 : at.point
                 ? { left: Math.max(8, Math.min(at.left, at.left + at.right - 230)), top: Math.max(8, Math.min(at.top, at.top + at.bottom - 380)) }
