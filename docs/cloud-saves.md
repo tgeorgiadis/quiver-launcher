@@ -165,5 +165,9 @@ place until the player allows it, and the app starts as it is. A backup remember
 (`Manifest.tree`) and isn't restored into another.
 
 Android doesn't say when an app closes, so the backup after playing is made when the player comes back to Quiver.
-Android's copies and the computers' stay apart in the account (`usable`), as an app's Android build keeps its saves
-in other places. There is no sync folder on Android, and nothing about where apps save is reported from it.
+A copy made on Android can be used on a computer, and a computer's on Android, when the catalog says the app's saves
+load on any system and lists its places on both, as many on each (`acrossAndroid`). An app's Android build keeps its
+saves in other places, so a backup from the other system is put in this system's place for the same saves: the
+catalog's places pair up in the order they're listed, a system's first with the other's first (`moves` in saves.rs).
+Without that the two stay apart in the account. The player's "These saves work on my other systems too" is about
+their computers and isn't offered on Android. There is no sync folder on Android, and nothing about where apps save is reported from it.
