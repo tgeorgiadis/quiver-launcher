@@ -42,10 +42,10 @@ export const usePads = shared<string[]>([], native.onControllers, () => native.c
 
 /**
  * Beside a row of tabs while a controller's connected: the shoulder button that goes to the tab before (or after) the
- * open one (spatial.ts), as a console's store pages show it. None where Steam's desktop layout has the controller, whose
+ * open one (spatial.ts), as a console's store pages show it; beside a TV mode page's way back, the button that goes back. None where Steam's desktop layout has the controller, whose
  * shoulder buttons aren't Quiver's there, or with the hints turned off.
  */
-export function TabPrompt({ step }: { step: "prevTab" | "nextTab" }) {
+export function TabPrompt({ step }: { step: "prevTab" | "nextTab" | "back" }) {
   const { settings } = useLauncher();
   const pads = usePads();
   const labels = usePadLabels();

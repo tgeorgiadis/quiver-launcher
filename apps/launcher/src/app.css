@@ -2944,12 +2944,15 @@ body:has(.tv-mode) .account-menu-name { display: block; }
 .tv-mode .page-layer .backdrop-art { mask-image: linear-gradient(transparent, #000 96px); }
 /*
  * An app's page over TV mode (App.tsx's AppPage with `tv`): its art taller and plainer, its name and buttons larger
- * for across a room, its words a size up; Back (B) goes home, so it has no back link.
+ * for across a room, its words a size up; its way back too, with the controller's Back (B) beside it.
  */
 .app-page[data-tv] { --backdrop-art: 0.8; }
 .app-page[data-tv] .app-backdrop.has-art .backdrop-inner { min-height: 46vh; }
 .app-page[data-tv] .backdrop-inner { padding-top: 36px; }
 .app-page[data-tv] .app-hero h1 { font-size: 48px; }
+.app-page[data-tv] .app-path .back-link { gap: 10px; padding: 6px 0; font-size: 18px; }
+.app-page[data-tv] .app-path .back-link .tab-prompt { margin: 0 0 0 4px; }
+.app-page[data-tv] .app-path .eyebrow { font-size: 13px; }
 .app-page[data-tv] .app-tagline { max-width: 820px; font-size: 18px; }
 .app-page[data-tv] .app-actions button, .app-page[data-tv] .app-actions .row > button { min-height: 54px; padding: 0 28px; border-radius: 12px; font-size: 18px; }
 /* Install's arrow to its versions: TV mode's padding above left it no room for the arrow, and its corners rounded on both sides. */
