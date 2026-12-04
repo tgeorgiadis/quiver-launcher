@@ -1499,6 +1499,10 @@ msgstr "Все теги"
 msgid "Allow"
 msgstr "Разрешить"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Allow in Android settings"
+msgstr ""
+
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
 msgstr "Также известна как {matched}"
@@ -1540,6 +1544,10 @@ msgstr "один антивирус помечает один из файлов 
 #. Tooltip in the library's Group by menu: Show group icons
 #: ../../apps/launcher/src/library-view.tsx
 msgid "An icon before each group's name. For now every group has the same one."
+msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr ""
 
 #: ../../apps/launcher/src/announcements-ui.tsx
@@ -1981,6 +1989,11 @@ msgstr ""
 #. Settings: description under the Saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers."
+msgstr ""
+
+#. Settings on Android: description under the Saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
 msgstr ""
 
 #: ../../apps/launcher/src/game.tsx
@@ -2505,6 +2518,10 @@ msgstr "Выбрать музыку…"
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "Выбрать папку Quiver Launcher 3…"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Choose save folder"
+msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
@@ -3148,6 +3165,11 @@ msgstr "Разработчик не уверен"
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "Developers mark some releases as pre-releases: early or experimental builds, such as betas and nightlies. They can bring new features sooner, but they may change how things work, break saves or settings, or leave out builds for some systems. Most players should use main releases."
 msgstr "Разработчики отмечают некоторые выпуски как предварительные версии: ранние или экспериментальные сборки, например беты и ночные сборки. Они могут раньше принести новые функции, но могут изменить то, как всё работает, повредить сохранения или настройки или не включать сборки для некоторых систем. Большинству игроков лучше использовать основные версии."
+
+#. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Device storage › {path}"
+msgstr ""
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -4171,6 +4193,10 @@ msgstr "Значок на вкладке"
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "If {name} plays fine with it, choose I've already set it up below, and Quiver won't ask again."
+msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "If the app saves somewhere else, choose that folder."
 msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
@@ -6629,6 +6655,10 @@ msgstr ""
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver создаёт копии сохранений после игры, перед обновлением и перед удалением. На этом компьютере хранятся 10 последних."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
 msgstr "Quiver заблокировал {installedVersion}: {blockedWhy}"
@@ -6708,6 +6738,10 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Quiver didn't find one in your game folders."
 msgstr "Quiver не нашёл её в ваших папках с играми."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
+msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
@@ -6855,6 +6889,10 @@ msgstr "Quiver создаст для него папку в {dir} и откро�
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver нужен каталог, чтобы узнать их систему. Повторите попытку, когда будете в сети."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
+msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
@@ -8427,6 +8465,10 @@ msgstr "Остановить кэш загрузок"
 msgid "Stop using"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Stop using this folder"
+msgstr ""
+
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage"
@@ -8679,6 +8721,11 @@ msgstr "Версия {installedVersion}, которую предлагает Qui
 #: ../../apps/launcher/src/feedback.tsx
 msgid "The app's developer sees them either way."
 msgstr "Разработчик приложения видит их в любом случае."
+
+#. Android: the folder an app offers in the file picker, before the player picked it
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "The app's own folder"
+msgstr ""
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
@@ -9018,6 +9065,10 @@ msgstr "У этого приложения пока нет сохранений 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "Это приложение не установлено на этом компьютере. Установите его, чтобы восстановить копию."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

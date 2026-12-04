@@ -517,7 +517,7 @@ export function SavesTab({ entry }: { entry: Entry }) {
         )}
         {info.from === "you" && (
           <button className="panel-action" disabled={busy} onClick={unchoose}>
-            <Undo2 size={16} aria-hidden="true" /> <Trans>Use Quiver&apos;s choice</Trans>
+            <Undo2 size={16} aria-hidden="true" /> {android ? <Trans>Stop using this folder</Trans> : <Trans>Use Quiver&apos;s choice</Trans>}
           </button>
         )}
       </div>

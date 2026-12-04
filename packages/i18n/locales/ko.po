@@ -1499,6 +1499,10 @@ msgstr "모든 태그"
 msgid "Allow"
 msgstr "허용"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Allow in Android settings"
+msgstr ""
+
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
 msgstr "다른 이름: {matched}"
@@ -1540,6 +1544,10 @@ msgstr "엔진 1개에서 파일 하나를 위험 항목으로 감지했어요. 
 #. Tooltip in the library's Group by menu: Show group icons
 #: ../../apps/launcher/src/library-view.tsx
 msgid "An icon before each group's name. For now every group has the same one."
+msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr ""
 
 #: ../../apps/launcher/src/announcements-ui.tsx
@@ -1981,6 +1989,11 @@ msgstr ""
 #. Settings: description under the Saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers."
+msgstr ""
+
+#. Settings on Android: description under the Saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
 msgstr ""
 
 #: ../../apps/launcher/src/game.tsx
@@ -2505,6 +2518,10 @@ msgstr "음악 선택…"
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "내 Quiver Launcher 3 폴더 선택…"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Choose save folder"
+msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
@@ -3148,6 +3165,11 @@ msgstr "개발자도 확실하지 않음"
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "Developers mark some releases as pre-releases: early or experimental builds, such as betas and nightlies. They can bring new features sooner, but they may change how things work, break saves or settings, or leave out builds for some systems. Most players should use main releases."
 msgstr "개발자는 일부 버전을 사전 출시로 표시해요. 베타나 나이틀리 같은 초기 또는 실험적인 빌드예요. 새 기능을 더 빨리 만날 수 있지만, 작동 방식이 바뀌거나 저장 데이터나 설정이 망가지거나 일부 시스템용 빌드가 빠질 수 있어요. 대부분의 플레이어는 정식 버전을 쓰는 게 좋아요."
+
+#. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Device storage › {path}"
+msgstr ""
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -4171,6 +4193,10 @@ msgstr "탭 아이콘"
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "If {name} plays fine with it, choose I've already set it up below, and Quiver won't ask again."
+msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "If the app saves somewhere else, choose that folder."
 msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
@@ -6629,6 +6655,10 @@ msgstr ""
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver는 플레이 후, 업데이트 전, 제거 전에 세이브를 백업합니다. 이 컴퓨터에 최신 10개를 보관합니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
 msgstr "Quiver가 {installedVersion}을(를) 차단했어요: {blockedWhy}"
@@ -6708,6 +6738,10 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Quiver didn't find one in your game folders."
 msgstr "Quiver가 게임 폴더에서 찾지 못했습니다."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
+msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
@@ -6855,6 +6889,10 @@ msgstr "Quiver가 {dir}에 폴더를 만들고 열어요. 그곳에 앱 파일�
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver가 시스템을 알려면 카탈로그가 필요합니다. 온라인 상태에서 다시 시도하세요."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
+msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
@@ -8427,6 +8465,10 @@ msgstr "다운로드 캐시 중지"
 msgid "Stop using"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Stop using this folder"
+msgstr ""
+
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage"
@@ -8679,6 +8721,11 @@ msgstr "Quiver가 제공하는 {installedVersion}은(는) 설치한 파일과 �
 #: ../../apps/launcher/src/feedback.tsx
 msgid "The app's developer sees them either way."
 msgstr "앱 개발자는 어느 쪽이든 볼 수 있습니다."
+
+#. Android: the folder an app offers in the file picker, before the player picked it
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "The app's own folder"
+msgstr ""
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
@@ -9018,6 +9065,10 @@ msgstr "이 앱은 아직 이 컴퓨터에 세이브가 없습니다."
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "이 앱은 이 컴퓨터에 설치되어 있지 않습니다. 사본을 복원하려면 설치하세요."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

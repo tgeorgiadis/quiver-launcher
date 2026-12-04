@@ -70,9 +70,11 @@ const BUILD_FILES: [&str; 8] = ["c", "cc", "cpp", "h", "hpp", "inl", "prof", "pa
 /// Kinds of file players' backups held that are never saves (admin Cloud saves page, 2026-12-04): Python and Visual
 /// Studio build leftovers, a web view's usage stats, sound and video banks, games' data archives, disc tracks and
 /// compiled GPU or AI models. Left out like `BUILD_FILES`, so a backup made before still restores.
-const LATER_FILES: [&str; 31] = [
+const LATER_FILES: [&str; 33] = [
     "pyd", "whl", "idl", "iobj", "ipdb", "pma", "xwb", "sfd", "m2v", "mpg", "pcm", "adx", "snu", "xmv", "big", "pac", "pck", "pkz",
     "fpk", "forge", "fbrb", "hip", "pk3", "cvm", "xnb", "bfgrp", "raw2352", "xa2336", "cubin", "onnx", "wem",
+    // What a database keeps beside itself while it's open: gone, or folded in, once the app closes.
+    "db-wal", "db-shm",
 ];
 /// Folders that hold a build, its tools or what an app shows rather than saves: `toolchains`, `build-kits`, and
 /// pictures and docs it reads. A folder still downloading (`v3.0.0.part`) and any shader cache, whatever its name
@@ -82,9 +84,9 @@ const BUILD_DIRS: [&str; 9] = ["build", "build-cache", "build-kits", "toolchains
 /// beside an app's pages, the game's files unpacked from its disc or downloads, and tools and texts shipped with it. Any
 /// folder with "cache" in its name (`GPUCache`, `Code Cache`, `DawnWebGPUCache`) and an Apple `.framework` count too.
 /// A web view's `Local Storage` and `IndexedDB` stay: web games save there. Left out like `BUILD_DIRS`.
-const LATER_DIRS: [&str; 18] = [
+const LATER_DIRS: [&str; 19] = [
     "browsermetrics", "crashpad", "blob_storage", "service worker", "extracted", "romfs", "exefs", "nup_dump", "$systemupdate",
-    "dlc", "lift-store", "builds", "licenses", "lang", "locales", "msys64", "mingw64", "llvm",
+    "dlc", "lift-store", "builds", "licenses", "lang", "locales", "msys64", "mingw64", "llvm", "bundled_mods",
 ];
 /// Pictures: a save can keep one, but a backup that's mostly pictures is more likely screenshots or textures.
 const PICTURES: [&str; 9] = ["png", "jpg", "jpeg", "bmp", "gif", "webp", "tga", "tif", "tiff"];
@@ -120,6 +122,7 @@ pub struct TreeRules {
     skip_dirs_with: Vec<&'static str>,
     skip_dir_ends: Vec<&'static str>,
     skip_types: Vec<&'static str>,
+    skip_files_with: Vec<&'static str>,
     max_file: u64,
     max_files: usize,
     max_bytes: u64,
@@ -132,6 +135,7 @@ pub fn tree_rules() -> TreeRules {
         skip_dirs_with: vec!["cache"],
         skip_dir_ends: vec![".part", ".framework"],
         skip_types: NOT_SAVES.iter().chain(&BUILD_FILES).chain(&LATER_FILES).chain(&SCRIPTS).copied().collect(),
+        skip_files_with: vec!["cache"],
         max_file: MAX_FILE,
         max_files: MAX_FILES,
         max_bytes: MAX_PLACE,
@@ -152,6 +156,8 @@ pub struct Roots {
     pub storage: Option<PathBuf>,
     /// Android: Quiver's copy of the folder the player picked for this app.
     pub picked: Option<PathBuf>,
+    /// Android: which folder that is, as Android names it. A backup of one picked folder is never put in another.
+    pub picked_of: Option<String>,
 }
 
 impl Roots {
@@ -316,6 +322,8 @@ pub fn valid_template(template: &str) -> bool {
     refused(root, path).is_none() && path.len() <= 200 && parts.iter().all(|p| valid_part(p) && !short_name(p)) && parts[..parts.len() - 1].iter().all(|p| !p.contains('*')) && last.matches('*').count() <= 1 && last != "*"
 }
 
+/// Android: a backup of a folder the player picked before they picked another.
+pub const OTHER_FOLDER: &str = "This backup is of a different folder than the one chosen for this app now. Choose that folder again to restore it.";
 /// Android: a place in the device's shared storage, before the player allowed Quiver all files. A fixed text, so the
 /// window can offer the switch beside it.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -413,7 +421,8 @@ fn is_save_file(name: &str, size: u64) -> bool {
 
 fn build_file(name: &str) -> bool {
     let extension = extension(name);
-    BUILD_FILES.contains(&extension.as_str()) || LATER_FILES.contains(&extension.as_str())
+    // A cache by its own name (`pipeline_cache.db`, `shadercache.bin`), like a folder named so.
+    BUILD_FILES.contains(&extension.as_str()) || LATER_FILES.contains(&extension.as_str()) || name.to_ascii_lowercase().contains("cache")
 }
 
 fn skip_dir(name: &str) -> bool {
@@ -583,6 +592,9 @@ pub struct Manifest {
     pub places: Vec<PlaceInfo>,
     pub files: Vec<FileInfo>,
     pub hash: String,
+    /// Android: the picked folder its "picked" places were in, as Android names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree: Option<String>,
 }
 
 /// A backup, as the Saves tab lists it.
@@ -746,6 +758,7 @@ fn backup_as(store: &Path, templates: &[String], roots: &Roots, abs: &[String], 
         reason: stamp.reason.to_string(),
         device: device_name(),
         os: stamp.os.to_string(),
+        tree: roots.picked_of.clone().filter(|_| !picked_paths(templates).is_empty()),
         places,
         files,
         hash: hash.clone(),
@@ -933,6 +946,11 @@ fn put(from: &Path, to: &Path) -> io::Result<()> {
 pub fn restore(store: &Path, name: &str, roots: &Roots, abs: &[String], stamp: &Stamp, trust: &Trust) -> Result<usize, String> {
     let zip_file = backup_file(store, name)?;
     let manifest = read_manifest(&zip_file).ok_or(DAMAGED)?;
+    // The same paths inside another folder would be other files: `save/slot1.sav` of the app's whole folder isn't
+    // `save/slot1.sav` of its save folder.
+    if manifest.tree.is_some() && manifest.tree != roots.picked_of {
+        return Err(OTHER_FOLDER.into());
+    }
     if unknown_places(&manifest, roots, abs, trust)?.iter().any(|(template, _)| !trust.confirmed.contains(template)) {
         return Err(NOT_AGREED.into());
     }
@@ -1518,6 +1536,25 @@ mod tests {
     }
 
     #[test]
+    fn a_backup_of_one_picked_folder_isnt_put_in_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let roots = |tree: &str| Roots { picked: Some(dir.path().join("copy")), picked_of: Some(tree.into()), ..Default::default() };
+        let store = dir.path().join("store");
+        write(&dir.path().join("copy/save/slot1.sav"), "progress");
+        // Caches by name and what a database keeps while open aren't saves.
+        write(&dir.path().join("copy/pipeline_cache.db"), "cache");
+        write(&dir.path().join("copy/game.db-wal"), "journal");
+        write(&dir.path().join("copy/bundled_mods/a.dusk"), "mod");
+        let templates = vec!["picked".to_string()];
+        let stamp = Stamp { app: "game", version: None, reason: "manual", os: "android" };
+        let made = backup(&store, &templates, &roots("content://game/tree/root"), &[], &stamp).unwrap().unwrap();
+        assert_eq!(made.files, 1);
+        let trust = Trust { known: &templates, confirmed: &[], names: &[] };
+        assert_eq!(restore(&store, &made.name, &roots("content://game/tree/root%2Fsave"), &[], &stamp, &trust).unwrap_err(), OTHER_FOLDER);
+        assert_eq!(restore(&store, &made.name, &roots("content://game/tree/root"), &[], &stamp, &trust).unwrap(), 1);
+    }
+
+    #[test]
     fn a_backup_and_restore_work_in_the_picked_folders_copy() {
         let dir = tempfile::tempdir().unwrap();
         let roots = Roots { picked: Some(dir.path().join("copy")), ..Default::default() };
@@ -1774,6 +1811,7 @@ mod tests {
             os: "linux".into(),
             places: places.iter().map(|(t, kind)| PlaceInfo { template: t.to_string(), kind: *kind }).collect(),
             hash: set_hash(&files),
+            tree: None,
             files,
         }
     }

@@ -42,6 +42,8 @@ class MirrorArgs {
   var skipDirEnds: Array<String> = arrayOf()
   /** File extensions that are never saves, lower case, without the dot. */
   var skipTypes: Array<String> = arrayOf()
+  /** A file whose lower-case name holds one of these isn't a save either. */
+  var skipFilesWith: Array<String> = arrayOf()
   var maxFile: Long = 0
   var maxFiles: Int = 0
   var maxBytes: Long = 0
@@ -269,7 +271,8 @@ class SavesPlugin(private val activity: Activity) : Plugin(activity) {
 
   private fun isSave(name: String, size: Long, args: MirrorArgs): Boolean {
     val type = name.substringAfterLast('.', "").lowercase()
-    return size <= args.maxFile && type !in args.skipTypes && !name.endsWith(".quiver-tmp")
+    val lower = name.lowercase()
+    return size <= args.maxFile && type !in args.skipTypes && args.skipFilesWith.none { it in lower } && !name.endsWith(".quiver-tmp")
   }
 
   /** The folder a path names inside the picked one; null when it isn't there. */

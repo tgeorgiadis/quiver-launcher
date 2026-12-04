@@ -853,8 +853,9 @@ fn saves_at(data: &Data, of: &SavesOf) -> Result<(saves::Roots, PathBuf, &'stati
     #[cfg(target_os = "android")]
     {
         let storage = android::files_access().ok().filter(|a| a.granted).map(|a| PathBuf::from(a.storage)).filter(|p| p.is_absolute());
-        let picked = saves::state(&store).tree.map(|_| store.join(PICKED));
-        return Ok((saves::Roots { storage, picked, ..Default::default() }, store, OS));
+        let tree = saves::state(&store).tree;
+        let picked = tree.as_ref().map(|_| store.join(PICKED));
+        return Ok((saves::Roots { storage, picked, picked_of: tree.map(|t| t.uri), ..Default::default() }, store, OS));
     }
     #[cfg(not(target_os = "android"))]
     saves_at_computer(data, of, store)
