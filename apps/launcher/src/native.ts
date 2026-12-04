@@ -199,8 +199,6 @@ export type MissingInput = {
   orFolder: boolean;
   asGiven: boolean;
   extensions: string[];
-  /** The step names the files it leaves and they aren't there: a setup done in the port's own window doesn't stand in. */
-  notSetUp?: boolean;
 };
 /** A file the setup step says is wrong, why (in the port's words, or empty), and what to ask for again. */
 export type WrongInput = { id: string; reason: string; input: MissingInput };

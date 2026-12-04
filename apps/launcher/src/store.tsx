@@ -276,6 +276,8 @@ export type Preparing = {
   stop: () => void;
   /** Closes it, after it failed: the game doesn't start. */
   close: () => void;
+  /** After it failed: starts the game anyway, as opening it from its folder would (port_prepare.rs `set_up`). */
+  playAnyway: () => void;
 };
 
 type Launcher = {
@@ -3433,9 +3435,19 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const prepare = config.os !== "android" && config.os !== "ios" ? await native.portPrepareNeeded(install.folder, install.dir, starting).catch(() => null) : null;
       if (prepare) {
         if (shortcut?.hidden) await native.shortcutWindow(true).catch(() => {});
-        const done = await new Promise<boolean | "asked">((resolve) => {
+        const done = await new Promise<boolean | "asked" | "anyway">((resolve) => {
           const attempt = () => {
-            setPreparing({ id, name, label: prepare.label, progress: null, failed: null, retry: attempt, stop: () => void native.portPrepareStop(id).catch(() => {}), close: () => (setPreparing(null), resolve(false)) });
+            setPreparing({
+              id,
+              name,
+              label: prepare.label,
+              progress: null,
+              failed: null,
+              retry: attempt,
+              stop: () => void native.portPrepareStop(id).catch(() => {}),
+              close: () => (setPreparing(null), resolve(false)),
+              playAnyway: () => (setPreparing(null), resolve("anyway")),
+            });
             native.portPrepare(id, install.folder, install.dir, patterns, Boolean(install.wine), starting).then(
               () => (setPreparing(null), resolve(true)),
               (e: unknown) => {
@@ -3460,7 +3472,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         });
         if (done === "asked") return;
         if (!done) return refuse();
-        track("port_prepared", ref);
+        if (done === true) track("port_prepared", ref);
       }
       // From a shortcut, the shortcut starts it, so Steam ties its overlay, controls and Stop to the game; a window a
       // shortcut's Quiver showed for a question goes, so the game is in front.
