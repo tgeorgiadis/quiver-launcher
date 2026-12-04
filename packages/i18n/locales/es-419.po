@@ -2953,6 +2953,11 @@ msgstr "Continuar sin restaurar"
 msgid "Controller"
 msgstr "Control"
 
+#. Library view option: the Single row layout while a controller is connected
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Controller input activates single row mode"
+msgstr ""
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "Controller support"
 msgstr ""
@@ -5085,6 +5090,11 @@ msgstr "Deja todos los scopes sin marcar: las versiones públicas no necesitan n
 #: ../../apps/launcher/src/gitlab-token.tsx
 msgid "Leave the read_api scope ticked: public releases need nothing more."
 msgstr "Deja el scope read_api marcado: las versiones públicas no necesitan nada más."
+
+#. Top bar's Single row button, while the library is on one row
+#: ../../apps/launcher/src/App.tsx
+msgid "Leave the single row"
+msgstr ""
 
 #: ../../apps/launcher/src/console-folders.tsx
 msgid "Leave them"
@@ -8448,6 +8458,11 @@ msgstr "Ver la biblioteca en cuadrícula"
 msgid "Show the library as a list"
 msgstr "Ver la biblioteca como lista"
 
+#. Top bar's Single row button
+#: ../../apps/launcher/src/App.tsx
+msgid "Show the library on a single row"
+msgstr ""
+
 #. Shows the library's apps for other platforms, until the library is left
 #: ../../apps/launcher/src/library.tsx
 msgid "Show them"
@@ -8566,6 +8581,8 @@ msgid "Single line cuts a long name short with …, Two lines after its second l
 msgstr ""
 
 #. Library layout: all the cards on one row that slides sideways
+#. Top bar button that turns the library's Single row layout on or off, in Settings → Top Bar
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Single row"
 msgstr ""
@@ -8575,9 +8592,9 @@ msgstr ""
 msgid "Single row groups"
 msgstr ""
 
-#. Library view option: the Single row layout while a controller is connected
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Single row with a controller"
+#. Top bar's right-click menu: turns the library's Single row layout on or off
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Single row on or off"
 msgstr ""
 
 #: ../../apps/launcher/src/setup.tsx

@@ -952,7 +952,8 @@ export function LibraryPage({
     );
   }
   // The grid's sections, when it has them: by game only in the sidebar.
-  const shelvesBy = gridGroupBy(groupBy);
+  // None in the Single row layout, which takes the grid's place, its groups with it: one row of every card.
+  const shelvesBy = view.layout === "row" ? undefined : gridGroupBy(groupBy);
   // Pinned groups first, in the order they'd be in otherwise.
   const pinnedNow = new Set(settings.pinnedGroups ?? []);
   const isPinned = (name: string) => pinnedNow.has(`${shelvesBy}:${name}`);
@@ -1154,7 +1155,7 @@ export function LibraryPage({
               {/* Group by, then Filters, their icons alone, at the search's end: each filled in blue while on. */}
               {/* Before it, only while there are groups: fold them all, or open them all. */}
               {/* With groups on: fold them all, then how they're grouped, in a word, by Group by's icon, all on one faint blue box (app.css). */}
-              {shelvesBy ? (
+              {view.layout === "row" ? null : shelvesBy ? (
                 <span className="group-cluster">
                   {foldAll(shelves.map(([name]) => name), true)}
                   <GroupBySelect grid inSearch />

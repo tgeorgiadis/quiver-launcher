@@ -23,31 +23,63 @@ import { GRID_GROUP_BYS, GROUP_BYS, GROUP_COLORS, gridGroupBy, isGroupBy, type G
 import { libraryGridClass, libraryGridStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardClick, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
 import { usePads } from "./pad-hints";
 
+/** The library page's own boxes, not its background (nor what holds it): what fades as its layout changes. */
+function libraryBoxes(el: Element): HTMLElement[] {
+  return [...el.children].flatMap((c) =>
+    c.matches(".library-background, .svg-defs, [hidden]")
+      ? []
+      : c.querySelector(".library-background") || getComputedStyle(c).display === "contents"
+        ? libraryBoxes(c)
+        : [c as HTMLElement],
+  );
+}
+
+/**
+ * The library's contents fading out (and [data-library-swap] on the root, which keeps what the new layout brings
+ * hidden, app.css), or back in once it's changed: each box's opacity, so the background behind them stays.
+ */
+function fadeLibrary(way: "out" | "in") {
+  const root = document.documentElement;
+  const main = document.querySelector(".shell > main");
+  const boxes = main ? libraryBoxes(main) : [];
+  for (const box of boxes) Object.assign(box.style, { transition: "opacity 0.25s ease", opacity: "0" });
+  if (way === "out") return void (root.dataset.librarySwap = "");
+  delete root.dataset.librarySwap;
+  requestAnimationFrame(() => {
+    for (const box of boxes) box.style.opacity = "";
+    setTimeout(() => boxes.forEach((box) => box.style.opacity || (box.style.transition = "")), 300);
+  });
+}
+
 /** This computer's library view, and a way to change it. */
 export function useLibraryView() {
   const { settings, setSettings, config } = useLauncher();
   const saved = viewOf(settings.library);
   const tv = tvModeOn(settings, config);
-  // Single row with a controller: the Single row layout while one's connected. The library fades out, changes, and fades
-  // back in (app.css's [data-library-swap]); at once with Reduce motion.
+  // Single row with a controller: the Single row layout while one's connected. Going into or out of Single row, by that
+  // or by Layout, the page's contents fade out, change, and fade back in, its background staying as it is (fadeLibrary);
+  // at once with Reduce motion.
   const pads = usePads();
-  const padRow = saved.rowOnPad && !tv && pads.length > 0 && saved.layout !== "row";
-  const [rowNow, setRowNow] = useState(padRow);
-  const first = useRef(true);
+  const target: LibraryView["layout"] = saved.rowOnPad && !tv && pads.length > 0 ? "row" : saved.layout;
+  const [layoutNow, setLayoutNow] = useState(target);
   useEffect(() => {
-    // Turned back before the fade's done (a controller that came and went at once): the library shows again as it was.
-    if (padRow === rowNow) return void (first.current ? (first.current = false) : delete document.documentElement.dataset.librarySwap);
-    first.current = false;
-    const root = document.documentElement;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setRowNow(padRow);
-    root.dataset.librarySwap = "";
+    if (target === layoutNow) return;
+    if ((target !== "row" && layoutNow !== "row") || matchMedia("(prefers-reduced-motion: reduce)").matches) return setLayoutNow(target);
+    // One fade for the page, however many of this hook change their layout with it.
+    const lead = !document.documentElement.hasAttribute("data-library-swap");
+    if (lead) fadeLibrary("out");
+    let done = false;
     const timer = setTimeout(() => {
-      setRowNow(padRow);
-      requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.librarySwap));
+      done = true;
+      setLayoutNow(target);
+      if (lead) requestAnimationFrame(() => requestAnimationFrame(() => fadeLibrary("in")));
     }, 250);
-    return () => clearTimeout(timer);
-  }, [padRow]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = rowNow ? { ...saved, layout: "row" as const } : saved;
+    return () => {
+      clearTimeout(timer);
+      if (lead && !done) fadeLibrary("in");
+    };
+  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = layoutNow === saved.layout ? saved : { ...saved, layout: layoutNow };
   // TV mode keeps the player's None for the playlists: it shows none there either.
   const view = tv ? { ...saved, ...TV_VIEW, ...(saved.playlists === "none" ? { playlists: "none" as const } : {}) } : shown;
   return {
@@ -424,10 +456,13 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
             <input type="checkbox" checked={view.rowOnPad} onChange={(e) => set({ rowOnPad: e.target.checked })} />
             <span className="toggle-text">
               <Gamepad2 size={15} aria-hidden="true" />
-              <Trans comment="Library view option: the Single row layout while a controller is connected">Single row with a controller</Trans>
+              <Trans comment="Library view option: the Single row layout while a controller is connected">Controller input activates single row mode</Trans>
             </span>
           </label>
+          {/* Not for the Single row layout, whose page fits the window its own way (group-row.tsx). */}
+          <fieldset className="view-fieldset" disabled={view.layout === "row"}>
           <Choice bare label={t({ message: "Padding", comment: "Library view option: the room between the banners, the search bar's row and the games (Compact, Normal or Comfortable)" })} options={PADDINGS} value={String(view.padding) as "0" | "1" | "2"} onChange={(padding) => set({ padding: Number(padding) })} tip={t({ message: "The room between the banners, the search bar's row and the games below.", comment: "Tooltip in the library's View options: Padding" })} />
+          </fieldset>
         </ViewSection>
       )}
       {/* Then the banners, off, on or tall, what they show and how many. The sidebar has none. */}

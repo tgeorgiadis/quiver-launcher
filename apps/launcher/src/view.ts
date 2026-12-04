@@ -171,8 +171,8 @@ export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "card
 // The choices' names put in the language when shown (i18n._), not here, where the module loads before any is picked.
 export const LAYOUTS: [Layout, MessageDescriptor][] = [
   ["grid", msg({ message: "Grid", comment: "Library layout" })],
-  ["row", msg({ message: "Single row", comment: "Library layout: all the cards on one row that slides sideways" })],
   ["sidebar", msg({ message: "List", comment: "Library layout, inspired by Steam's: a list of names down the left, the app picked in it open beside it" })],
+  ["row", msg({ message: "Single row", comment: "Library layout: all the cards on one row that slides sideways" })],
 ];
 export type BannerShows = "playing" | "updates" | "all";
 export const BANNER_SHOWS: [BannerShows, MessageDescriptor][] = [

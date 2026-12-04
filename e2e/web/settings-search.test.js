@@ -40,7 +40,8 @@ test("typing shows the settings that match from every section, and the list only
     assert.deepEqual(await nav(page), ["General"]);
 
     // A menu's choices, extra words and words run together find their setting; a section's name finds all of it.
-    await field.fill("dark mode");
+    // Not "dark mode": the library has Darken on hover and "…single row mode", which together show all of it.
+    await field.fill("light mode");
     await pause(100);
     assert.deepEqual(await shown(page), { general: ["Theme"] });
     await field.fill("fullscreen");

@@ -6,109 +6,170 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { tick } from "./ui-sound";
+import { native } from "./native";
+
+/** Below the cards, to the window's edge; and how short the banner may get to fit the Single row layout's page. */
+const GAP = 24;
+const MIN_BANNER = 140;
+/** How long the pointer, moving fast, stays on a card before it grows (ms). */
+const DWELL = 70;
+/** The margin round each arrow that's the arrow's, not the card's under it (app.css's .group-arrow::before). */
+const ARROW_ROOM = 56;
 
 /** `bottom`: the Single row layout's, sat at the bottom of the window, however little there is above it. */
 export function GroupRow({ children, bottom }: { children: ReactNode; bottom?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
-  // At the bottom: as much room above it as leaves its bottom 24px off the bottom of what scrolls the page, none
-  // where there's more than fits; again as the window, or what's above it, changes size.
+  // The Single row layout's page, made to fit the window with nothing to scroll: the banner at the top, the search bar
+  // halfway down the room between it and the cards, the cards at the bottom 24px off its edge. The row is as tall as a
+  // grown card (so nothing moves as one grows): 1.6 times a card's size where there's room, else less, down to 1.3 times;
+  // then the banner gets shorter, down to MIN_BANNER, however tall it's set to be; then the cards grow less, down to
+  // not at all. And the window can't be made shorter than that at its smallest (native.ts).
   useLayoutEffect(() => {
     const row = box.current;
     if (!bottom || !row) return;
-    let scroller: HTMLElement | null = row.parentElement;
-    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-    const page = scroller ?? document.documentElement;
+    let found: HTMLElement | null = row.parentElement;
+    while (found && !/auto|scroll/.test(getComputedStyle(found).overflowY)) found = found.parentElement;
+    const view = found ?? document.documentElement;
+    const scope = row.closest(".kept-box") ?? document;
+    view.scrollTop = 0;
+    view.style.overflowY = "hidden";
+    // Not scrolled even by the focus moving to a card (scrollIntoView scrolls what hides its overflow too).
+    const still = () => void (view.scrollTop && (view.scrollTop = 0));
+    view.addEventListener("scroll", still, { passive: true });
     let frame = 0;
+    let least = 0;
+    const resized = new ResizeObserver(() => later());
     const place = () => {
       frame = 0;
-      const now = parseFloat(row.style.marginTop) || 0;
-      const end = row.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop;
-      const room = Math.max(0, now + page.clientHeight - 24 - end);
-      if (Math.abs(room - now) > 0.5) row.style.marginTop = `${room}px`;
+      const scroller = grid();
+      if (!scroller) return;
+      const banner = scope.querySelector<HTMLElement>(".banner-slides, .continue");
+      const bar = scope.querySelector<HTMLElement>(".library-bar");
+      // Laid out without what's set here, to measure.
+      row.style.marginTop = "";
+      if (bar) bar.style.marginTop = "";
+      banner?.classList.remove("fit-banner");
+      const rest = [...scroller.children].filter((el): el is HTMLElement => el.matches(".entry-card, .library-split"));
+      const tall = rest.length ? Math.min(...rest.map((c) => c.offsetHeight)) : 0;
+      if (rest[0]) resized.observe(rest[0]);
+      if (!tall) return;
+      // The page's pixels against the screen's (the interface size, zoom.ts).
+      const box = view.getBoundingClientRect();
+      const z = box.height / (view.offsetHeight || box.height) || 1;
+      const top = (row.getBoundingClientRect().top - box.top) / z + view.scrollTop;
+      // The row runs 12px past its cards at each end (app.css), those at its foot within the GAP.
+      const room = view.clientHeight - GAP - 12 - top;
+      const high = banner?.offsetHeight ?? 0;
+      const spare = banner ? Math.max(0, high - MIN_BANNER) : 0;
+      let grow = Math.min(1.6, room / tall);
+      let shorter = 0;
+      if (grow < 1.3) {
+        shorter = Math.min(spare, (1.3 - grow) * tall);
+        grow = Math.max(1, (room + shorter) / tall);
+      }
+      grow = Math.min(1.6, Math.max(1, grow));
+      if (banner && shorter > 0) {
+        banner.style.setProperty("--fit-h", `${high - shorter}px`);
+        banner.classList.add("fit-banner");
+      }
+      const free = Math.max(0, room + shorter - tall * grow);
+      if (bar) bar.style.marginTop = `${free / 2}px`;
+      row.style.marginTop = `${bar ? free / 2 : free}px`;
+      scroller.style.setProperty("--grow", String(grow));
+      // Its arrows halfway up a card not grown (app.css).
+      row.style.setProperty("--row-tall", `${tall}px`);
+      scroller.style.height = `${Math.ceil(tall * grow) + 24}px`;
+      // The window no shorter than all of it at its smallest: the banner at MIN_BANNER, the cards not grown.
+      const around = window.innerHeight - box.height;
+      const smallest = Math.ceil(around + (top - spare + tall + GAP + 12) * z);
+      if (Math.abs(smallest - least) > 2) {
+        least = smallest;
+        native.setMinHeight(least);
+      }
     };
     const later = () => {
       if (!frame) frame = requestAnimationFrame(place);
     };
     place();
-    const resized = new ResizeObserver(later);
-    resized.observe(page);
-    for (const el of page.children) resized.observe(el);
+    resized.observe(view);
+    for (const el of view.children) resized.observe(el);
     return () => {
       cancelAnimationFrame(frame);
       resized.disconnect();
+      view.style.overflowY = "";
+      row.style.removeProperty("--row-tall");
+      view.removeEventListener("scroll", still);
       row.style.marginTop = "";
+      const bar = scope.querySelector<HTMLElement>(".library-bar");
+      if (bar) bar.style.marginTop = "";
+      scope.querySelector(".fit-banner")?.classList.remove("fit-banner");
+      const scroller = grid();
+      scroller?.style.removeProperty("height");
+      scroller?.style.removeProperty("--grow");
+      if (least) native.setMinHeight(0);
     };
   }, [bottom]);
-  // The card that's grown (app.css): the one the pointer's over, still it across the gap to the next, so moving along the
-  // row goes from card to card; none only once the pointer's above or below the cards, or off the row.
+  // The card that's grown (app.css): always one, the first to start with. The one the pointer's over, still it across the
+  // gap to the next, so moving along the row goes from card to card; above the cards not grown (beside the grown one),
+  // below them or off the row, it stays as it is. Not one an arrow's circle touches (data-under-arrow, below).
   useLayoutEffect(() => {
     const scroller = grid();
     if (!bottom || !scroller) return;
-    // As tall as a grown card, whichever grows: the row's height never changes as they grow and shrink, so nothing else
-    // on the page moves. Twice a card's size, or as much as the window has room for below what's above the row, so a
-    // grown card is never cut off at its bottom. Again when the window (and so the cards) changes size.
-    let page: HTMLElement | null = box.current?.parentElement ?? null;
-    while (page && !/auto|scroll/.test(getComputedStyle(page).overflowY)) page = page.parentElement;
-    const view = page ?? document.documentElement;
-    let last = "";
-    const fit = () => {
-      const row = box.current;
-      const rest = [...scroller.children].filter((el): el is HTMLElement => el.matches(".entry-card:not([data-grown]), .library-split:not([data-grown])"));
-      const tall = rest.length ? Math.min(...rest.map((c) => c.offsetHeight)) : 0;
-      const size = `${scroller.clientWidth}x${view.clientHeight}x${tall}`;
-      if (!row || !tall || size === last) return;
-      last = size;
-      const top = row.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - (parseFloat(row.style.marginTop) || 0);
-      const grow = Math.max(1, Math.min(2, (view.clientHeight - 24 - top) / tall));
-      scroller.style.setProperty("--grow", String(grow));
-      scroller.style.height = `${Math.ceil(tall * grow) + 24}px`;
-    };
-    fit();
-    const sized = new ResizeObserver(fit);
-    sized.observe(scroller);
-    sized.observe(view);
     let grown: HTMLElement | null = null;
-    // A tick as a card's picked, by the pointer or a controller's (or the keys') focus: once for each, not again for the
-    // same one till another's been picked or none.
+    const cards = () => [...scroller.children].filter((el): el is HTMLElement => el.matches(".entry-card, .library-split"));
+    // A tick as a card's picked, by the pointer or a controller's (or the keys') focus: once for each.
     let ticked: HTMLElement | null = null;
-    const picked = (card: HTMLElement | null) => {
-      if (card && card !== ticked) tick();
-      ticked = card;
-    };
-    const focused = (e: FocusEvent) => {
-      const card = (e.target as Element | null)?.closest<HTMLElement>(".entry-card, .library-split");
-      if (card && card.parentElement === scroller) picked(card);
-    };
-    scroller.addEventListener("focusin", focused);
     const grow = (card: HTMLElement | null) => {
       if (card === grown) return;
-      picked(card);
+      if (card && card !== ticked) tick();
+      ticked = card;
       grown?.removeAttribute("data-grown");
       card?.setAttribute("data-grown", "");
       grown = card;
     };
+    // The first, without a tick; again as cards come and go (a search, a filter) and the grown one's gone.
+    const first = () => {
+      if (grown && grown.parentElement === scroller) return;
+      grown = null;
+      ticked = cards()[0] ?? null;
+      grow(ticked);
+    };
+    first();
+    const changed = new MutationObserver(first);
+    changed.observe(scroller, { childList: true });
+    // The keys' or a controller's focus grows its card too.
+    const focused = (e: FocusEvent) => {
+      const card = (e.target as Element | null)?.closest<HTMLElement>(".entry-card, .library-split");
+      if (card && card.parentElement === scroller) grow(card);
+    };
+    scroller.addEventListener("focusin", focused);
     const moved = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const cards = [...scroller.children].filter((el): el is HTMLElement => el.matches(".entry-card, .library-split"));
-      const top = Math.min(...cards.map((c) => c.getBoundingClientRect().top));
-      const end = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom));
-      if (e.clientY < top || e.clientY > end) return grow(null);
-      const over = cards.find((c) => {
-        const r = c.getBoundingClientRect();
-        return e.clientX >= r.left && e.clientX <= r.right;
-      });
-      if (over) grow(over);
+      const all = cards();
+      const rects = all.map((c) => c.getBoundingClientRect());
+      // The top of the cards not grown (the grown one's is higher), and their foot.
+      const top = Math.max(...rects.map((r) => r.top));
+      const end = Math.max(...rects.map((r) => r.bottom));
+      if (e.clientY < top || e.clientY > end) return;
+      const over = all.find((_, i) => e.clientX >= rects[i].left && e.clientX <= rects[i].right);
+      if (!over || over.hasAttribute("data-under-arrow")) return;
+      // Swept across quickly, the cards on the way aren't each grown and shrunk in turn (all that drawing at once
+      // lagged): the one the pointer stays on a moment, or comes to slowly.
+      if (over === waiting) return;
+      window.clearTimeout(timer);
+      waiting = over;
+      const speed = Math.hypot(e.movementX, e.movementY);
+      if (speed < 6) return grow(over), void (waiting = null);
+      timer = window.setTimeout(() => (waiting === over && grow(over), (waiting = null)), DWELL);
     };
-    const left = () => grow(null);
+    let timer = 0;
+    let waiting: HTMLElement | null = null;
     scroller.addEventListener("pointermove", moved, { passive: true });
-    scroller.addEventListener("pointerleave", left);
     return () => {
+      changed.disconnect();
+      window.clearTimeout(timer);
       scroller.removeEventListener("pointermove", moved);
-      scroller.removeEventListener("pointerleave", left);
       scroller.removeEventListener("focusin", focused);
-      sized.disconnect();
-      scroller.style.height = "";
-      scroller.style.removeProperty("--grow");
       grow(null);
     };
   }, [bottom]);
@@ -125,12 +186,27 @@ export function GroupRow({ children, bottom }: { children: ReactNode; bottom?: b
       const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
       if (row.hasAttribute("data-more-left") !== left) row.toggleAttribute("data-more-left", left);
       if (row.hasAttribute("data-more-right") !== right) row.toggleAttribute("data-more-right", right);
+      // A card the arrow's circle touches, even slightly (its margin too, ARROW_ROOM), so it's picked only once the row slides on, where that arrow shows: left alone by the pointer (app.css),
+      // never grown or clicked. Where it shows, moved aside for the grown one too, again once a card's done growing or shrinking (a grown one keeps its mark).
+      const circles = [left && row.querySelector<HTMLElement>(":scope > .group-arrow.back"), right && row.querySelector<HTMLElement>(":scope > .group-arrow.on")]
+        .filter((el): el is HTMLElement => Boolean(el))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius: (el.offsetWidth / 2 + ARROW_ROOM) * (r.width / (el.offsetWidth || r.width)) };
+        });
+      for (const card of scroller.children) {
+        if (!(card instanceof HTMLElement) || !card.matches(".entry-card, .library-split") || card.hasAttribute("data-grown")) continue;
+        const r = card.getBoundingClientRect();
+        const under = circles.some((c) => Math.hypot(c.x - Math.max(r.left, Math.min(c.x, r.right)), c.y - Math.max(r.top, Math.min(c.y, r.bottom))) < c.radius);
+        if (card.hasAttribute("data-under-arrow") !== under) card.toggleAttribute("data-under-arrow", under);
+      }
     };
     const later = () => {
       if (!frame) frame = requestAnimationFrame(mark);
     };
     mark();
     scroller.addEventListener("scroll", later, { passive: true });
+    scroller.addEventListener("transitionend", later);
     const resized = new ResizeObserver(later);
     resized.observe(scroller);
     // Cards come and go (a search, a filter): the ends again.
@@ -139,6 +215,7 @@ export function GroupRow({ children, bottom }: { children: ReactNode; bottom?: b
     return () => {
       cancelAnimationFrame(frame);
       scroller.removeEventListener("scroll", later);
+      scroller.removeEventListener("transitionend", later);
       resized.disconnect();
       changed.disconnect();
     };

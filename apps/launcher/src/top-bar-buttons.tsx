@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { EyeOff, Square, RectangleHorizontal, SunMoon, Home, ArrowLeftRight, Palette, SquareDashed, Blend, CaseSensitive, AppWindow, Check, CircleUser, Download, LayoutGrid, Megaphone, MessagesSquare, PanelTop, Plus, Settings as SettingsIcon, Trash2, Tv } from "lucide-react";
+import { GalleryHorizontal, EyeOff, Square, RectangleHorizontal, SunMoon, Home, ArrowLeftRight, Palette, SquareDashed, Blend, CaseSensitive, AppWindow, Check, CircleUser, Download, LayoutGrid, Megaphone, MessagesSquare, PanelTop, Plus, Settings as SettingsIcon, Trash2, Tv } from "lucide-react";
 import { menuArrows } from "./card-menu";
 import { Field } from "@quiverlauncher/ui/controls";
 import { zoom } from "./zoom";
@@ -17,9 +17,9 @@ import { native } from "./native";
 import { DEFAULT_KEYS, DEFAULT_PAD, label as bindingLabel, withDefaults } from "./spatial";
 import { usePadLabels, usePads } from "./pad-hints";
 
-export type TopBarButton = "account" | "layout" | "tv" | "theme" | "community" | "announcements" | "downloads" | "settings";
+export type TopBarButton = "account" | "layout" | "row" | "tv" | "theme" | "community" | "announcements" | "downloads" | "settings";
 // The buttons that act, then those that open a page.
-export const TOP_BAR_BUTTONS: TopBarButton[] = ["account", "layout", "tv", "theme", "announcements", "community", "downloads", "settings"];
+export const TOP_BAR_BUTTONS: TopBarButton[] = ["account", "layout", "row", "tv", "theme", "announcements", "community", "downloads", "settings"];
 /** How many dividers the top bar takes, so Settings' row of its buttons stays one line. */
 const MAX_DIVIDERS = 4;
 /** A thin line the player puts between buttons, each with its own id. */
@@ -29,7 +29,7 @@ export const isDivider = (item: string): item is TopBarDivider => item.startsWit
 /** The buttons that open a page, as the Library and Discover tabs do. */
 export const isPageButton = (b: TopBarButton) => b === "community" || b === "downloads" || b === "settings";
 /** Until the player arranges them: a divider between the buttons that act and those that open a page. */
-const DEFAULT_ORDER: TopBarItem[] = ["layout", "tv", "announcements", "account", "theme", "divider:pages", "downloads", "community", "settings"];
+const DEFAULT_ORDER: TopBarItem[] = ["layout", "row", "tv", "announcements", "account", "theme", "divider:pages", "downloads", "community", "settings"];
 
 /** The buttons and dividers in the player's order: any button they haven't placed (one added since) where it comes by default. */
 export function topBarOrder(saved: string[] | undefined): TopBarItem[] {
@@ -55,6 +55,7 @@ export const topBarShows = (hidden: string[] | undefined, b: TopBarItem) => b ==
 const ICONS: Record<TopBarButton, ReactNode> = {
   account: <CircleUser size={16} aria-hidden="true" />,
   layout: <LayoutGrid size={16} aria-hidden="true" />,
+  row: <GalleryHorizontal size={16} aria-hidden="true" />,
   tv: <Tv size={16} aria-hidden="true" />,
   theme: <SunMoon size={16} aria-hidden="true" />,
   community: <MessagesSquare size={16} aria-hidden="true" />,
@@ -71,6 +72,8 @@ function label(b: TopBarButton) {
       return t({ message: "Account", comment: "Top bar button, in Settings → Top Bar" });
     case "layout":
       return t({ message: "Change layout", comment: "Top bar button that switches the library between grid and list, in Settings → Top Bar" });
+    case "row":
+      return t({ message: "Single row", comment: "Top bar button that turns the library's Single row layout on or off, in Settings → Top Bar" });
     case "tv":
       return t({ message: "TV mode", comment: "Top bar button, in Settings → Top Bar" });
     case "theme":
@@ -93,6 +96,8 @@ function actionLabel(b: TopBarButton, tv: boolean) {
       return t({ message: "Show account", comment: "Top bar's right-click menu: opens the account menu" });
     case "layout":
       return t({ message: "Change layout", comment: "Top bar's right-click menu: switches the library between grid and list" });
+    case "row":
+      return t({ message: "Single row on or off", comment: "Top bar's right-click menu: turns the library's Single row layout on or off" });
     case "tv":
       return tv ? t({ message: "Leave TV mode", comment: "Top bar's right-click menu, while TV mode is on" }) : t({ message: "Activate TV mode", comment: "Top bar's right-click menu" });
     case "theme":
@@ -485,7 +490,7 @@ export function TopBarMenu({ x, y, active, onAct, onSettings, onClose }: { x: nu
   // Only what isn't on the top bar already: the buttons the player hid there.
   const hidden = topBarHidden(settings.topBarHidden, config.os);
   const off = (list: readonly TopBarButton[]) => list.filter((b) => !topBarShows(hidden, b));
-  const acts = off(["account", "layout", "tv", "theme", "announcements"]);
+  const acts = off(["account", "layout", "row", "tv", "theme", "announcements"]);
   const pages = off(["community", "downloads"]);
   const row = (pick: (go: () => void) => () => void) => (b: TopBarButton) => (
     <button key={b} type="button" role="menuitem" data-item className={b === active ? "active" : undefined} aria-current={b === active ? "page" : undefined} onClick={pick(() => onAct(b))}>

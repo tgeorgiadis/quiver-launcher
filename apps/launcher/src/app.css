@@ -2622,8 +2622,8 @@ main:has(> div:not([hidden]) > .kept-screen > .kept-box > .library-split) > div 
  * step redrew the cards it left and came to.
  */
 .pad-halo {
-  position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; border: 2px solid var(--accent); border-radius: var(--halo-radius, 12px);
-  background: color-mix(in srgb, var(--accent) 9%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; border: 3px solid var(--accent); border-radius: var(--halo-radius, 12px);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
   will-change: transform;
 }
 /*
@@ -4779,13 +4779,15 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .view-options.sectioned > .view-row-title > .settings-group-title > svg { flex: none; color: var(--muted); }
 .view-options.sectioned > .view-row-title > .settings-group-title::after { content: ""; flex: 1; border-top: 2px solid var(--line-strong); border-radius: 1px; }
 /* Sticky search bar with the top bar Transparent: no shade behind the bar; the cards and group titles scrolling under it fade out as they go, the background showing (library.tsx sets --under-bar, the bar's bottom). */
-/* And always: the cards and group titles fade in from the window's bottom edge as they scroll into it. */
+/* And always: the cards and group titles fade out at the window's bottom edge, to nothing at the edge itself over its last
+   48px: a mask on each whose fading edge stays on the window's as it scrolls (--fade-cut, moved by its place in the window). */
+@property --fade-cut { syntax: "<length-percentage>"; inherits: false; initial-value: 100%; }
 @supports (animation-timeline: view()) {
-  :is(.library-panelled, .library-unpanelled) :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2, .console-section > .group-row) { animation: library-fade-bottom linear both; animation-timeline: view(block); animation-range: entry 0% entry 100%; }
-  :is(.library-panelled, .library-unpanelled)[data-fade-under] :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2, .console-section > .group-row) { animation: library-fade-bottom linear both, library-fade-under linear both; animation-timeline: view(block), view(block var(--under-bar, 0px) 0px); animation-range: entry 0% entry 100%, exit 0% exit 100%; }
+  :is(.library-panelled, .library-unpanelled) :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2, .console-section > .group-row) { mask-image: linear-gradient(to bottom, #000 var(--fade-cut), transparent calc(var(--fade-cut) + 48px)); animation: library-fade-bottom linear both; animation-timeline: view(block); animation-range: entry 0% entry calc(100% + 48px); }
+  :is(.library-panelled, .library-unpanelled)[data-fade-under] :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2, .console-section > .group-row) { animation: library-fade-bottom linear both, library-fade-under linear both; animation-timeline: view(block), view(block var(--under-bar, 0px) 0px); animation-range: entry 0% entry calc(100% + 48px), exit 0% exit 100%; }
 }
 @keyframes library-fade-under { to { opacity: 0; } }
-@keyframes library-fade-bottom { from { opacity: 0; } }
+@keyframes library-fade-bottom { from { --fade-cut: -48px; } to { --fade-cut: 100%; } }
 /* A library card's list of ports: the line under them to the game's other ways to play. */
 .ways-more .port-open { padding: 6px 8px; color: var(--text-2); }
 .port-choice-panel .ways-more .port-open { display: flex; width: 100%; gap: 10px; }
@@ -4879,8 +4881,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
   backdrop-filter: blur(6px); translate: 0 -50%; opacity: 0; pointer-events: none; cursor: pointer;
   transition: opacity 0.2s ease, background-color 0.15s ease, scale 0.15s ease;
 }
-.group-row > .group-arrow.back { left: 14px; }
-.group-row > .group-arrow.on { right: 14px; }
+.group-row > .group-arrow.back { left: 40px; }
+.group-row > .group-arrow.on { right: 40px; }
 .group-row[data-more-left] > .group-arrow.back, .group-row[data-more-right] > .group-arrow.on { opacity: 1; pointer-events: auto; }
 .group-row > .group-arrow:hover { background: rgb(0 0 0 / 0.32); scale: 1.06; }
 /* A group colour menu's Transparent: a dashed circle. */
@@ -4939,10 +4941,25 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .group-row.bottom-row > .library-grid.layout-grid { --row-card: calc(var(--card-min) * var(--card-scale, 1)); display: flex; align-items: flex-end; box-sizing: border-box; scroll-snap-type: none; }
 /* Its height set (group-row.tsx) to fit a grown card, so a card growing or shrinking never changes the page's size; and no
    snapping, which moved the row as the cards changed width. */
-.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split) { flex: 0 0 var(--row-card); width: auto; /* Over the library cards' own "no transitions" (above, !important): the growing and shrinking, and the others moving aside. */ transition: flex-basis 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important; }
-.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split)[data-grown], .group-row.bottom-row > .library-grid > :is(.entry-card, .library-split)[data-focus="keys"] { flex-basis: calc(var(--row-card) * var(--grow, 2)); }
-@media (prefers-reduced-motion: reduce) { .group-row.bottom-row > .library-grid > :is(.entry-card, .library-split) { transition: none !important; } }
+.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split) { flex: 0 0 var(--row-card); width: auto; }
+/* One card always grown (group-row.tsx), drawn bigger (a transform, the graphics card's, so nothing is laid out again
+   nor a bigger picture loaded) to the right from its picture's foot (above its name, where that's under the picture:
+   --tile-names). The row keeps room for it at its end (::after), so it's always as wide: going to the next card, the old
+   one shrinks as the new one grows, and only the cards between them move; none beyond. */
+.group-row.bottom-row > .library-grid { --extra: calc(var(--row-card) * (var(--grow, 1.6) - 1)); }
+.group-row.bottom-row > .library-grid::after { content: ""; flex: 0 0 var(--extra); }
+.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split) { transform-origin: 0 calc(100% - var(--tile-names, 0px)); transition: transform 0.26s cubic-bezier(0.25, 1, 0.5, 1) !important; }
+/* Its name, under the picture, drawn back to its own size, just under the picture's foot where it was. */
+.group-row.bottom-row > .library-grid:not(.no-names, .image-icon, .names-inside) > .library-tile .card-body { transform-origin: 0 0; transition: transform 0.26s cubic-bezier(0.25, 1, 0.5, 1) !important; }
+.group-row.bottom-row > .library-grid:not(.no-names, .image-icon, .names-inside) > .library-tile[data-grown] .card-body { transform: scale(calc(1 / var(--grow, 1.6))); }
+.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split)[data-grown] { z-index: 1; transform: scale(var(--grow, 1.6)); }
+.group-row.bottom-row > .library-grid > [data-grown] ~ :is(.entry-card, .library-split) { transform: translateX(var(--extra)); }
+/* A card the arrow's circle touches: the pointer goes through it (group-row.tsx). */
+.group-row > .library-grid > [data-under-arrow] { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .group-row.bottom-row > .library-grid > :is(.entry-card, .library-split), .group-row.bottom-row .library-grid > .library-tile .tile-overlay { transition: none !important; } }
 
+/* A controller's (or the keys') focus on a card: the halo's one line (spatial.ts), not the picture's own thin one as well. */
+.layout-grid:not(.no-names, .image-icon, .names-inside) .library-tile[data-focus="keys"] .card-cover { box-shadow: 0 18px 36px var(--ql-card-shadow); }
 /* No thin line round the library's cards: their pictures go right to their edges. */
 .library-grid .library-tile, .library-grid.layout-grid .library-tile .card-cover { border: 0; }
 /* The Single row layout's cards: Play (or Install) in the bottom left corner, shorter but still the widest; Open folder and
@@ -4967,6 +4984,35 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @keyframes tile-fade { from { opacity: 0; } }
 :where(:root:not([data-navigating])) .group-row.bottom-row .library-grid .library-tile:hover:not([data-focus]) .tile-overlay > .tile-icons { animation: tile-fade 0.2s ease both; }
 :where(:root:not([data-navigating])) .group-row.bottom-row .library-grid .library-tile:hover:not([data-focus], [data-busy]) .tile-overlay { --tile-rise: tile-fade; }
-/* Single row with a controller: the library fades out as one's connected (or gone), changes layout, and fades back in. */
-.shell > main { transition: opacity 0.25s ease; }
-:root[data-library-swap] .shell > main { opacity: 0; }
+/* Into or out of Single row: what the new layout brings stays hidden till the library fades back in (library-view.tsx). */
+
+:root[data-library-swap] .group-row, :root[data-library-swap] .library-grid, :root[data-library-swap] .console-section { opacity: 0; }
+/* The Single row layout's page in a short window: the banner shorter, however tall it's set (group-row.tsx). */
+.banner-slides.fit-banner, .continue.fit-banner { height: var(--fit-h); }
+.banner-slides.fit-banner .continue-inner, .continue.fit-banner .continue-inner { min-height: 0; height: 100%; }
+.banner-slides.fit-banner .banner-slide > .continue { height: 100%; }
+/* Using the keys or a controller, the Single row layout's cards show no buttons: what they do is in the controller's hints at the window's foot. */
+:root[data-navigating] .group-row.bottom-row .library-grid > .library-tile.entry-card .tile-overlay { opacity: 0; }
+:root[data-navigating] .group-row.bottom-row .library-tile .tile-overlay > :is(.tile-main, .tile-icons, .tile-ports, .tile-facts) { pointer-events: none; }
+/* The Single row layout's cards: their buttons only on the grown card, fading in once it's done growing, and gone at once as it shrinks. */
+.group-row.bottom-row .library-grid > .library-tile .tile-overlay { opacity: 0; transition: opacity 0.12s ease !important; }
+.group-row.bottom-row .library-grid > .library-tile .tile-overlay { transition: opacity 0.12s ease, width 0s 0.12s, height 0s 0.12s, transform 0s 0.12s !important; }
+.group-row.bottom-row .library-grid > .library-tile[data-grown] .tile-overlay { opacity: 1; visibility: visible; transition: opacity 0.2s ease 0.26s !important; }
+/* The grown card's buttons at their own size, not grown with it: its overlay made as big as the grown picture and drawn
+   back down to the card's, from the picture's foot (the card grows from there, group-row.tsx). So Play is the wide one,
+   Open folder and the menu the two small squares beside it, as on any card. */
+.group-row.bottom-row .library-grid > .library-tile[data-grown] .tile-overlay { top: auto; bottom: var(--tile-names, 0px); height: calc((100% - var(--tile-names, 0px)) * var(--grow, 1.6)); width: calc(100% * var(--grow, 1.6)); transform: scale(calc(1 / var(--grow, 1.6))); transform-origin: 0 100%; }
+.group-row.bottom-row .library-grid.no-names > .library-tile[data-grown] .tile-overlay, .group-row.bottom-row .library-grid.names-inside > .library-tile[data-grown] .tile-overlay { bottom: 0; height: calc(100% * var(--grow, 1.6)); }
+/* The top bar's Single row button while the library's on one row: blue, its icon filled. */
+.topbar .row-button[aria-pressed="true"] { color: var(--accent); }
+.topbar .row-button[aria-pressed="true"] svg rect { fill: currentColor; }
+/* Round each row's arrows, a margin that's theirs: the pointer that close is on the arrow, never the card under it. */
+.group-row > .group-arrow::before { content: ""; position: absolute; inset: -56px; border-radius: 50%; }
+/* Moving by a controller (or the keys): no arrows, the row slides along with the focus. */
+:root[data-navigating] .group-row > .group-arrow { opacity: 0; pointer-events: none; }
+/* The Single row layout's arrows: halfway up the cards as they are, not grown (--row-tall, group-row.tsx; the row runs 12px past their foot). */
+.group-row.bottom-row > .group-arrow { top: calc(100% - 12px - var(--row-tall, 0px) / 2); }
+/* Nothing of a row past its own sides (its arrows' margins, a card moved aside): no sideways scrollbar on the page. */
+.group-row { overflow-x: clip; }
+/* The library's cards and rows: a mouse dragged over them doesn't select (and colour blue) their names and icons. */
+.library-grid, .group-row { user-select: none; -webkit-user-select: none; }
