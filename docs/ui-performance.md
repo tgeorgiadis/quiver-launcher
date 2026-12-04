@@ -108,6 +108,10 @@ and not `hidden`. Before putting a name inside `:has()`, search for what else se
   document-wide lookup until an element is added or removed or one of the attributes it watches changes. A step used
   to spend half its time asking for every control on the page. A selector that goes by something it doesn't watch
   (see `WATCHED_ATTRIBUTES` and `WATCHED_CLASSES`) must be added there first, or ask the document itself.
+- **Don't tell the focus box where to go.** `spatial.ts` looks at where the focused control is while the box shows
+  (each frame for a second after anything that may move the page, four times a second otherwise) and moves the box
+  only if that changed. An animation, a transition or a layout change needs no call of its own. `haloMoved()` is
+  only for a move that should show in the very next frame.
 - **`spatial.ts`'s `move` runs on every step, over every control on the page.** Anything added to `candidates` or its
   filters runs thousands of times per press in a large library. Filter by something cheap (`closest`, `matches`)
   before anything that measures.
