@@ -1563,7 +1563,7 @@ export type Settings = {
   discordPresenceOff?: boolean;
   /** The top bar's buttons in the player's order (top-bar-buttons.tsx); unset, the usual one. */
   topBarOrder?: string[];
-  /** The top bar's buttons the player hid; Settings always shows. */
+  /** The top bar's buttons the player hid; Settings always shows. Unset, none, or TV mode on Android (topBarHidden). */
   topBarHidden?: string[];
   /** The top bar's home button (Quiver Launcher's logo, to the library): just its icon, or none; unset, the logo and name. */
   topBarHome?: "icon" | "none";

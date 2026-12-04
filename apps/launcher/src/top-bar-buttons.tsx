@@ -40,6 +40,14 @@ export function topBarOrder(saved: string[] | undefined): TopBarItem[] {
   return order;
 }
 
+/**
+ * The buttons and dividers the player hid. Until they choose, none on a computer; on Android, TV mode, which a phone
+ * rarely wants and whose room the top bar is short of (it can be shown again in Settings → Top Bar).
+ */
+export const topBarHidden = (saved: string[] | undefined, os: string): string[] => saved ?? (os === "android" ? ["tv"] : []);
+/** What to save as the hidden buttons: none hidden is kept as an empty list on Android, so TV mode stays shown there. */
+const savedHidden = (list: string[], os: string) => (list.length || os === "android" ? list : undefined);
+
 /** Whether a button or divider shows in the top bar. */
 export const topBarShows = (hidden: string[] | undefined, b: TopBarItem) => b === "settings" || !hidden?.includes(b);
 
@@ -124,7 +132,7 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
     if (shown) section.current?.scrollIntoView({ block: "start" });
   }, [shown]);
   const saved = topBarOrder(settings.topBarOrder);
-  const hidden = settings.topBarHidden ?? [];
+  const hidden = topBarHidden(settings.topBarHidden, config.os);
   // The order while a button is held, saved when it's put down.
   const [draft, setDraft] = useState<TopBarItem[] | null>(null);
   const order = draft ?? saved;
@@ -146,7 +154,7 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
   const toggle = (b: TopBarItem) => {
     setToggled(b);
     const next = hidden.includes(b) ? hidden.filter((h) => h !== b) : [...hidden, b];
-    setSettings({ ...settings, topBarHidden: next.length ? next : undefined });
+    setSettings({ ...settings, topBarHidden: savedHidden(next, config.os) });
   };
   // A new divider, last of the buttons (before Settings), shown.
   // Few enough that the row stays one line: four dividers at most.
@@ -163,7 +171,7 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
   const closeDividerMenu = useCallback(() => setDividerMenu(null), []);
   const removeDivider = (id: TopBarDivider) => {
     const left = hidden.filter((h) => h !== id);
-    setSettings({ ...settings, topBarOrder: order.filter((o) => o !== id), topBarHidden: left.length ? left : undefined });
+    setSettings({ ...settings, topBarOrder: order.filter((o) => o !== id), topBarHidden: savedHidden(left, config.os) });
   };
   // The order as moved so far, ahead of the next draw: a drop can come before it.
   const live = useRef<TopBarItem[] | null>(null);
@@ -216,8 +224,8 @@ export function TopBarSettings({ shown }: { shown?: boolean }) {
     setHeld(null);
     setDraft(null);
     if (gone) {
-      const hidden = (settings.topBarHidden ?? []).filter((h) => h !== gone);
-      setSettings({ ...settings, topBarOrder: order.filter((o) => o !== gone), topBarHidden: hidden.length ? hidden : undefined });
+      const hidden = topBarHidden(settings.topBarHidden, config.os).filter((h) => h !== gone);
+      setSettings({ ...settings, topBarOrder: order.filter((o) => o !== gone), topBarHidden: savedHidden(hidden, config.os) });
     } else if (order.join() !== topBarOrder(settings.topBarOrder).join()) setSettings({ ...settings, topBarOrder: order });
   };
 
