@@ -40,6 +40,9 @@ fn saves_run<T: DeserializeOwned>(command: &str, payload: impl Serialize) -> Res
 pub struct FilesAccess {
     pub granted: bool,
     pub storage: String,
+    /// The device's name, as the player set it or its model.
+    #[serde(default)]
+    pub device: String,
 }
 
 pub fn files_access() -> Result<FilesAccess, String> {

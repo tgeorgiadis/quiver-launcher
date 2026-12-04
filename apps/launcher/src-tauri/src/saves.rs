@@ -622,8 +622,13 @@ pub struct Stamp<'a> {
     pub os: &'a str,
 }
 
-/// This computer's name, so backups from several can be told apart later.
+/// This device's name, so backups from several can be told apart later.
 pub fn device_name() -> String {
+    // Android has no host name to read: the name the player gave the device, or its model.
+    #[cfg(target_os = "android")]
+    if let Some(name) = crate::android::files_access().ok().map(|a| a.device.trim().to_string()).filter(|n| !n.is_empty()) {
+        return name;
+    }
     std::env::var("COMPUTERNAME")
         .or_else(|_| std::env::var("HOSTNAME"))
         .ok()
@@ -1262,7 +1267,10 @@ pub fn looks(store: &Path, state: &State, templates: &[String]) -> Option<Look> 
 
 /// The places to use, best first, and who said: "you", "catalog", "found" or "none".
 pub fn places(state: &State, catalog: &[String]) -> (Vec<String>, &'static str) {
-    if !state.chosen.is_empty() {
+    // Android: the whole folder a player picked, before the catalog said where in it the saves are. The catalog's
+    // places are in that same folder, and only those pair with the app's places on other systems (`moves`).
+    let whole_pick = state.chosen.len() == 1 && state.chosen[0] == "picked" && catalog.iter().any(|t| t.starts_with("picked/"));
+    if !state.chosen.is_empty() && !whole_pick {
         return (state.chosen.clone(), "you");
     }
     if !catalog.is_empty() {
@@ -2228,6 +2236,11 @@ mod tests {
         state.chosen = vec!["abs:/x".into()];
         assert_eq!(places(&state, &catalog), (vec!["abs:/x".to_string()], "you"));
         assert_eq!(chosen_abs(&state), ["abs:/x"]);
+        // Android: the whole picked folder gives way once the catalog says where in it the saves are, and only then.
+        state.chosen = vec!["picked".into()];
+        assert_eq!(places(&state, &catalog), (vec!["picked".to_string()], "you"));
+        let inside = vec!["picked/config/Game".to_string()];
+        assert_eq!(places(&state, &inside), (inside.clone(), "catalog"));
     }
 
     #[test]

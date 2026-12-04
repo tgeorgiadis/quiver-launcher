@@ -337,7 +337,7 @@ export type SavesCloud = {
   synced?: string | null;
   /** The player switched cloud saves off for this app. */
   off: boolean;
-  os: "windows" | "linux" | "macos";
+  os: "windows" | "linux" | "macos" | "android";
   /** The player said this app's saves load on any system. */
   anywhere?: boolean;
 };
