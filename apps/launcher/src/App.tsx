@@ -1831,11 +1831,13 @@ function AppPage({
         <div className="backdrop-inner">
           {/* The way back, and beside it where the app is: its console and kind. */}
           <div className="app-path">
-            {onClose && !tv && (
+            {onClose && (
               <button className="back-link" onClick={onClose}>
-                <ArrowLeft size={15} />
-                {toLibrary && <Library size={13} aria-hidden="true" />}
+                <ArrowLeft size={tv ? 18 : 15} />
+                {toLibrary && <Library size={tv ? 16 : 13} aria-hidden="true" />}
                 {back}
+                {/* Over TV mode, the controller's button that goes back too. */}
+                {tv && <TabPrompt step="back" />}
               </button>
             )}
             <div className="eyebrow">{[eyebrow, entry.games.length === 0 && PROJECT_TYPES[entry.projectType] && i18n._(PROJECT_TYPES[entry.projectType])].filter(Boolean).join(" / ").toLocaleUpperCase(i18n.locale)}</div>
