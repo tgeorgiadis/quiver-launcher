@@ -1501,7 +1501,7 @@ msgstr "允许"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Allow in Android settings"
-msgstr ""
+msgstr "在 Android 设置中允许"
 
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
@@ -1548,7 +1548,7 @@ msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
-msgstr ""
+msgstr "Android 让每个应用的文件只归它自己使用。有些应用会在 Android 的文件选择器中提供自己的文件夹：打开选择器的菜单，找到该应用的名称。如果没有，Quiver 暂时无法备份此应用的存档。"
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
@@ -1994,7 +1994,7 @@ msgstr ""
 #. Settings on Android: description under the Saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
-msgstr ""
+msgstr "除了此设备，Quiver 还可以把你的应用的存档备份保存在你的 Quiver 账号中，这样重装后或在另一台 Android 设备上都能取回。"
 
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -2521,7 +2521,7 @@ msgstr "选择我的 Quiver Launcher 3 文件夹…"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Choose save folder"
-msgstr ""
+msgstr "选择存档文件夹"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
@@ -3169,7 +3169,7 @@ msgstr "开发者会把一些发布版本标记为预发布版本：早期或实
 #. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Device storage › {path}"
-msgstr ""
+msgstr "设备存储 › {path}"
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -4197,7 +4197,7 @@ msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "If the app saves somewhere else, choose that folder."
-msgstr ""
+msgstr "如果应用把存档保存在别处，请选择那个文件夹。"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "If you installed it and are happy to accept the risk, you can keep using it; otherwise, remove it and install an available release instead."
@@ -6657,7 +6657,7 @@ msgstr "Quiver 会在游玩后、更新前和卸载前备份你的存档。此�
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
-msgstr ""
+msgstr "Quiver 会在你游玩回来时、更新前和卸载前备份你的存档。此设备上保留最新的 10 个。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
@@ -6741,7 +6741,7 @@ msgstr "Quiver 在你的游戏文件夹中没有找到。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
-msgstr ""
+msgstr "Quiver 还不知道此应用把存档保存在哪里。如果应用提供了存档文件夹，请选择它。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
@@ -6892,7 +6892,7 @@ msgstr "Quiver 需要目录才能知道它们的系统。联网后请重试。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
-msgstr ""
+msgstr "Quiver 需要你的同意才能读取此文件夹。Android 称之为“所有文件访问权限”。Quiver 只把它用于你的应用的存档文件夹。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
@@ -8467,7 +8467,7 @@ msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Stop using this folder"
-msgstr ""
+msgstr "停止使用此文件夹"
 
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
@@ -8725,7 +8725,7 @@ msgstr "无论如何，应用的开发者都能看到。"
 #. Android: the folder an app offers in the file picker, before the player picked it
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "The app's own folder"
-msgstr ""
+msgstr "应用自己的文件夹"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
@@ -9068,7 +9068,7 @@ msgstr "此应用未安装在这台电脑上。安装后即可恢复副本。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr ""
+msgstr "此应用把存档保存在只有它自己能访问的位置，所以 Android 需要你选择一次文件夹。在文件选择器中打开菜单，点按此应用的名称，然后点按“使用此文件夹”。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

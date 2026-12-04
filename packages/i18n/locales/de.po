@@ -1501,7 +1501,7 @@ msgstr "Erlauben"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Allow in Android settings"
-msgstr ""
+msgstr "In den Android-Einstellungen erlauben"
 
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
@@ -1548,7 +1548,7 @@ msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
-msgstr ""
+msgstr "Android hält die Dateien jeder App unter Verschluss. Manche Apps bieten ihren Ordner in der Android-Dateiauswahl an: Öffne dort das Menü und suche nach dem Namen der App. Ist er nicht dabei, kann Quiver die Spielstände dieser App noch nicht sichern."
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
@@ -1994,7 +1994,7 @@ msgstr ""
 #. Settings on Android: description under the Saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
-msgstr ""
+msgstr "Außer auf diesem Gerät kann Quiver die Spielstand-Sicherungen deiner Apps in deinem Quiver-Konto aufbewahren, damit du sie nach einer Neuinstallation oder auf einem anderen Android-Gerät zurückbekommst."
 
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -2521,7 +2521,7 @@ msgstr "Meinen Quiver Launcher 3-Ordner wählen…"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Choose save folder"
-msgstr ""
+msgstr "Spielstand-Ordner wählen"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
@@ -3169,7 +3169,7 @@ msgstr "Entwickler markieren manche Versionen als Vorschauversionen: frühe oder
 #. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Device storage › {path}"
-msgstr ""
+msgstr "Gerätespeicher › {path}"
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -4197,7 +4197,7 @@ msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "If the app saves somewhere else, choose that folder."
-msgstr ""
+msgstr "Wenn die App woanders speichert, wähle diesen Ordner."
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "If you installed it and are happy to accept the risk, you can keep using it; otherwise, remove it and install an available release instead."
@@ -6657,7 +6657,7 @@ msgstr "Quiver sichert deine Spielstände nach dem Spielen, vor einem Update und
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
-msgstr ""
+msgstr "Quiver sichert deine Spielstände, wenn du vom Spielen zurückkommst, vor einem Update und vor der Deinstallation. Die neuesten 10 bleiben auf diesem Gerät."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
@@ -6741,7 +6741,7 @@ msgstr "Quiver hat in deinen Spieleordnern keine gefunden."
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
-msgstr ""
+msgstr "Quiver weiß noch nicht, wo diese App speichert. Wähle ihren Spielstand-Ordner, falls die App einen anbietet."
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
@@ -6892,7 +6892,7 @@ msgstr "Quiver braucht den Katalog, um ihr System zu kennen. Versuche es erneut,
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
-msgstr ""
+msgstr "Quiver braucht deine Erlaubnis, um diesen Ordner zu lesen. Android nennt das „Zugriff auf alle Dateien“. Quiver nutzt ihn nur für die Spielstand-Ordner deiner Apps."
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
@@ -8467,7 +8467,7 @@ msgstr ""
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Stop using this folder"
-msgstr ""
+msgstr "Diesen Ordner nicht mehr verwenden"
 
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
@@ -8725,7 +8725,7 @@ msgstr "Der Entwickler der App sieht sie in jedem Fall."
 #. Android: the folder an app offers in the file picker, before the player picked it
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "The app's own folder"
-msgstr ""
+msgstr "Der eigene Ordner der App"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
@@ -9068,7 +9068,7 @@ msgstr "Diese App ist auf diesem Computer nicht installiert. Installiere sie, um
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr ""
+msgstr "Diese App bewahrt ihre Spielstände dort auf, wo nur sie hinkommt. Deshalb bittet Android dich, den Ordner einmal auszuwählen. Öffne in der Dateiauswahl das Menü, tippe auf den Namen dieser App und dann auf „Diesen Ordner verwenden“."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."
