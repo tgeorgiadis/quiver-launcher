@@ -15,7 +15,7 @@ import { native, type Config, type Installed, type PrepareFailed, type PreparePr
 import { Recovery } from "./recovery";
 import { assetFilterFor, bestAssets, formatChoices, installable, installedFormat, installFormat, installPreference, isMsi, keepFormat, pickedBefore, releaseFor, wantedFiles, type InstallPreference, type LinuxFormat } from "./assets";
 import { cameAfter, fromSite, scanAsks, installedFile, insteadOf, newestUnblocked, sameChecksum, unverifiedFile, versionLabel, withdrawnAsBlocked } from "./versions";
-import { captureError, captureFailure, failureKind, Problem, reasonOf, reportStartupFailure, setTelemetryAppsDir, setTelemetryAppsFolders, telemetryChoice, track, type TelemetryContext } from "./telemetry";
+import { captureError, captureFailure, captureSetupFailure, failureKind, Problem, reasonOf, reportStartupFailure, setTelemetryAppsDir, setTelemetryAppsFolders, telemetryChoice, track, type TelemetryContext } from "./telemetry";
 import { appsDueToday, appsOnComputer, librarySummary } from "./usage-summary";
 import { AccountProvider, useAccount } from "./account";
 import { applyServer, applyServerCollections, changesFrom, hasFilters, joinAccount, matches, newKey, reordered, syncableCustom, withoutApp, type Collection } from "./sync";
@@ -3435,6 +3435,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
                 if (failed.stopped) return void (setPreparing(null), resolve(false));
                 // It says which file is wrong: that one is asked for again, and Play goes on from there.
                 const { wrong } = failed;
+                // Any other way it ends is one to look into: reported with its last lines, as the player sees them.
+                if (!wrong) captureSetupFailure({ ...playedRef(ref, install.version), wine: Boolean(install.wine) }, failed);
                 if (wrong) {
                   setPreparing(null);
                   setInstalls((i) => (i[id] ? { ...i, [id]: withWrongInput(catalog[id], i[id], wrong) } : i));
