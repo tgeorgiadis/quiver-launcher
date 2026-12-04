@@ -330,7 +330,7 @@ export function ShareSetupPrompt({ entry, install, onSignIn }: { entry: Entry; i
   if (own) {
     const sent = fullDate(own.sentAt);
     return (
-      <section className="panel content-panel correction-prompt" aria-label={t`Your setup`}>
+      <section className="panel content-panel share-setup-panel" aria-label={t`Your setup`}>
         <div className={`correction-status ${own.status === "approved" ? "done" : own.status}`}>
           <p className={own.status === "new" ? "muted" : undefined}>
             {own.status === "new"
@@ -352,7 +352,7 @@ export function ShareSetupPrompt({ entry, install, onSignIn }: { entry: Entry; i
   }
   if (!asksForSetup(entry, install, config.os, settings.shareSetupHidden)) return share.dialog;
   return (
-    <section className="panel content-panel correction-prompt share-setup-prompt" aria-label={t`Share your setup`}>
+    <section className="panel content-panel share-setup-panel share-setup-prompt" aria-label={t`Share your setup`}>
       <p>
         <Trans>No easy setup yet. Got it running? Share how, and Quiver sets the next player up.</Trans>
       </p>

@@ -1385,6 +1385,10 @@ button.download { width: 100%; text-align: left; }
 .share-setup-adds { display: flex; flex-wrap: wrap; gap: 10px; }
 .share-setup-dialog .share-setup-adds .button { display: inline-flex; flex: 1 1 180px; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 12px; font-size: 13px; }
 .share-setup-reading { margin: 0; }
+/* Laid out as the correction panel it sits under, under its own name: that one is only there once the player has reported something. */
+.share-setup-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding-block: 14px; }
+.share-setup-panel p { margin: 0; }
+.share-setup-panel .link-button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .share-setup-prompt .row { align-items: center; gap: 14px; }
 .share-setup-prompt .button { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; }
 .share-setup-prompt .link-button { flex: none; width: auto; padding: 0; background: none; }
