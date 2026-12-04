@@ -486,7 +486,7 @@ export function OwnCopyPrompt() {
               </button>
             )}
             {/* A port Quiver starts with its data in a folder of its own, not yet built there: a setup done in the port's own window isn't what it starts with. */}
-            {file.notSetUp && <p className="muted small own-copy-not-set-up">{t`Quiver's copy of ${name} isn't set up yet, so it needs your copy of the game, even if you set it up somewhere else before.`}</p>}
+            {file.notSetUp && <p className="muted small own-copy-not-set-up">{t`Quiver's copy of ${name} isn't set up yet, so it needs this from you, even if you set the game up somewhere else before.`}</p>}
             {!asking.fileId && placedCount + queue.length > 1 && <p className="muted small">{t`${placedCount + 1} of ${placedCount + queue.length}`}</p>}
           </>
         )}

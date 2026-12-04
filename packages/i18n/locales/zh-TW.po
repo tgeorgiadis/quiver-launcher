@@ -6924,7 +6924,7 @@ msgid "Quiver's catalog lists this app now, and checks its releases. Switching k
 msgstr "Quiver 的目錄現在已列出此應用程式，並會檢查其版本。切換來源會保留檔案、遊玩時間和你的設定。"
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
-msgid "Quiver's copy of {name} isn't set up yet, so it needs your copy of the game, even if you set it up somewhere else before."
+msgid "Quiver's copy of {name} isn't set up yet, so it needs this from you, even if you set the game up somewhere else before."
 msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
