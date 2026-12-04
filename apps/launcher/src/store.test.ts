@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "@quiverlauncher/api";
-import { mergedInto, sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, launchAcross, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, setupAsked, versionKnown, type ImportedApp, type LibraryItem } from "./store";
+import { mergedInto, withNewer, sortPlan, systemFolder, appsRightIn, consoleFolderChoice, consoleFolderChoices, consoleHome, consoleHomePath, wholePath, withOwnConsoles, adoptedInstall, launchAcross, appRef, appsFolders, groupFolder, joinPath, rootOf, unsortedApps, folderClash, keptWhereTheyAre, ownedBy, bringsAlong, catalogMatch, declinedUpdate, earlyGet, earlyGetOffer, earlyKey, earlyOffer, earlyRelease, earlyUpdate, filesAddable, folderNameOf, renamable, folderGone, forHereKey, hasUpdate, importedPlaylists, importedTags, removedTags, withAllTags, withReplaced, markedInApps, retagged, withOldPictures, installFiles, keptInstall, locatable, looseInstalls, mayUpdate, movableApps, movedInside, noProgram, notOfferedYet, oncePerFolder, twinsOf, withCopiesIn, withTwins, playedRef, relocatedInstall, skipped, uniqueFiles, updateFor, mainRelease, onlyPrereleases, updatesOf, usableCatalog, wantsPrereleases, withEarlyFor, withMainRelease, withPrereleases, installedAs, setupAsked, versionKnown, type ImportedApp, type LibraryItem } from "./store";
 import type { OldApp, OldFilter } from "./native";
 
 const entry = {
@@ -1073,5 +1073,19 @@ describe("mergedInto", () => {
     expect(catalog[entry.id].tags).toEqual(["n64"]);
     const other = { ...entry, id: "entry_other", slug: "other" } as Entry;
     expect(mergedInto(catalog, [other])[other.id]).toEqual(other);
+  });
+  // A Discover shelf kept by the site from before an app got its disc image setup undid the setup its page brought.
+  it("keeps a copy changed later over an older one from a kept page", () => {
+    const setup = { ...entry, changedAt: 200, launcher: { ...entry.launcher, setupFiles: [{ id: "game", label: "Game", env: "GAME_ISO", extensions: ["iso"], accepted: [] }] } } as Entry;
+    const stale = { ...entry, changedAt: 100 } as Entry;
+    const known = { [entry.id]: setup };
+    expect(mergedInto(known, [stale])).toBe(known);
+    expect(withNewer(setup, stale)).toBe(setup);
+    // Newer, or either without the stamp (from before the site sent it): laid over as before.
+    const newer = { ...entry, changedAt: 300 } as Entry;
+    expect(mergedInto(known, [newer])[entry.id].changedAt).toBe(300);
+    expect(withNewer(setup, newer).launcher.setupFiles).toBeUndefined();
+    expect(mergedInto(known, [entry])[entry.id].launcher.setupFiles).toBeUndefined();
+    expect(withNewer(entry, stale).changedAt).toBe(100);
   });
 });

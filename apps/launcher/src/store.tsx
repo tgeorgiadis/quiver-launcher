@@ -1177,12 +1177,20 @@ export function mergedInto(catalog: Record<string, CatalogEntry>, entries: Entry
   let next: Record<string, CatalogEntry> | undefined;
   for (const e of entries) {
     const was = (next ?? catalog)[e.id];
-    if (was && (Object.keys(e) as (keyof Entry)[]).every((k) => sameValue(was[k], e[k]))) continue;
+    if (was && (older(e, was) || (Object.keys(e) as (keyof Entry)[]).every((k) => sameValue(was[k], e[k])))) continue;
     next ??= { ...catalog };
     next[e.id] = { ...was, ...e };
   }
   return next ?? catalog;
 }
+/**
+ * Whether `e` is an older copy of the app than `was`: the site keeps a page of the catalog up to half an hour, so a
+ * shelf or Browse page can carry an app as it was before a change its own page already brought (a new setup, a
+ * start program), and laying that over it would undo the change until the app's page was opened again.
+ */
+export const older = (e: Entry, was: Entry | undefined) => e.changedAt !== undefined && was?.changedAt !== undefined && e.changedAt < was.changedAt;
+/** What's kept of an app with `e` laid over it, unless `e` is an older copy (`older`). */
+export const withNewer = <T extends Entry>(was: CatalogEntry | undefined, e: T): CatalogEntry => (was && older(e, was) ? was : { ...was, ...e });
 const sameValue = (a: unknown, b: unknown) => a === b || (typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
 
 /** Entries as they're kept: each the site's own. The same object when none had the player's choice in it. */
@@ -3107,14 +3115,14 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     setNotice,
     add: (entry) => add(entry),
     addToLibrary(entry) {
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       if (!library.some((i) => i.id === entry.id)) track("app_added", { kind: "catalog", slug: entry.slug });
       add(entry);
       const name = entry.projectName;
       setNotice(t`${name} is in your library.`);
     },
     addAllToLibrary(entries) {
-      setCatalog((c) => ({ ...c, ...Object.fromEntries(entries.map((e) => [e.id, { ...c[e.id], ...e }])) }));
+      setCatalog((c) => ({ ...c, ...Object.fromEntries(entries.map((e) => [e.id, withNewer(c[e.id], e)])) }));
       for (const entry of entries) {
         if (library.some((i) => i.id === entry.id)) continue;
         track("app_added", { kind: "catalog", slug: entry.slug });
@@ -3180,7 +3188,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     switchToCatalog(id, entry) {
       const old = library.find((i) => i.id === id);
       if (!(old?.custom || old?.local) || library.some((i) => i.id === entry.id)) return;
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       const synced = userId ?? old.account;
       const moved: LibraryItem = {
         id: entry.id,
@@ -3314,7 +3322,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       // The player asks to choose where each new app goes: whichever button this came from, the folder first.
       const desktop = config.os !== "android" && config.os !== "ios";
       if (settings.askWhereToInstall && desktop && !installs[entry.id] && !options?.to && !isLocal(entry.id)) return askPlace(entry, release, options);
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       add(entry);
       await installEntry(entry, release, { pin: options?.pin, unverified: options?.unverified || Boolean(options?.blocked), blocked: options?.blocked, asset: options?.asset, platform: options?.platform, to: options?.to, early: options?.early, setups: options?.setups });
     },
@@ -3554,7 +3562,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const install = found && adoptedInstall({ name, provider: "github", dir: path, version: found.version, program: found.program ?? undefined }, catalog[entry.id] ?? entry, config.os);
       if (!install) return setNotice(t`That folder doesn't have an installed app in it.`, { stays: true });
       // From its page it may not be in the library yet.
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       add(entry);
       // Anything installed here while the player was choosing stays.
       setInstalls((i) => ({ ...i, [entry.id]: i[entry.id] === was ? relocatedInstall(was, install) : i[entry.id] }));
