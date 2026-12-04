@@ -2187,7 +2187,7 @@ export function Popover({
             aria-label={panelLabel ?? label}
             style={
               sheet && at.beside
-                ? { left: at.beside.left, top: at.beside.top, maxWidth: `calc(${window.innerWidth / zoom()}px - ${at.beside.left + 12}px)`, maxHeight: `calc(${window.innerHeight / zoom()}px - ${at.beside.top + 12}px)`, overflowY: "auto" }
+                ? { left: at.beside.left, top: at.beside.top, maxWidth: `calc(${window.innerWidth / zoom()}px - ${at.beside.left + 12}px)`, maxHeight: `calc(${window.innerHeight / zoom()}px - ${at.beside.top + 12}px - max(env(safe-area-inset-bottom, 0px), var(--pad-hints, 0px)))`, overflowY: "auto" }
                 : sheet
                 ? { left: "auto", right: 12, top: "50%", transform: "translateY(-50%)", maxHeight: `calc(${window.innerHeight / zoom()}px - 24px)`, overflowY: "auto" }
                 : at.point
