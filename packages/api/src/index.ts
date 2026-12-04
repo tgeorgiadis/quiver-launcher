@@ -21,13 +21,17 @@ export type InstallSettings = {
   saves?: SaveSettings;
 };
 
-/** One place an app keeps saves: `path` under `root` (the app's folder, or one of the system's folders for apps' data). */
+/**
+ * One place an app keeps saves: `path` under `root` (the app's folder, or one of the system's folders for apps' data).
+ * Android has two roots of its own, always with `os: ["android"]`: "storage" is the device's shared storage, and
+ * "picked" is the folder the app itself offers Android's file picker.
+ */
 export type SaveLocation = {
-  root: "app" | "data" | "config" | "localData" | "documents" | "home";
+  root: "app" | "data" | "config" | "localData" | "documents" | "home" | "storage" | "picked";
   /** A folder, a file, or files matching one `*` in the last part ("saves/*.sav"). */
   path: string;
-  /** The systems it applies to; every system when missing. */
-  os?: ("windows" | "linux" | "macos")[];
+  /** The systems it applies to; Windows, Linux and macOS when missing. */
+  os?: ("windows" | "linux" | "macos" | "android")[];
   /** "settings": the app's settings rather than progress. */
   kind?: "settings";
 };

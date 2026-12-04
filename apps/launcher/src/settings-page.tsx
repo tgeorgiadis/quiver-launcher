@@ -31,7 +31,7 @@ import { GithubTokenSetting } from "./github-token";
 import { GitlabTokenSetting } from "./gitlab-token";
 import { RepositoryTokens } from "./repository-tokens";
 import { TelemetrySetting } from "./telemetry-ui";
-import { savesOn } from "./saves";
+import { savesOn, savesOnComputer } from "./saves";
 import { CloudSavesSettings } from "./cloud-saves-page";
 import { CacheSettingsSection } from "./cache-page";
 import { SyncFolderSettings } from "./sync-folder-page";
@@ -343,7 +343,11 @@ function CloudSavesPart({ shown }: { shown?: boolean }) {
   return (
     <SubSection ref={part} icon={<Save size={17} aria-hidden="true" />} title={t({ message: "Saves", comment: "Heading in Settings → Apps: where apps' save backups are also kept: with the player's account (Cloud saves), and a sync folder of their own" })}
       summary={t({ message: "Back up and sync your saves", comment: "Settings: short description under the Saves heading" })}
-      details={t({ message: "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers.", comment: "Settings: description under the Saves heading, while it's open" })}
+      details={
+        savesOnComputer(config.os)
+          ? t({ message: "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers.", comment: "Settings: description under the Saves heading, while it's open" })
+          : t({ message: "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device.", comment: "Settings on Android: description under the Saves heading, while it's open" })
+      }
     >
       {/* Its two places, each under a heading of its own, as Sync folder has. */}
       <section className="settings-section" aria-label={t`Cloud saves`}>
@@ -355,7 +359,7 @@ function CloudSavesPart({ shown }: { shown?: boolean }) {
         />
         <CloudSavesSettings />
       </section>
-      <SyncFolderSettings />
+      {savesOnComputer(config.os) && <SyncFolderSettings />}
     </SubSection>
   );
 }

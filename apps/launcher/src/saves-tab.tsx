@@ -4,7 +4,7 @@
  * themselves after playing, before an update and before uninstalling (store.tsx).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, CircleCheck, CloudDownload, CloudUpload, FolderInput, FolderOpen, FolderSearch, FolderSync, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { Archive, CircleCheck, CloudDownload, CloudUpload, FolderInput, FolderKey, FolderOpen, FolderSearch, FolderSync, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -12,7 +12,7 @@ import type { Entry } from "@quiverlauncher/api";
 import { sizeLabel } from "./downloads";
 import { native, type SaveBackup, type SavesFolder, type SavesInfo, type SavesLook } from "./native";
 import { restoreFromFolder } from "./sync-folder";
-import { onSavesChanged, reportSaveWarning, savesOf } from "./saves";
+import { onSavesChanged, reportSaveWarning, savesOf, savesOnComputer } from "./saves";
 import { telemetryChoice } from "./telemetry";
 import { fetchCopy, lastSent, restoreBackup, sendBackup, type CloudCopy, type CloudMine } from "./cloud-saves";
 import { useAccount } from "./account";
@@ -40,12 +40,26 @@ export function lookText(look: SavesLook) {
   return t`This app's newest backup is mostly pictures, so it may hold screenshots or textures rather than saves.`;
 }
 
-export const SYSTEM_NAMES: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
+export const SYSTEM_NAMES: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS", android: "Android" };
+
+/**
+ * A save place on Android, as the player would find it: a folder of the device's storage, or one inside the folder
+ * they picked. The path Quiver reads it by there is its own copy's, which would tell them nothing.
+ */
+export function androidPlace(template: string, picked?: string | null) {
+  const [root, ...rest] = template.split("/");
+  const path = rest.join("/");
+  if (root === "storage") return t({ message: `Device storage › ${path}`, comment: "Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save" });
+  const folder = picked || t({ message: "The app's own folder", comment: "Android: the folder an app offers in the file picker, before the player picked it" });
+  return path ? `${folder} › ${path}` : folder;
+}
 
 export const when = (at: number) => new Date(at).toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" });
 
 export function SavesTab({ entry }: { entry: Entry }) {
-  const { installs, catalog, settings, cloudSavesFor, cloudCatchUp, confirmSavePlaces, client } = useLauncher();
+  const { installs, catalog, settings, cloudSavesFor, cloudCatchUp, confirmSavePlaces, client, config } = useLauncher();
+  /** Android keeps an app's files from other apps: the player lets Quiver reach them here first (`info.device`). */
+  const android = config.os === "android";
   const account = useAccount();
   const install = installs[entry.id];
   const known = catalog[entry.id] ?? entry;
@@ -66,7 +80,7 @@ export function SavesTab({ entry }: { entry: Entry }) {
   const [cloudSaid, setCloudSaid] = useState<{ text: string; error?: true } | null>(null);
   const api = cloudSavesFor(entry.id);
   /** The player's sync folder, and its backups of this app (sync-folder.ts); null while they're read. */
-  const folder = settings.syncFolder;
+  const folder = savesOnComputer(config.os) ? settings.syncFolder : undefined;
   const [kept, setKept] = useState<SavesFolder | null>(null);
   /** The folder's backup Restore asks about. */
   const [askingKept, setAskingKept] = useState<string | null>(null);
@@ -176,6 +190,19 @@ export function SavesTab({ entry }: { entry: Entry }) {
       await native.savesRemove(of.id, backup.name);
       return null;
     });
+  /** Android: the folder is picked in Android's own file picker, which an app can offer its files in. */
+  const pick = () =>
+    run(async () => {
+      await native.savesPick(of).catch((e) => {
+        if (e !== "cancelled") throw e;
+      });
+      return null;
+    });
+  const allowFiles = () =>
+    run(async () => {
+      await native.savesFilesAsk(of);
+      return null;
+    });
   const choose = () =>
     run(async () => {
       const path = await native.pickFolder(t`Choose where this app saves`, info.places.find((p) => p.exists)?.path || install?.dir);
@@ -187,7 +214,7 @@ export function SavesTab({ entry }: { entry: Entry }) {
   const fine = () =>
     run(async () => {
       await native.savesFine(of);
-      if (known.slug && !isLocal(entry.id) && telemetryChoice().enabled)
+      if (known.slug && !isLocal(entry.id) && telemetryChoice().enabled && savesOnComputer(config.os))
         void reportSaveWarning(of, known, { warning: native.savesWarning, warned: native.savesWarned, send: (app, report) => client.saveWarning(app, report) }).catch(() => {});
       return null;
     });
@@ -200,7 +227,7 @@ export function SavesTab({ entry }: { entry: Entry }) {
    * Whether the player says if this app's saves load on any system: only when the catalog doesn't say (yes or no), and
    * cloud saves or a sync folder could bring them a copy made on another system.
    */
-  const asksAnywhere = known.launcher?.saves?.crossPlatform === undefined && (cloudOn || Boolean(folder));
+  const asksAnywhere = !android && known.launcher?.saves?.crossPlatform === undefined && (cloudOn || Boolean(folder));
   const setAnywhere = (anywhere: boolean) =>
     run(async () => {
       await native.savesAnywhere(of, anywhere);
@@ -214,7 +241,9 @@ export function SavesTab({ entry }: { entry: Entry }) {
         ? t`From Quiver's catalog.`
         : info.from === "found"
           ? t`Quiver saw the app save here.`
-          : t`Quiver doesn't know where this app saves yet. Play it once, or choose the folder.`;
+          : android
+            ? t`Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one.`
+            : t`Quiver doesn't know where this app saves yet. Play it once, or choose the folder.`;
 
   /** The account's side: what's kept there for this app, and the switch for it. */
   function cloudPart() {
@@ -433,14 +462,14 @@ export function SavesTab({ entry }: { entry: Entry }) {
         {info.places.map((place) => (
           <div className="save-row" key={place.template}>
             <span className="save-main">
-              <span className="save-path">{place.path || place.template}</span>
-              {!place.exists && (
+              <span className="save-path">{android ? androidPlace(place.template, info.device?.picked) : place.path || place.template}</span>
+              {!place.exists && !android && (
                 <span className="save-note">
                   <Trans>Not there yet. It&apos;s made when the app first saves.</Trans>
                 </span>
               )}
             </span>
-            {place.exists && (
+            {place.exists && !android && (
               <button className="save-button" onClick={() => void native.savesOpen(of, place.template).catch(failed)}>
                 <FolderOpen size={14} aria-hidden="true" /> <Trans>Open folder</Trans>
               </button>
@@ -448,16 +477,38 @@ export function SavesTab({ entry }: { entry: Entry }) {
           </div>
         ))}
         <p className="muted save-source">{source}</p>
+        {info.device?.needsFiles && (
+          <div className="save-look" role="note">
+            <p className="save-said">
+              <Trans>Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps&apos; save folders.</Trans>
+            </p>
+            <button className="panel-action opens" disabled={busy} onClick={allowFiles}>
+              <FolderKey size={16} aria-hidden="true" /> <Trans>Allow in Android settings</Trans>
+            </button>
+          </div>
+        )}
+        {info.device?.needsPick && (
+          <div className="save-look" role="note">
+            <p className="save-said">
+              <Trans>This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app&apos;s name, then “Use this folder”.</Trans>
+            </p>
+          </div>
+        )}
+        {android && info.from === "none" && (
+          <p className="save-note">
+            <Trans>Android keeps each app&apos;s files to itself. Some apps offer their folder in Android&apos;s file picker: open its menu and look for the app&apos;s name. If it isn&apos;t there, Quiver can&apos;t back up this app&apos;s saves yet.</Trans>
+          </p>
+        )}
         {info.look && (
           <div className="save-look" role="note" aria-label={t`These may not be only saves`}>
             <p className="save-said">{lookText(info.look)}</p>
             <p className="save-note">
-              <Trans>Open the folder to check. If the app saves somewhere else, choose that folder.</Trans>
+              {android ? <Trans>If the app saves somewhere else, choose that folder.</Trans> : <Trans>Open the folder to check. If the app saves somewhere else, choose that folder.</Trans>}
             </p>
           </div>
         )}
-        <button className="panel-action opens" disabled={busy} onClick={choose}>
-          <FolderSearch size={16} aria-hidden="true" /> <Trans>Choose folder</Trans>
+        <button className="panel-action opens" disabled={busy} onClick={android ? pick : choose}>
+          <FolderSearch size={16} aria-hidden="true" /> {android ? <Trans>Choose save folder</Trans> : <Trans>Choose folder</Trans>}
         </button>
         {info.look && !info.look.reasons.includes("tooBig") && (
           <button className="panel-action" disabled={busy} onClick={fine}>
@@ -475,7 +526,11 @@ export function SavesTab({ entry }: { entry: Entry }) {
           <Trans>Backups</Trans>
         </h4>
         <p className="muted save-source">
-          <Trans>Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer.</Trans>
+          {android ? (
+            <Trans>Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device.</Trans>
+          ) : (
+            <Trans>Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer.</Trans>
+          )}
         </p>
         <button className="panel-action" disabled={busy} onClick={backUp}>
           <Archive size={16} aria-hidden="true" /> <Trans>Back up now</Trans>

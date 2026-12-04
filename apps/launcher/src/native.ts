@@ -360,6 +360,15 @@ export type SavesInfo = {
   anywhere?: boolean;
   /** Signs that the places hold more than saves, for the tab to ask about (saves.rs `looks`). */
   look?: SavesLook | null;
+  /** Android only: what stands between Quiver and the app's saves, which Android keeps from other apps. */
+  device?: {
+    /** A place is in the device's shared storage, and Quiver may not read it yet (all files access). */
+    needsFiles: boolean;
+    /** A place is in the folder the app offers Android's file picker, and none is picked (or Android took it back). */
+    needsPick: boolean;
+    /** The picked folder's name. */
+    picked?: string | null;
+  };
 };
 /** Signs that a backup holds more than saves, and what filled it most. */
 export type SavesLook = { reasons: ("big" | "many" | "media" | "tooBig")[]; bytes: number; files: number; kinds: { ext: string; share: number }[] };
@@ -465,6 +474,10 @@ export const native = {
   savesRemove: (id: string, name: string) => invoke<void>("saves_remove", { id, name }),
   /** The folder the player says an app saves in, or none to go back to Quiver's choice. */
   savesChoose: (of: SavesOf, path?: string) => invoke<SavesInfo | null>("saves_choose", { of, path }),
+  /** Android: asks the player to let Quiver read the device's shared storage. Resolves once they're back. */
+  savesFilesAsk: (of: SavesOf) => invoke<SavesInfo | null>("saves_files_ask", { of }),
+  /** Android: the player picks the app's save folder in Android's file picker. Rejects with "cancelled" when they back out. */
+  savesPick: (of: SavesOf) => invoke<SavesInfo | null>("saves_pick", { of }),
   savesOpen: (of: SavesOf, template: string) => invoke<void>("saves_open", { of, template }),
   /** Before an app starts: notes what's in its likely save places, so `savesPlayed` can tell where it saved. */
   savesWatch: (of: SavesOf) => invoke<void>("saves_watch", { of }),

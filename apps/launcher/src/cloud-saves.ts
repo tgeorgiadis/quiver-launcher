@@ -26,7 +26,7 @@ export type CloudCopy = {
   id: string;
   size: number;
   hash: string;
-  os: "windows" | "linux" | "macos";
+  os: "windows" | "linux" | "macos" | "android";
   device: string;
   files: number;
   version?: string;
@@ -198,8 +198,13 @@ export async function sendBackup(of: SavesOf, entryId: string, backup: SaveBacku
  */
 export const loadsAnywhere = (entry: Pick<Entry, "launcher">, player: boolean | undefined) => entry.launcher?.saves?.crossPlatform ?? player === true;
 
-/** The account's newest copy this computer can use: one from the same system, or any when the app's saves load anywhere. */
-export const usable = (copies: CloudCopy[], os: string, crossPlatform: boolean | undefined) => copies.find((copy) => copy.os === os || crossPlatform === true);
+/**
+ * The account's newest copy this computer can use: one from the same system, or any when the app's saves load
+ * anywhere. Android and the computers stay apart either way: an app's Android build keeps its saves in other places,
+ * so a copy from one has nowhere to go on the other.
+ */
+export const usable = (copies: CloudCopy[], os: string, crossPlatform: boolean | undefined) =>
+  copies.find((copy) => copy.os === os || (crossPlatform === true && (copy.os === "android") === (os === "android")));
 
 /**
  * What to do before an app starts, from the saves here and the account's newest copy.
