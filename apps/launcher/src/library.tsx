@@ -869,11 +869,14 @@ export function LibraryPage({
                     </span>
                   </div>
                   <div className="filter-bar sidebar-filters-foot sidebar-sections">
-                    <span className="view-label">
-                      <Trans comment="Label of how the library is split into sections (by console, say)">Sections</Trans>
+                    {/* Expand/Collapse groups beside the heading, where it fits beside any grouping's name however narrow the list. */}
+                    <span className="sidebar-sections-head">
+                      <span className="view-label">
+                        <Trans comment="Label of how the library is split into sections (by console, say)">Sections</Trans>
+                      </span>
+                      {foldAll(groups.map(([heading]) => heading).filter(Boolean))}
                     </span>
                     <GroupBySelect />
-                    {foldAll(groups.map(([heading]) => heading).filter(Boolean))}
                   </div>
                   <div className="filter-bar sidebar-filters-foot">
                     {/* A playlist of whatever matches these filters, now and later. */}
