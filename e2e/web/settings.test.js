@@ -130,6 +130,28 @@ test("Settings' list stays on the screen as the page scrolls, in a window with j
   }
 });
 
+test("beside Settings' parts list, a long line in its column wraps, and the open part stays in the window", async () => {
+  // 4.1.0's "Send usage data" sat loose under General's list, and its one-line description stretched the list's column
+  // so far that the open part went off a 1460px window (a 4K screen at 150%).
+  const s2 = await openApp({ state: installed, width: 1460, height: 900 });
+  try {
+    await s2.page.locator(".topbar button[aria-label='Settings']").click();
+    await s2.page.locator('.settings-nav [data-section="general"]').click();
+    await s2.page.locator(".settings-pane[data-side-mode] .settings-side-item").first().hover();
+    await s2.page.locator(".settings-section[data-side-open]").waitFor();
+    const [list, right] = await s2.app.execute(() => {
+      const loose = document.createElement("p");
+      loose.textContent = "A setting left loose in the pane, with a description far longer than the list is wide. ".repeat(4);
+      document.querySelector(".settings-pane").append(loose);
+      return [document.querySelector(".settings-side-list").getBoundingClientRect().width, document.querySelector(".settings-section[data-side-open]").getBoundingClientRect().right];
+    });
+    assert.ok(list <= 380, `the list ${list}px wide`);
+    assert.ok(right <= 1460, `the open part ends at ${right}px`);
+  } finally {
+    await s2.close();
+  }
+});
+
 test("Downloads, and every section of Settings", async () => {
   assert.equal(await open('button[aria-label="Downloads"]'), "page: Downloads");
   await everything("Downloads");

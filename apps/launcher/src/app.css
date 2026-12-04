@@ -4204,6 +4204,8 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .settings-pane[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, 1fr); }
 /* Beside the list: the open part's settings on one rounded grey box, as in one column, and at most twice the list's width. */
 .settings-pane:not(.settings-results)[data-side-mode] { grid-template-columns: minmax(max-content, 300px) minmax(320px, var(--side-max, 600px)); justify-content: start; }
+/* The list column as wide as its widest thing, so nothing in it may be wider than 380px: a long translation, or a setting left loose in the pane, wraps rather than pushing the open part off the window (4.1.0's "Send usage data"). */
+.settings-pane:not(.settings-results)[data-side-mode] > :not(.settings-section) { max-width: 380px; }
 .settings-pane:not(.settings-results)[data-side-mode][data-side-box]::before { content: ""; position: absolute; top: calc(var(--side-box-top) - 14px); left: calc(var(--side-box-left) - 12px); width: calc(var(--side-box-width) + 24px); height: calc(var(--side-box-height) + 26px); border-radius: 12px; background: color-mix(in srgb, var(--strong) 4%, transparent); pointer-events: none; }
 /*
  * Beside the pane (data-side-mode), the parts' list is useFolding's own buttons, at the left of the open part: each its
