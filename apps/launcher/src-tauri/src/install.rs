@@ -1458,7 +1458,12 @@ fn unrar_into(file: &Path, out: &Path) -> Result<(), String> {
         // Same rule as enclosed: nothing outside `out`. unrar already reads RAR 4's `\` as a folder.
         let inside = entry.filename.components().all(|c| matches!(c, std::path::Component::Normal(_)));
         archive = if entry.is_file() && inside {
-            header.extract_with_base(out).map_err(text)?
+            let path = out.join(&entry.filename);
+            let next = header.extract_with_base(out).map_err(text)?;
+            // unrar keeps a file's read-only flag from the archive, which then can't be replaced by an update or
+            // cleared away (an unpacked copy) on Windows: what Quiver unpacks is the player's to change.
+            writable(&path);
+            next
         } else {
             header.skip().map_err(text)?
         };
@@ -2581,6 +2586,23 @@ mod tests {
         assert_eq!(fs::read(out.join("Game/Game.exe")).unwrap(), b"Game\\Game.exe");
         assert_eq!(fs::read(out.join("Game/data/level.bin")).unwrap(), b"Game\\data\\level.bin");
         assert!(!dir.path().join("escaped.txt").exists());
+    }
+
+    #[test]
+    #[cfg(not(target_os = "android"))]
+    fn a_rar_unpacks_its_files_writable() {
+        // A RAR 4 holding game.z64 ("a rom") stored with Windows' read-only attribute, as some RARs keep it.
+        let rar = "526172211a0700cf907300000d0000000000000038d774008028000500000005000000026dd051440000005a143008002100000067616d652e7a36346120726f6dc43d7b00400700";
+        let bytes: Vec<u8> = (0..rar.len()).step_by(2).map(|i| u8::from_str_radix(&rar[i..i + 2], 16).unwrap()).collect();
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("game.rar");
+        fs::write(&file, bytes).unwrap();
+        let out = dir.path().join("out");
+        extract(&file, "game.rar", &out).unwrap();
+        let unpacked = out.join("game.z64");
+        assert_eq!(fs::read(&unpacked).unwrap(), b"a rom");
+        assert!(!fs::metadata(&unpacked).unwrap().permissions().readonly());
+        fs::remove_dir_all(&out).unwrap();
     }
 
     #[test]

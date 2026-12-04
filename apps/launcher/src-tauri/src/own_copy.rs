@@ -378,11 +378,11 @@ pub fn packed(file: &SetupFile, path: &Path) -> bool {
 /// the error says so for the player, and nothing is left unpacked.
 pub fn unpack(file: &SetupFile, archive: &Path, into: &Path) -> Result<Vec<Found>, String> {
     if into.symlink_metadata().is_ok() {
-        fs::remove_dir_all(into).map_err(|e| format!("Couldn't clear away the copy unpacked before: {e}"))?;
+        clear_away(into).map_err(|e| format!("Couldn't clear away the copy unpacked before: {e}"))?;
     }
     let name = archive.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let failed = |text: String| {
-        let _ = fs::remove_dir_all(into);
+        let _ = clear_away(into);
         text
     };
     crate::install::extract(archive, &name, into).map_err(|e| failed(format!("Couldn't unpack that compressed file: {e}")))?;
@@ -422,21 +422,66 @@ fn inside(wanted: &[String], dir: &Path, depth: usize, found: &mut Vec<Found>) {
 }
 
 /// After `place`: a copy unpacked from an archive (in `unpacked_dir`) that went where the app reads it is there now,
-/// a hard link or a copy of its own, so the unpacked one goes. One the app is only told of (by flag or variable), or
-/// picks itself, stays where it was unpacked, and that's where it's placed.
+/// a hard link or a copy of its own, so the unpacked one goes, and with it the folder of unpacked copies when no other
+/// copy is in it. One the app is only told of (by flag or variable), or picks itself, stays where it was unpacked, and
+/// that's where it's placed. A copy from anywhere else takes the place of one unpacked for it before, which goes too.
 pub fn settle(file: &SetupFile, copy: &Path, app: &Path, placed: Option<PathBuf>) -> Option<PathBuf> {
     let Ok(dir) = unpacked_dir(file, app) else { return placed };
-    if !copy.starts_with(&dir) {
-        return placed;
+    let placed = match placed {
+        None if copy.starts_with(&dir) => return Some(copy.to_path_buf()),
+        Some(to) if to.starts_with(&dir) => return Some(to),
+        placed => placed,
+    };
+    // Nothing the copy is read from is in it now: what it was placed from is a hard link or a copy away from it.
+    let _ = clear_away(&dir);
+    placed
+}
+
+/// What was unpacked for a copy, taken away when the player doesn't go on with it (closes Quiver's questions about the
+/// copy without one placed, or says it's set up their own way): unless `keep`, the copy the game has now, is in it.
+pub fn drop_unpacked(file: &SetupFile, app: &Path, keep: Option<&Path>) -> Result<(), String> {
+    let dir = unpacked_dir(file, app)?;
+    if keep.is_some_and(|k| !k.as_os_str().is_empty() && k.starts_with(&dir)) {
+        return Ok(());
     }
-    match placed {
-        Some(to) => {
-            if !to.starts_with(&dir) {
-                let _ = fs::remove_dir_all(&dir);
-            }
-            Some(to)
+    clear_away(&dir).map_err(|e| format!("Couldn't clear away the copy unpacked from its compressed file: {e}"))
+}
+
+/// Takes away `dir`, a folder in the folder of unpacked copies (`UNPACKED`), and that folder too when it's left empty.
+/// Read-only files in it go as well (a RAR unpacks some read-only, which Windows won't remove otherwise). Links in it
+/// go as links: what they lead to is never touched. Nothing at all goes outside the folder of unpacked copies.
+fn clear_away(dir: &Path) -> io::Result<()> {
+    let Some(parent) = dir.parent().filter(|p| p.file_name().is_some_and(|n| n == UNPACKED)) else {
+        return Err(io::Error::other("not an unpacked copy"));
+    };
+    let result = match dir.symlink_metadata() {
+        Ok(_) if is_link(dir) => remove_link(dir).map_err(io::Error::other),
+        Ok(_) => {
+            unlock(dir);
+            fs::remove_dir_all(dir)
         }
-        None => Some(copy.to_path_buf()),
+        Err(_) => Ok(()),
+    };
+    // Only when empty: another copy the app takes may still be unpacked there.
+    if !is_link(parent) {
+        let _ = fs::remove_dir(parent);
+    }
+    result
+}
+
+/// Clears the read-only flag on everything in `dir`, without following links out of it.
+fn unlock(dir: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if is_link(&path) {
+            continue;
+        }
+        if path.is_dir() {
+            unlock(&path);
+        } else {
+            crate::install::writable(&path);
+        }
     }
 }
 
@@ -1150,8 +1195,49 @@ mod tests {
         assert_eq!(placed, app.join("baserom.us.z64"));
         assert_eq!(fs::read(&placed).unwrap(), rom());
         assert!(!into.exists());
+        // No other copy unpacked: the folder they're unpacked into goes too, leaving the game's folder as it was.
+        assert!(!app.join(UNPACKED).exists());
         // The player's archive is theirs: never touched.
         assert!(archive.is_file());
+    }
+
+    #[test]
+    fn what_was_unpacked_goes_when_the_player_doesnt_go_on_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("app");
+        fs::create_dir_all(&app).unwrap();
+        let archive = dir.path().join("game.zip");
+        zip_of(&archive, &[("Game.z64", &rom()), ("docs/readme.txt", b"hi")]);
+        let (file, other) = (rom_file(&sha1_of(&rom())), SetupFile { id: "other".into(), ..rom_file("x") });
+        let into = unpacked_dir(&file, &app).unwrap();
+        unpack(&file, &archive, &into).unwrap();
+        // Another copy the app takes, unpacked too, stays.
+        let theirs = unpacked_dir(&other, &app).unwrap();
+        unpack(&other, &archive, &theirs).unwrap();
+        // Read-only, as a RAR can unpack it: it goes all the same.
+        let mut ro = fs::metadata(into.join("Game.z64")).unwrap().permissions();
+        ro.set_readonly(true);
+        fs::set_permissions(into.join("Game.z64"), ro).unwrap();
+        // A file outside, linked from what was unpacked: the link goes, never the file.
+        let outside = dir.path().join("keep.txt");
+        fs::write(&outside, b"mine").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, into.join("docs/link")).unwrap();
+        // The game's copy is in it: it stays.
+        drop_unpacked(&file, &app, Some(&into.join("Game.z64"))).unwrap();
+        assert!(into.join("Game.z64").is_file());
+        drop_unpacked(&file, &app, Some(&dir.path().join("elsewhere.z64"))).unwrap();
+        assert!(!into.exists());
+        assert!(theirs.is_dir() && app.join(UNPACKED).is_dir());
+        assert_eq!(fs::read(&outside).unwrap(), b"mine");
+        // A copy from elsewhere placed in its stead: the one unpacked before for it goes, and the folder with the last.
+        let elsewhere = dir.path().join("Other.z64");
+        fs::write(&elsewhere, rom()).unwrap();
+        assert_eq!(settle(&other, &elsewhere, &app, Some(app.join("x.z64"))), Some(app.join("x.z64")));
+        assert!(!app.join(UNPACKED).exists());
+        assert!(archive.is_file() && elsewhere.is_file() && app.is_dir());
+        // Nothing unpacked: nothing to do.
+        drop_unpacked(&file, &app, None).unwrap();
     }
 
     #[test]

@@ -2537,6 +2537,16 @@ async fn unpack_copy(app: tauri::AppHandle, folder: String, dir: Option<String>,
     .map_err(|e| e.to_string())?
 }
 
+/// Takes away what unpack_copy unpacked for a copy the player didn't go on with, unless `keep` (the copy the game has
+/// now) is in it. The archive the player chose is theirs and is never touched.
+#[tauri::command]
+async fn drop_unpacked_copy(app: tauri::AppHandle, folder: String, dir: Option<String>, file: own_copy::SetupFile, keep: Option<String>) -> Result<(), String> {
+    let app_dir = present_app_dir(&app.state::<Data>(), &folder, dir)?;
+    tauri::async_runtime::spawn_blocking(move || own_copy::drop_unpacked(&file, &app_dir, keep.as_deref().map(Path::new)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Whether `path` is a copy the app takes, reading it through once.
 #[tauri::command]
 async fn check_copy(app: tauri::AppHandle, file: own_copy::SetupFile, path: String) -> Result<own_copy::Checked, String> {
@@ -3706,6 +3716,7 @@ pub fn run() {
             open_setup_log,
             pick_copy,
             unpack_copy,
+            drop_unpacked_copy,
             check_copy,
             place_copy,
             copy_present,
