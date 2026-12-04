@@ -83,11 +83,24 @@ test("View options stays open as Sticky search bar, Playlists and Layout change"
       .click();
     await page.locator(".library-sidebar").waitFor();
     await stillOpen("Layout List");
+    // The List layout has its own search and its playlists in its Show menu: those sections aren't in it.
+    for (const id of ["search-bar", "playlists"])
+      assert.equal(
+        await panel.locator(`.view-section[data-section='${id}']`).count(),
+        0,
+        `no ${id} in List`,
+      );
     await (await section("layout"))
       .getByRole("button", { name: "Grid", exact: true })
       .click();
     await page.locator(".library-grid").waitFor();
     await stillOpen("Layout Grid");
+    for (const id of ["search-bar", "playlists"])
+      assert.equal(
+        await panel.locator(`.view-section[data-section='${id}']`).count(),
+        1,
+        `${id} back in Grid`,
+      );
     // Escape still closes it, and it doesn't open again by itself.
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);

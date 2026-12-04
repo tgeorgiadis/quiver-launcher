@@ -335,8 +335,8 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
           </fieldset>
         </ViewSection>
       )}
-      {/* The search bar: whether it stays on screen as the library scrolls. */}
-      {showLibrary && (
+      {/* The search bar: whether it stays on screen as the library scrolls. The List layout has its own, in its list. */}
+      {showLibrary && cards && (
       <ViewSection id="search-bar" icon={<Search size={15} aria-hidden="true" />} title={t({ message: "Search bar", comment: "Library View options: heading over the options for the library's search bar" })}>
         <label className="toggle" data-tip={t({ message: "The search bar and its filters stay at the top as you scroll down the library, over a dark shade.", comment: "Tooltip in the library's View options: Sticky search bar" })}>
           <input type="checkbox" checked={view.stickySearch} onChange={(e) => set({ stickySearch: e.target.checked })} />
@@ -349,8 +349,8 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
         <Choice bare label={t({ message: "Search bar size", comment: "Library view option: the search bar small, medium or large" })} options={SEARCH_SIZES} value={String(view.searchSize) as "0" | "1" | "2"} onChange={(size) => set({ searchSize: Number(size) })} tip={t({ message: "The search bar small, medium or large, with a little less or more room above and below it.", comment: "Tooltip in the library's View options: Search bar size" })} />
       </ViewSection>
       )}
-      {/* Then where the playlists go, along the top, down a panel beside the grid, or nowhere. */}
-      {showLibrary && !tv && (
+      {/* Then where the playlists go, along the top, down a panel beside the grid, or nowhere. The List layout has them in its Show menu. */}
+      {showLibrary && !tv && cards && (
         <ViewSection id="playlists" icon={<ListVideo size={15} aria-hidden="true" />} title={t({ message: "Playlists", comment: "Library view option: where the library's playlists go (Top, Side or None)" })}>
           <Choice
             bare
