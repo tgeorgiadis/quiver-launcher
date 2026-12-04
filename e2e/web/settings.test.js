@@ -289,3 +289,46 @@ test("the Quiver Launcher 3 banner is a line, and its button opens Settings on b
     await s2.close();
   }
 });
+
+test("nothing in a section spills past its box's right edge, in a narrow window, a mid-size one and on a phone", async () => {
+  // Below the width where a part's settings open beside the list: Library look's and Library cards look's options were
+  // the box's whole width plus the settings' indent, so they reached past its edge; a dropdown, as wide as its longest
+  // choice, did on a phone.
+  for (const width of [360, 900, 1280]) {
+    const s2 = await openApp({ width, height: 800 });
+    const { page: p } = s2;
+    try {
+      await p.locator(".topbar button[aria-label='Settings']").click();
+      await p.locator(".settings-nav").waitFor();
+      const sections = await p.locator(".settings-nav [data-section]").evaluateAll((bs) => bs.map((b) => b.getAttribute("data-section")));
+      for (const key of sections) {
+        const backLink = p.locator(".settings-page > .back-link");
+        if (await backLink.count()) await backLink.click();
+        await p.locator(`.settings-nav [data-section="${key}"]`).click();
+        await p.locator(".settings-pane").waitFor();
+        // Every part open.
+        await p.evaluate(() => { for (const h of document.querySelectorAll('.settings-section[data-folded="true"] > h3[role="button"]')) h.click(); });
+        await pause(400);
+        const spilled = await p.evaluate(() => {
+          const out = [];
+          for (const box of document.querySelectorAll(".settings-pane > .settings-section")) {
+            const edge = box.getBoundingClientRect().right;
+            for (const el of box.querySelectorAll("*")) {
+              const r = el.getBoundingClientRect();
+              if (!r.width || r.right <= edge + 1) continue;
+              // Not what something it's in cuts off (a scrolling row of cards).
+              let cut = false;
+              for (let a = el.parentElement; a && a !== box; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible" && a.getBoundingClientRect().right <= edge + 1) cut = true;
+              if (!cut) out.push(`${box.getAttribute("aria-label")}: ${el.tagName.toLowerCase()}.${[...el.classList].join(".")} by ${Math.round(r.right - edge)}px`);
+            }
+          }
+          return out;
+        });
+        assert.deepEqual(spilled, [], `${key} at ${width}px`);
+      }
+      assert.deepEqual(s2.errors, []);
+    } finally {
+      await s2.close();
+    }
+  }
+});
