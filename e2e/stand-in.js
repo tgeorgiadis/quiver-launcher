@@ -140,6 +140,14 @@ export function standInForRust({ api, state = {}, config: more = {}, maximized =
     },
     // The player's own copy of a game (own-copy-setup.tsx): none found, and one set up stays where it was put.
     find_copies: () => files.foundCopies ?? [],
+    // Share your setup (share-setup-ui.tsx): the file the player picks (`files.pickCopy`), and what reading it finds
+    // (`files.sharedCopies`, by path), as own_copy.rs would.
+    pick_copy: () => files.pickCopy ?? null,
+    shared_copy: ({ path }) => {
+      const found = files.sharedCopies?.[path];
+      if (!found) throw "That file isn't there any more.";
+      return found;
+    },
     copy_present: () => true,
     copy_in_place: () => files.copyInPlace ?? null,
     // The files a port's own setup step needs and the player hasn't given (port_prepare.rs): none.

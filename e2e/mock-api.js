@@ -810,6 +810,8 @@ export async function startMockApi({ pageSize = Infinity } = {}) {
     corrections: account.corrections,
     /** Marks a correction done or dismissed, with a reply, as a maintainer would; its author is told. */
     resolveCorrection: account.resolveCorrection,
+    /** Setups players shared, oldest first; a test decides one by setting its `status` (and `reason`). */
+    setups: account.setups,
     /** Shared lists by slug. */
     lists: account.lists,
     /** The filters of the last catalog page asked for. */
@@ -886,6 +888,8 @@ function mockAccount(entries) {
   const reviews = [];
   // Corrections sent, oldest first, as corrections.submit keeps them: { user, entryId, topic, body, source, client }.
   const corrections = [];
+  // Setups players shared, oldest first, as playerSetups.send takes them: { user, slug, os, version, files, note, credit, status }.
+  const setups = [];
   const analyticsCalls = [];
   // One review per player and app, as reviews.list shows it; Test Port starts with two.
   const saved = new Map();
@@ -1125,6 +1129,27 @@ function mockAccount(entries) {
       for (const c of corrections) if (c.user === name && body.ids.includes(c.id)) c.unseen = undefined;
       return send(res, null);
     }
+    if (path === "/setups") {
+      // As playerSetups.send on the site checks it.
+      const files = Array.isArray(body.files) ? body.files : [];
+      const refused = !entries.some((e) => e.slug === body.slug)
+        ? "App not found"
+        : files.length < 1 || files.length > 8
+          ? "A setup has 1 to 8 files"
+          : files.some((f) => f.kind !== "folder" && !/^[0-9a-f]{40}$/.test(f.sha1 ?? ""))
+            ? "A file needs its SHA-1"
+            : files.some((f) => f.destination !== undefined && /(^|\/)\.\.(\/|$)|^\//.test(f.destination))
+              ? "A place in the app's folder can't lead out of it"
+              : null;
+      if (refused) return send(res, { error: refused }, 400);
+      setups.push({ ...body, user: name, status: "new", sentAt: Date.now() });
+      return send(res, "shared");
+    }
+    // As playerSetups.mine.
+    if (path === "/setups/own") {
+      const latest = setups.filter((s) => s.user === name && s.slug === body.slug).at(-1);
+      return send(res, latest ? { status: latest.status, ...(latest.reason ? { reason: latest.reason } : {}), sentAt: latest.sentAt } : null);
+    }
     if (path === "/reviews/own") return send(res, saved.get(`${name}:${body.entryId}`) ?? null);
     if (path === "/reviews") {
       // As reviews.save on the site checks it.
@@ -1190,5 +1215,5 @@ function mockAccount(entries) {
     if (user) user.role = role;
   };
   const collections = (name) => [...(users.get(name)?.collections.values() ?? [])];
-  return { handle, reviews, corrections, resolveCorrection, feedback, lists, analyticsCalls, setAnalytics, setCatalogDefaults, setRole, collections, cloud };
+  return { handle, reviews, corrections, setups, resolveCorrection, feedback, lists, analyticsCalls, setAnalytics, setCatalogDefaults, setRole, collections, cloud };
 }

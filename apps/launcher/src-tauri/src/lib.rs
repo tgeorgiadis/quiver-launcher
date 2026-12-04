@@ -2730,6 +2730,21 @@ async fn check_copy(app: tauri::AppHandle, file: own_copy::SetupFile, path: Stri
     .map_err(|e| e.to_string())
 }
 
+/// Reads a file or folder the player names in a setup they share (share-setup.ts): its name, size and hash, and
+/// where it is in the app's folder when it's in there. Nothing of what's in it leaves the computer.
+#[tauri::command]
+async fn shared_copy(app: tauri::AppHandle, folder: String, dir: Option<String>, path: String) -> Result<own_copy::Shared, String> {
+    let app_dir = present_app_dir(&app.state::<Data>(), &folder, dir).ok();
+    tauri::async_runtime::spawn_blocking(move || {
+        let progress = |done, total| {
+            let _ = app.emit("copy-progress", CopyProgress { id: "shared".into(), step: "check", done, total });
+        };
+        own_copy::shared(app_dir.as_deref(), Path::new(&path), &progress)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Puts a checked copy where the app reads it, when the catalog says where: the path it went to, or null when the
 /// app is only told where it is (by flag or environment variable). `wine`: a Windows build run through Wine or Proton.
 /// A copy unpacked from an archive (unpack_copy) is placed where it was unpacked, when it goes nowhere else.
@@ -3899,6 +3914,7 @@ pub fn run() {
             unpack_copy,
             drop_unpacked_copy,
             check_copy,
+            shared_copy,
             place_copy,
             copy_present,
             port_settings,

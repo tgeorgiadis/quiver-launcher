@@ -231,6 +231,17 @@ export type CheckedCopy = {
   size: number;
   sha1?: string | null;
 };
+/** A file or folder of the player's as a setup they share names it (own_copy.rs): never what's in it. */
+export type SharedCopy = {
+  name: string;
+  folder: boolean;
+  size: number;
+  sha1?: string | null;
+  /** Where it is in the app's folder, with / between, when it's in there. */
+  inside?: string | null;
+  /** For a folder: a few of the names in it. */
+  contains: string[];
+};
 /** How far checking or putting a copy in place has got. */
 export type CopyProgress = { id: string; step: "check" | "place"; done: number; total: number };
 export type Proton = { name: string; path: string };
@@ -716,6 +727,8 @@ export const native = {
   dropUnpackedCopy: (folder: string, dir: string | undefined, file: SetupFile, keep?: string) =>
     invoke<void>("drop_unpacked_copy", { folder, dir, file, keep: keep || null }),
   checkCopy: (file: SetupFile, path: string) => invoke<CheckedCopy>("check_copy", { file, path }),
+  /** Reads a file or folder for a setup the player shares: its progress comes as a copy's does, under the id "shared". */
+  sharedCopy: (folder: string, dir: string | undefined, path: string) => invoke<SharedCopy>("shared_copy", { folder, dir, path }),
   /**
    * Puts a checked copy where the app reads it; where it went, or null when the app is told by flag or variable. One
    * unpacked from an archive that goes nowhere else is placed where it was unpacked.
