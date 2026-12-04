@@ -155,3 +155,55 @@ test("Back on the Install button: the focus box takes in the glyph it gains as t
   );
   await s.emit("pads", []);
 });
+
+test("the focus box stays on the focus as its page comes in, and as what it's on moves with nothing to say so", async () => {
+  // How far the box's middle is from the middle of what it's over, each frame for `ms`: the furthest it got.
+  const furthest = (ms) =>
+    app.execute(
+      (ms) =>
+        new Promise((done) => {
+          let most = 0;
+          const end = performance.now() + ms;
+          const look = () => {
+            const [box, el] = [document.querySelector(".pad-halo"), document.activeElement].map((n) => n.getBoundingClientRect());
+            most = Math.max(most, Math.abs(box.top + box.height / 2 - (el.top + el.height / 2)), Math.abs(box.left + box.width / 2 - (el.left + el.width / 2)));
+            if (performance.now() < end) requestAnimationFrame(look);
+            else done(most);
+          };
+          requestAnimationFrame(look);
+        }),
+      ms,
+    );
+  const settled = async (what) => {
+    await s.until(async () => (await furthest(0)) < 2, 3000).catch(async () => assert.fail(`${what}: the focus box is ${await furthest(0)}px off what has the focus`));
+  };
+  await s.emit("pads", ["Test pad"]);
+  await home();
+  await open("button", { text: "Discover" });
+  assert.equal(await open('article[data-slug="test-remake"] .card-open'), "page: Test Remake");
+  // The page's top line slides up as the page comes in (app.css's app-part-in), each time it's come back to, and the
+  // focus is put on it before it's drawn: the box is placed where the line starts, 12 pixels under where it ends up.
+  await app.execute(() => document.querySelector(".app-path button, .app-path a").focus());
+  await settled("on the page's top line");
+  await app.execute(() => {
+    const part = document.querySelector(".app-path");
+    // The tests' pages have no animations (reach.js): this one given back, as the stylesheet has it.
+    part.style.setProperty("animation", "app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both", "important");
+    // The box placed again as the line starts up, as it is when the focus comes with the page.
+    window.dispatchEvent(new Event("scroll"));
+  });
+  await pause(600);
+  await settled("once the page is in");
+  // Moved by script, which starts no CSS animation or transition: caught at the next look, then followed each frame.
+  await app.execute(() => void document.querySelector(".app-path").animate([{ translate: "0 60px" }, { translate: "0 0" }], { duration: 1200, easing: "linear" }));
+  await pause(400);
+  assert.ok((await furthest(600)) < 3, "the box follows what a script moves");
+  await settled("after a script moved it");
+  // What's above it growing (a picture loading, a notice coming): the page laid out again, nothing animated.
+  await app.execute(() => {
+    const gap = document.createElement("div");
+    gap.style.height = "40px";
+    document.querySelector(".app-path").before(gap);
+  });
+  await settled("after the page under it shifted");
+});

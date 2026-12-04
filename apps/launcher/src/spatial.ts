@@ -989,6 +989,8 @@ function placeHalo() {
   if (!halo) return;
   const el = haloFor;
   const rect = el?.isConnected && !pointing && el !== document.body ? el.getBoundingClientRect() : null;
+  haloSeen = rect ? seenAt(rect) : "";
+  keepWatching();
   const on = Boolean(rect && rect.width && rect.height);
   ringUnder(on);
   showHalo(on);
@@ -1087,30 +1089,58 @@ function ringUnder(on: boolean) {
   ringed = el;
 }
 const glideBox = (a: HaloBox, b: HaloBox, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
-const queueHalo = () => void (haloFrame ||= requestAnimationFrame(placeHalo));
-/** What has the focus moved with no scroll or transition to say so (a panel placed again under its button): the box with it. */
+const queueHalo = () => (wakeHalo(), void (haloFrame ||= requestAnimationFrame(placeHalo)));
+/** What has the focus moved (a panel placed again under its button): the box with it, this frame rather than at the watch's next look. */
 export const haloMoved = queueHalo;
 /**
- * What it's over changing size or place as it animates (a search widening as it takes the focus): followed each frame
- * till it's done. Each transition by its element and property, let go of as it ends wherever the focus is by then: a
- * count let go only of those ending on what the focus was still on, and one that ended after the focus moved on (a
- * dropdown's option's fill) left it followed every frame for good. And at most a second: one on something taken off
- * the page as it ran (a dropdown's list closing) never says it ended.
+ * The box kept on what it's over wherever that goes, with nothing to say it moved: a page's parts sliding up as it
+ * comes in (app.css's app-part-in, an animation, where only transitions were followed, and the box stayed where the
+ * part started), a picture above it loading, a list above it growing. While it shows, where its control is gets looked
+ * at again and the box put there if that changed: each frame for a second after anything that may move the page (the
+ * focus going somewhere, a scroll, an animation or transition starting anywhere, the last change seen), so it rides
+ * along with what moves, and four times a second otherwise, so a launcher left alone with the box showing isn't kept
+ * busy. One measure of one element a frame, on a page already laid out, and no change to the page unless it moved.
+ * Not while the mouse is in use: there's no box then.
  */
-const moving = new Map<string, number>();
-const transitionIds = new WeakMap<EventTarget, number>();
-let transitionCount = 0;
-const transitionKey = (e: TransitionEvent) => {
-  let n = transitionIds.get(e.target!);
-  if (n === undefined) transitionIds.set(e.target!, (n = ++transitionCount));
-  return `${n} ${e.propertyName}`;
-};
-const follow = (now: number) => {
-  placeHalo();
-  for (const [key, since] of moving) if (now - since > 1000) moving.delete(key);
-  if (moving.size > 0) requestAnimationFrame(follow);
-};
-const moves = (e: Event) => e.target instanceof Element && e.target !== halo && !halo?.contains(e.target) && Boolean(haloFor && (e.target === haloFor || e.target.contains(haloFor)));
+const HALO_BUSY = 1000;
+const HALO_IDLE = 250;
+/** Where its control was when the box was last placed. */
+let haloSeen = "";
+let haloBusyTill = 0;
+let haloWatch: "frame" | "idle" | null = null;
+let haloIdleTimer: ReturnType<typeof setTimeout> | undefined;
+const seenAt = (r: DOMRect) => `${r.left} ${r.top} ${r.width} ${r.height}`;
+const watched = () => (haloFor?.isConnected && !pointing ? haloFor : null);
+function watchHalo() {
+  haloWatch = null;
+  const el = watched();
+  if (!el) return;
+  // A placing already due this frame measures for itself.
+  if (!haloFrame && seenAt(el.getBoundingClientRect()) !== haloSeen) {
+    haloBusyTill = performance.now() + HALO_BUSY;
+    placeHalo();
+  }
+  keepWatching();
+}
+function keepWatching() {
+  if (haloWatch || !watched()) return;
+  if (performance.now() < haloBusyTill) {
+    haloWatch = "frame";
+    requestAnimationFrame(watchHalo);
+  } else {
+    haloWatch = "idle";
+    haloIdleTimer = setTimeout(() => requestAnimationFrame(watchHalo), HALO_IDLE);
+  }
+}
+/** Something that may move the page: each frame looked at for the next second, from now rather than from the idle look's turn. */
+function wakeHalo() {
+  haloBusyTill = performance.now() + HALO_BUSY;
+  if (haloWatch === "idle") {
+    clearTimeout(haloIdleTimer);
+    haloWatch = null;
+  }
+  keepWatching();
+}
 function startHalo() {
   halo = document.createElement("div");
   halo.className = "pad-halo off";
@@ -1122,15 +1152,9 @@ function startHalo() {
   // Along with the page as it scrolls (a held d-pad's eased scroll too) and the window as it changes size.
   window.addEventListener("scroll", queueHalo, { capture: true, passive: true });
   window.addEventListener("resize", queueHalo);
-  document.addEventListener("transitionrun", (e) => {
-    if (!moves(e)) return;
-    const was = moving.size;
-    moving.set(transitionKey(e), performance.now());
-    if (was === 0) requestAnimationFrame(follow);
-  }, true);
-  const settled = (e: TransitionEvent) => moving.delete(transitionKey(e)) && queueHalo();
-  document.addEventListener("transitionend", settled, true);
-  document.addEventListener("transitioncancel", settled, true);
+  // Anything starting to move, anywhere: what it moves may be above the box's control, not around it.
+  document.addEventListener("transitionrun", wakeHalo, true);
+  document.addEventListener("animationstart", wakeHalo, true);
 }
 
 function noteFocus(e: FocusEvent) {
