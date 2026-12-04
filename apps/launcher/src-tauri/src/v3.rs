@@ -34,6 +34,13 @@ pub struct OldApp {
     /// Its picture in 3.x: the file the player chose for it (Add Custom Image), else the https address its entry had.
     #[serde(skip_serializing_if = "Option::is_none")]
     icon: Option<String>,
+    /// The Wine prefix or Proton compatdata folder 3.x ran its installed copy in (Linux), to keep running it there:
+    /// relative when it's in the app's folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prefix: Option<String>,
+    /// What 3.x ran it with there: "wine" for a prefix that's Wine's own, else the Proton the player chose for it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    runner: Option<String>,
     /// 3.x says it's installed in a folder that's gone, and it wasn't found anywhere else.
     #[serde(skip)]
     lost: bool,
@@ -349,6 +356,12 @@ fn read_library(dir: &Path, apps: &[PathBuf], settings: &Value) -> Vec<OldApp> {
             let in_apps = install.as_ref().is_some_and(|(d, ..)| d.parent().is_some_and(|p| folders.iter().any(|f| same_folder(p, f))));
             // Before `dir` is the install's, from here on.
             let picture = icon(dir, app);
+            // The prefix 3.x ran it in, which holds what the game set up there and often its saves.
+            let prefix = install.as_ref().filter(|_| cfg!(target_os = "linux")).and_then(|(d, ..)| crate::launch::v3_prefix(d, field(app, "linuxPrefixPath")));
+            let runner = prefix.as_ref().and_then(|(_, wine)| match wine {
+                true => Some("wine".to_string()),
+                false => field(app, "linuxProtonPath").filter(|p| crate::launch::proton_script(p).is_ok()).map(str::to_string),
+            });
             let (dir, version, program) = match install {
                 Some((d, version, program)) => (Some(d.to_string_lossy().into()), Some(version), program),
                 None => (None, None, None),
@@ -369,6 +382,8 @@ fn read_library(dir: &Path, apps: &[PathBuf], settings: &Value) -> Vec<OldApp> {
                 catalog_tags: texts(get(app, "catalog").and_then(|c| get(c, "tags"))),
                 hidden,
                 icon: picture,
+                prefix: prefix.map(|(p, _)| p),
+                runner,
                 lost,
                 name,
                 repository: repository.map(str::to_string),
@@ -569,6 +584,28 @@ mod tests {
             {"name":"Two","repository":"quiver/two","folderName":"Two"}
         ]}"#);
         std::fs::write(data.join("settings.json"), format!("\u{FEFF}{settings}")).unwrap();
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn brings_the_prefix_3x_ran_an_app_in() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let own = root.path().join("prefixes/two");
+        library(&data, &serde_json::json!({ "apps": [
+            { "name": "One", "repository": "quiver/one", "folderName": "One" },
+            { "name": "Two", "repository": "quiver/two", "folderName": "Two", "linuxRunner": "wine", "linuxPrefixPath": own },
+            { "name": "Three", "repository": "quiver/three", "folderName": "Three" },
+        ] }).to_string());
+        // One 3.x made in the app's folder for a Proton, one the player named for Wine, and an app that never ran.
+        folder(&data.join("Apps/One"), &[("one.exe", ""), (".steam-compat-data/pfx/drive_c/a.txt", "")]);
+        folder(&data.join("Apps/Two"), &[("two.exe", "")]);
+        folder(&own, &[("drive_c/a.txt", "")]);
+        folder(&data.join("Apps/Three"), &[("three.exe", "")]);
+        let apps = apps_in(&data);
+        assert_eq!((apps[0].prefix.as_deref(), apps[0].runner.as_deref()), (Some(".steam-compat-data"), None));
+        assert_eq!((apps[1].prefix.as_deref(), apps[1].runner.as_deref()), (Some(&*own.to_string_lossy()), Some("wine")));
+        assert_eq!((apps[2].prefix.as_deref(), apps[2].runner.as_deref()), (None, None));
     }
 
     #[test]

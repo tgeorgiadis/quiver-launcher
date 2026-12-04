@@ -40,6 +40,10 @@ export type OldApp = {
   hidden?: boolean;
   /** Its picture in 3.x: a file on this computer the player chose, or an https address. */
   icon?: string;
+  /** The Wine prefix or Proton compatdata folder 3.x ran it in (Linux): relative when it's in the app's folder. */
+  prefix?: string;
+  /** What 3.x ran it with there: "wine", else the Proton the player chose for it. */
+  runner?: string;
 };
 /** A file or folder to ask for in the page's own browser (file-picker.tsx). */
 export type PickAsk = { id: number; folder: boolean; title: string; dir?: string | null; extensions: string[] };
@@ -171,6 +175,8 @@ export type LaunchOptions = {
   runner?: { kind: "direct" } | { kind: "wine" } | { kind: "proton"; path: string };
   /** What Settings runs every Windows program with on Linux, where the app has no runner of its own (never saved with an app). */
   windowsRunner?: WindowsRunner;
+  /** The Wine prefix (a Proton's compatdata folder) to run it in on Linux, in place of the one Quiver keeps: relative when it's in the app's folder. */
+  prefix?: string;
   /** As Steam takes them: `NAME=value` first sets the environment, `%command%` is where the game goes, otherwise arguments. */
   command?: string;
   /** The programs Play starts, relative to the app's folder: with more than one, Play asks which. The launcher itself reads only `executable`. */
@@ -290,6 +296,8 @@ export type SavesOf = {
   folder: string;
   dir?: string;
   wine: boolean;
+  /** The prefix the player chose for it in Launch options. */
+  prefix?: string;
   /** The catalog's places for its saves. */
   locations: { root: string; path: string; os?: string[] }[];
   version?: string;
@@ -662,6 +670,8 @@ export const native = {
   automaticRunner: () => invoke<string | null>("automatic_runner"),
   /** Asks for a Proton folder the launcher didn't find. */
   pickProton: () => invoke<string | null>("pick_proton"),
+  /** A prefix Quiver Launcher 3 kept in an app's folder: where it is, and whether it's Wine's own and not a Proton's. */
+  oldPrefix: (folder: string, dir?: string) => invoke<[string, boolean] | null>("old_prefix", { folder, dir }),
   controllers: () => invoke<string[]>("controllers"),
   onControllers: (handler: (names: string[]) => void) => listen<string[]>("pads", (e) => handler(e.payload)),
   controllerLabels: () => invoke<PadLabels | null>("controller_labels"),

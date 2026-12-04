@@ -2438,6 +2438,10 @@ msgstr "Выбрать версию или платформу {name}"
 msgid "Choose a version…"
 msgstr "Выбрать версию…"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose a Wine prefix folder"
+msgstr "Выберите папку префикса Wine"
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Choose an app that starts the app."
 msgstr "Выберите приложение, которое запускает это приложение."
@@ -2474,6 +2478,10 @@ msgstr "Выбрать исполняемый файл…"
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Choose folder"
 msgstr "Выбрать папку"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Choose folder…"
+msgstr "Выбрать папку…"
 
 #. Generate token is the name of GitHub's button, as GitHub shows it in English
 #. Generate token is the name of GitLab's button, as GitLab shows it in English
@@ -6919,6 +6927,10 @@ msgstr "Теперь это приложение есть в каталоге Qu
 msgid "Quiver's maintainers trust this creator"
 msgstr "Сопровождающие Quiver доверяют этому автору"
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Quiver's own folder for this app"
+msgstr "Собственная папка Quiver для этого приложения"
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "quiverlauncher.com can't be reached, so this is the copy saved in your download cache on {when}."
 msgstr "Сайт quiverlauncher.com недоступен, поэтому показана копия, сохранённая в кэше загрузок {when}."
@@ -8735,6 +8747,10 @@ msgstr "Здесь появляются файлы, которые кэш заг
 msgid "The first start's questions, in turn: the language, adding apps from Quiver Launcher 3, where apps install, usage data and signing in."
 msgstr "Вопросы первого запуска по очереди: язык, добавление приложений из Quiver Launcher 3, куда устанавливаются приложения, данные об использовании и вход."
 
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "The folder where Wine or Proton keeps this app's Windows files and settings. Leave it empty to use Quiver's own."
+msgstr "Папка, в которой Wine или Proton хранит файлы и настройки Windows этого приложения. Оставьте пустой, чтобы использовать папку Quiver."
+
 #: ../../apps/launcher/src/old-library.tsx
 msgid "The folder with Quiver Launcher 3's program in it. For a portable copy, that's the folder you unzipped it to."
 msgstr "Папка, в которой лежит программа Quiver Launcher 3. Для портативной версии это папка, в которую вы её распаковали."
@@ -9655,6 +9671,11 @@ msgstr "Использовать название из каталога"
 msgid "Use the catalog's name and artwork"
 msgstr "Использовать название и оформление из каталога"
 
+#. Launch options: fills in the Wine prefix folder that Quiver Launcher 3 made for this app
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Use the one from Quiver Launcher 3"
+msgstr "Использовать папку из Quiver Launcher 3"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Use the same account as the website to sync your apps and playlists, share feedback and report issues without leaving Quiver."
 msgstr "Используйте ту же учётную запись, что и на сайте: синхронизация приложений и плейлистов, отзывы и сообщения о проблемах прямо в Quiver."
@@ -10053,6 +10074,10 @@ msgstr "Windows (Wine)"
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Windows apps"
 msgstr "Приложения Windows"
+
+#: ../../apps/launcher/src/launch-options.tsx
+msgid "Wine prefix"
+msgstr "Префикс Wine"
 
 #. A release that was taken back
 #: ../../apps/launcher/src/detail.tsx

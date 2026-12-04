@@ -1319,6 +1319,16 @@ export function hasUpdate(entry: CatalogEntry | undefined, install: Install | un
 }
 
 /**
+ * The launch options an app keeps when an update changes what it is here, a Windows build (`wine`, on Linux) or one
+ * for this system: its flags, and for a Windows build the prefix chosen for it, as one that came from 3.x isn't
+ * known to be a Windows build until it updates. The executable and what runs it are the other build's.
+ */
+export function launchAcross(old: LaunchOptions, wine: boolean): LaunchOptions | undefined {
+  const kept = { ...(old.command ? { command: old.command } : {}), ...(wine && old.prefix ? { prefix: old.prefix } : {}) };
+  return Object.keys(kept).length ? kept : undefined;
+}
+
+/**
  * The install a Quiver Launcher 3 app comes over with, staying where 3.x put
  * it; none when it wasn't installed. It has no release date, so its version
  * number says which releases are newer. A version 3.x didn't know comes as
@@ -1330,7 +1340,10 @@ export function adoptedInstall(old: OldApp, entry: Entry, os: Os): Install | und
   // One 3.x installed with its Windows installer starts the program it linked.
   const msi = old.program ? { installer: "msi" as const, program: old.program } : {};
   const inApps = old.inApps && !old.program ? { inApps: true as const } : {};
-  return { dir: old.dir, version: old.version, folder: entry.launcher.folderName || entry.slug, executables: old.program ? [] : executables, ...msi, ...inApps };
+  // On Linux, it keeps running in the prefix 3.x ran it in, with what ran it there: what the game set up is in it.
+  const runner = old.runner === "wine" ? { runner: { kind: "wine" as const } } : old.runner ? { runner: { kind: "proton" as const, path: old.runner } } : {};
+  const launch = old.prefix && os === "linux" ? { launch: { prefix: old.prefix, ...runner } } : {};
+  return { dir: old.dir, version: old.version, folder: entry.launcher.folderName || entry.slug, executables: old.program ? [] : executables, ...msi, ...inApps, ...launch };
 }
 
 /**
@@ -2861,7 +2874,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const wine = asset.os === "windows" && config.os === "linux";
         const old = i[entry.id]?.launch;
         // A program the player chose that the update took away (an earlier release's copy of it) is now this one's.
-        const launch = withReplaced(old && Boolean(i[entry.id]?.wine) !== wine ? (old.command ? { command: old.command } : undefined) : old, done.replaced, done.dir);
+        const launch = withReplaced(old && Boolean(i[entry.id]?.wine) !== wine ? launchAcross(old, wine) : old, done.replaced, done.dir);
         // Kept where it was, or in the folder it went in: one that's an apps folder already is one of its apps.
         const dir = into && !msi ? done.dir : i[entry.id]?.dir;
         const inApps = into && !msi ? Boolean(group) || appsFolders(i, config.appsDir).some((f) => samePath(f.path, into)) : i[entry.id]?.inApps;

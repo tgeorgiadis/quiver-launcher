@@ -302,7 +302,7 @@ p.job-error { color: var(--danger); font-size: 13px; }
 .loose-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .loose-heading button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 13px; }
 .launch-options > * { min-width: 0; } .launch-options label { display: grid; gap: 4px; } .launch-options select { width: 100%; min-width: 0; }
-.launch-program { display: grid; gap: 6px; } .launch-options .launch-program p { margin-bottom: 2px; }
+.launch-program, .launch-prefix { display: grid; gap: 6px; } .launch-options .launch-program p { margin-bottom: 2px; }
 .launch-options h4 { margin: 0; } .launch-options p { margin: 0; } .launch-options .small { font-size: 12px; } .launch-options code { overflow-wrap: anywhere; }
 .topbar button.icon { background: none; border: 0; padding: 8px; border-radius: 50%; color: inherit; display: grid; place-items: center; }
 /* As the downloads button beside it. */

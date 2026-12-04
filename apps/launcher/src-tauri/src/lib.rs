@@ -508,26 +508,40 @@ fn target(data: &Data, folder: &str, dir: Option<String>, preferred: &[String], 
     };
     let quoted = || vec![exe.to_string_lossy().into_owned()];
     let mut env = Vec::new();
+    // The prefix the player chose for it (Launch options), which Quiver makes when it isn't there yet.
+    let chosen = launch::chosen_prefix(options.prefix.as_deref(), app_folder.as_deref());
+    let made = |prefix: &Path, of: &str| std::fs::create_dir_all(prefix).map_err(|e| format!("Couldn't make a folder for {of}: {e}"));
     // Through a Proton, each app gets its own Wine prefix, as Steam gives each game.
-    let mut through_proton = |path: &str| -> Result<(PathBuf, Vec<String>, bool), String> {
-        let prefix = data.0.join("proton").join(install::plain_name(folder)?);
-        std::fs::create_dir_all(&prefix).map_err(|e| format!("Couldn't make a folder for Proton: {e}"))?;
+    let through_proton = |env: &mut Vec<(String, String)>, path: &str| -> Result<(PathBuf, Vec<String>, bool), String> {
+        let prefix = match &chosen {
+            Some(prefix) => prefix.clone(),
+            None => data.0.join("proton").join(install::plain_name(folder)?),
+        };
+        made(&prefix, "Proton")?;
         env.push(("STEAM_COMPAT_DATA_PATH".to_string(), prefix.to_string_lossy().into_owned()));
         env.push(("STEAM_COMPAT_CLIENT_INSTALL_PATH".to_string(), launch::steam_client().to_string_lossy().into_owned()));
         Ok((launch::proton_script(path)?, [vec!["run".to_string()], quoted()].concat(), true))
     };
+    // Wine keeps to its own prefix (~/.wine) unless the player chose one for this app.
+    let through_wine = |env: &mut Vec<(String, String)>, steam_proton: bool| -> Result<(PathBuf, Vec<String>, bool), String> {
+        if let Some(prefix) = &chosen {
+            made(prefix, "Wine")?;
+            env.push(("WINEPREFIX".to_string(), prefix.to_string_lossy().into_owned()));
+        }
+        Ok((PathBuf::from("wine"), quoted(), steam_proton))
+    };
     let (program, args, steam_proton) = match &options.runner {
         Some(launch::Runner::Direct) => (exe.clone(), vec![], false),
-        Some(launch::Runner::Wine) => (PathBuf::from("wine"), quoted(), false),
-        Some(launch::Runner::Proton { path }) => through_proton(path)?,
+        Some(launch::Runner::Wine) => through_wine(&mut env, false)?,
+        Some(launch::Runner::Proton { path }) => through_proton(&mut env, path)?,
         None if wine => match &options.windows_runner {
             // What Settings runs every Windows program with.
-            Some(launch::Runner::Proton { path }) => through_proton(path)?,
-            Some(launch::Runner::Wine) => (PathBuf::from("wine"), quoted(), false),
+            Some(launch::Runner::Proton { path }) => through_proton(&mut env, path)?,
+            Some(launch::Runner::Wine) => through_wine(&mut env, false)?,
             // Automatic: a Proton Steam has, which brings what games need that Wine alone often lacks; with none, Wine.
             _ => match automatic_proton() {
-                Some(proton) => through_proton(&proton.path)?,
-                None => (PathBuf::from("wine"), quoted(), true),
+                Some(proton) => through_proton(&mut env, &proton.path)?,
+                None => through_wine(&mut env, true)?,
             },
         },
         None if OS == "macos" && exe.extension().is_some_and(|e| e == "app") => (PathBuf::from("open"), quoted(), false),
@@ -760,6 +774,9 @@ struct SavesOf {
     /// A Windows build run through Wine or Proton here: its saves are in its prefix.
     #[serde(default)]
     wine: bool,
+    /// The prefix the player chose for it in Launch options, in place of the one Quiver keeps.
+    #[serde(default)]
+    prefix: Option<String>,
     /// Where the catalog says it keeps its saves (`launcher.saves.locations`).
     #[serde(default)]
     locations: Vec<saves::Location>,
@@ -794,8 +811,15 @@ struct Watching(std::sync::Mutex<std::collections::HashMap<String, saves::Watch>
 const CLOSE_FIRST: &str = "Close the app first.";
 
 /// A Windows user's folder in the prefix a Windows app runs in here: the one Quiver keeps for Proton, else Wine's own.
-fn wine_user(data: &Data, folder: &str) -> Option<PathBuf> {
+fn wine_user(data: &Data, of: &SavesOf) -> Option<PathBuf> {
+    let folder = of.folder.as_str();
     let users = Path::new("drive_c").join("users");
+    // The prefix the player chose for it (Launch options): a Proton's, else Wine's own.
+    if let Some(prefix) = launch::chosen_prefix(of.prefix.as_deref(), app_dir(data, folder, of.dir.clone()).ok().as_deref()) {
+        let proton = prefix.join("pfx").join(&users).join("steamuser");
+        let wine = std::env::var("USER").ok().map(|user| prefix.join(&users).join(user));
+        return Some(proton).filter(|p| p.is_dir()).or_else(|| wine.filter(|p| p.is_dir()));
+    }
     let proton = install::plain_name(folder).ok().map(|name| data.0.join("proton").join(name).join("pfx").join(&users).join("steamuser"));
     let wine = || {
         let prefix = std::env::var_os("WINEPREFIX").map(PathBuf::from).or_else(|| own_copy::host_home().map(|h| h.join(".wine")))?;
@@ -809,7 +833,7 @@ fn saves_at(data: &Data, of: &SavesOf) -> Result<(saves::Roots, PathBuf, &'stati
     let app = app_dir(data, &of.folder, of.dir.clone())?;
     let store = data.0.join("saves").join(saves::store_name(&of.id));
     if of.wine && OS != "windows" {
-        let roots = match wine_user(data, &of.folder) {
+        let roots = match wine_user(data, of) {
             Some(user) => saves::Roots::windows_user(app, &user),
             // No prefix yet: only its own folder is known.
             None => saves::Roots { app, ..Default::default() },
@@ -2364,6 +2388,14 @@ fn asset_url(name: &str, release: &update::Release) -> Option<String> {
     release.assets.iter().find(|a| a.name == name).map(|a| a.browser_download_url.clone())
 }
 
+/// A prefix Quiver Launcher 3 kept in an app's folder (launch.rs), for Launch options to offer: where it is, and
+/// whether it's Wine's own and not a Proton's. Only Linux runs apps in one.
+#[tauri::command(async)]
+fn old_prefix(data: State<'_, Data>, folder: String, dir: Option<String>) -> Option<(String, bool)> {
+    let dir = app_dir(&data, &folder, dir).ok().filter(|d| OS == "linux" && d.is_dir())?;
+    launch::v3_prefix(&dir, None)
+}
+
 /// The executable Play starts when the player hasn't chosen one, as `target`
 /// finds it, for Launch options to name: relative to the app's folder when
 /// it's inside, else its full path (one a setup script installed). None when
@@ -2626,7 +2658,7 @@ async fn port_prepare(app: tauri::AppHandle, data: State<'_, Data>, preparing: S
         return Err(problem("Its setup step needs at least 1 GB free on the drive the app is on. Free some up, then press Play again.".into()));
     }
     // Only the program, run as Play runs the game, without the game's own start words or the player's options.
-    let only = launch::LaunchOptions { executable: Some(exe.to_string_lossy().into_owned()), runner: launch.runner.clone(), windows_runner: launch.windows_runner.clone(), plain: true, ..Default::default() };
+    let only = launch::LaunchOptions { executable: Some(exe.to_string_lossy().into_owned()), runner: launch.runner.clone(), windows_runner: launch.windows_runner.clone(), prefix: launch.prefix.clone(), plain: true, ..Default::default() };
     let target = target(&data, &folder, dir, &preferred, wine, None, &only).map_err(problem)?;
     let windows = OS == "linux" && (target.program != target.exe || target.steam_proton);
     let inputs = port_inputs::passed(&m, launch::port_inputs(&launch.copies));
@@ -3713,6 +3745,7 @@ pub fn run() {
             pick_executable,
             list_programs,
             found_program,
+            old_prefix,
             find_copies,
             port_prepare_needed,
             port_prepare_missing,

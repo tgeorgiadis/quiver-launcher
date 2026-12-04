@@ -13,7 +13,7 @@ import type { Install } from "./store";
 export const savesOn = (os: string) => os === "windows" || os === "linux" || os === "macos";
 
 /** An installed app, for the saves commands. `entry` is its catalog entry, when it has one. */
-export function savesOf(id: string, install: Pick<Install, "folder" | "dir" | "wine" | "version" | "program">, entry?: Pick<Entry, "name" | "projectName" | "slug" | "launcher">): SavesOf {
+export function savesOf(id: string, install: Pick<Install, "folder" | "dir" | "wine" | "version" | "program" | "launch">, entry?: Pick<Entry, "name" | "projectName" | "slug" | "launcher">): SavesOf {
   // Its program's name without the folders or ".exe": many apps name their data folder after it.
   const program = install.program?.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "");
   const names = [entry?.projectName, entry?.name, entry?.slug, install.folder, program].filter((n): n is string => Boolean(n?.trim()));
@@ -22,6 +22,7 @@ export function savesOf(id: string, install: Pick<Install, "folder" | "dir" | "w
     folder: install.folder,
     ...(install.dir ? { dir: install.dir } : {}),
     wine: Boolean(install.wine),
+    ...(install.launch?.prefix ? { prefix: install.launch.prefix } : {}),
     locations: entry?.launcher?.saves?.locations ?? [],
     ...(install.version ? { version: install.version } : {}),
     names: [...new Set(names)],
