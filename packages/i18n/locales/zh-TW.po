@@ -139,7 +139,7 @@ msgstr ""
 
 #. placeholder {0}: ports.length
 #: ../../apps/launcher/src/library-tile.tsx
-msgid "{0, plural, one {# Port:} other {# Ports:}}"
+msgid "{0, plural, one {# Port installed:} other {# Ports installed:}}"
 msgstr ""
 
 #. placeholder {0}: library.apps.length
@@ -294,6 +294,10 @@ msgstr "{app} 的資料夾現已重新命名為 {renamed}。"
 msgid "{apps, plural, one {# app} other {# apps}}"
 msgstr ""
 
+#: ../../apps/launcher/src/ways-to-play.tsx
+msgid "{apps, plural, one {# result for this game} other {# results for this game}}"
+msgstr ""
+
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/library-tile.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -378,6 +382,10 @@ msgstr "{count, plural, other {將 # 個應用程式安裝到}}"
 #: ../../apps/launcher/src/App.tsx
 msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this computer stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this computer stay.}}"
 msgstr "{count, plural, other {它佔用的空間最多。它的 # 個副本（{largestSize}）會從你的帳號中移除。它在這部電腦上的存檔和備份會保留。}}"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this device stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this device stay.}}"
+msgstr "{count, plural, other {它佔用的空間最多。它的 # 個副本（{largestSize}）會從你的帳號中移除。它在這部裝置上的存檔和備份會保留。}}"
 
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "{count, plural, one {Keep your # installed app where it is, in {dir}} other {Keep your # installed apps where they are, in {dir}}}"
@@ -638,6 +646,10 @@ msgstr "{months, plural, one {# 個月前} other {# 個月前}}"
 msgid "{months, plural, one {Played # mo ago} other {Played # mo ago}}"
 msgstr "{months, plural, one {# 個月前遊玩過} other {# 個月前遊玩過}}"
 
+#: ../../apps/launcher/src/library-tile.tsx
+msgid "{more, plural, one {# more way to play} other {# more ways to play}}"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "{more, plural, one {and # more} other {and # more}}"
 msgstr "{more, plural, one {還有 # 個} other {還有 # 個}}"
@@ -772,6 +784,10 @@ msgstr ""
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} was played on this device and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
+msgstr ""
+
 #: ../../apps/launcher/src/library-tile.tsx
 msgid "{name}, {pulledLabel} was withdrawn"
 msgstr "{name}，{pulledLabel} 已撤回"
@@ -877,11 +893,6 @@ msgstr "{runs, plural, one {# 個執行良好} other {# 個執行良好}}"
 msgid "{runs, plural, one {# runs well} other {# runs well}}"
 msgstr "{runs, plural, one {# 個執行良好} other {# 個執行良好}}"
 
-#. The share of players who said an app runs well, on a list of a game's apps
-#: ../../apps/launcher/src/ways-to-play.tsx
-msgid "{share}% run well"
-msgstr "{share}% 執行良好"
-
 #. A file's size in gigabytes
 #: ../../apps/launcher/src/downloads.ts
 msgid "{size} GB"
@@ -957,8 +968,8 @@ msgid "{used} of {limit} used."
 msgstr "已使用 {used}，共 {limit}。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "已使用 {used}，共 {limit}。每個應用程式保留最新的 {keep} 個副本。"
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "已使用 {used}，共 {limit}。每個應用程式保留最新的 {keep} 個副本。如果應用程式的存檔無法跨系統使用，每個系統各保留 {keep} 個。"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"
@@ -1205,6 +1216,11 @@ msgstr "帳戶：{name}"
 #: ../../apps/launcher/src/controls.tsx
 msgid "Action"
 msgstr "操作"
+
+#. Top bar's right-click menu
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Activate TV mode"
+msgstr ""
 
 #. When a discussion last had a comment, as in “active 2 days ago”
 #. When a discussion last had a comment, as in “active 2 days ago”
@@ -1503,6 +1519,15 @@ msgstr "所有標籤"
 msgid "Allow"
 msgstr "允許"
 
+#. Setting: in a wide enough window, Settings shows a section's parts in a list with the open one's settings beside it (three columns)
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Allow 3-column layout"
+msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Allow in Android settings"
+msgstr "在 Android 設定中允許"
+
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
 msgstr "也稱為 {matched}"
@@ -1545,6 +1570,10 @@ msgstr "一個引擎將其中一個檔案標記為風險。只有一個引擎檢
 #: ../../apps/launcher/src/library-view.tsx
 msgid "An icon before each group's name. For now every group has the same one."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
+msgstr "Android 讓每個應用程式的檔案只歸它自己使用。有些應用程式會在 Android 的檔案選擇器中提供自己的資料夾：開啟選擇器的選單，找到該應用程式的名稱。如果沒有，Quiver 暫時無法備份這個應用程式的存檔。"
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
@@ -1624,6 +1653,11 @@ msgstr "應用程式圖示"
 msgid "App install folders"
 msgstr ""
 
+#. Library sort: by the app's name
+#: ../../apps/launcher/src/sort.ts
+msgid "App name"
+msgstr ""
+
 #. Library view option, Clicking a card: opens the app's page
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -1701,9 +1735,9 @@ msgstr "遊戲庫中的應用程式也會顯示在這裡。"
 msgid "Apps in your library shown"
 msgstr "已顯示的遊戲庫應用程式"
 
-#. Tooltip in the library's View options: Grey out apps that aren't installed
+#. Tooltip in the library's View options: Uninstalled transparency
 #: ../../apps/launcher/src/library-view.tsx
-msgid "Apps in your library that aren't installed on this computer get a greyed picture, so the ones ready to play stand out."
+msgid "Apps in your library that aren't installed on this computer are see-through, names and all, until you point at or select them, so the ones ready to play stand out."
 msgstr ""
 
 #: ../../apps/launcher/src/app-updates.tsx
@@ -1867,6 +1901,11 @@ msgstr "立即備份"
 msgid "Backed up."
 msgstr "已備份。"
 
+#. Settings → Library look: heading over the picture shown behind the library's grid
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Background"
+msgstr ""
+
 #. Settings → Sounds: the group of background music's settings
 #: ../../apps/launcher/src/settings-page.tsx
 #: ../../apps/launcher/src/setup.tsx
@@ -1988,8 +2027,12 @@ msgstr ""
 msgid "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers."
 msgstr ""
 
+#. Settings on Android: description under the Saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
+msgstr "除了這台裝置，Quiver 還可以把你的應用程式的存檔備份保存在你的 Quiver 帳號中，這樣重新安裝後或在另一台 Android 裝置上都能取回。"
+
 #: ../../apps/launcher/src/game.tsx
-#: ../../apps/launcher/src/ways-to-play.tsx
 msgid "Best first, by player feedback"
 msgstr "按玩家反饋從優到劣排序"
 
@@ -2058,6 +2101,11 @@ msgstr "瀏覽…"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Browsing games"
 msgstr "瀏覽遊戲"
+
+#. Background animation: circles rising and swaying
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Bubbles"
+msgstr ""
 
 #. Which platform's build of an app to install, as Linux or Windows through Wine
 #: ../../apps/launcher/src/detail.tsx
@@ -2194,6 +2242,11 @@ msgstr "卡片大小"
 msgid "Card style"
 msgstr "卡片樣式"
 
+#. Library look window: title over the buttons for how the library's cards look
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Cards"
+msgstr ""
+
 #. What a screen reader calls the setup's slides of new features
 #. What the featured apps across the top of Browse are, for screen readers
 #: ../../apps/launcher/src/setup.tsx
@@ -2236,6 +2289,11 @@ msgstr ""
 msgid "Change how Quiver looks"
 msgstr ""
 
+#. Settings: short description under the Settings layout heading
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Change how Settings looks"
+msgstr ""
+
 #. Settings: short description under the Bindings heading
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Change keys and buttons"
@@ -2247,6 +2305,7 @@ msgid "Change launch behavior and more"
 msgstr ""
 
 #. Top bar button that switches the library between grid and list, in Settings → Top Bar
+#. Top bar's right-click menu: switches the library between grid and list
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Change layout"
 msgstr ""
@@ -2259,6 +2318,11 @@ msgstr "更改名稱或插畫"
 msgid "Change the default apps folder"
 msgstr "更改預設應用程式資料夾"
 
+#. Top bar's right-click menu: switches between the system's theme, light and dark
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Change theme"
+msgstr ""
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "Change version"
 msgstr "更改版本"
@@ -2268,6 +2332,7 @@ msgid "Change version…"
 msgstr "更改版本 →"
 
 #: ../../apps/launcher/src/cache-page.tsx
+#: ../../apps/launcher/src/library-background-setting.tsx
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Change…"
 msgstr "更改 →"
@@ -2387,11 +2452,11 @@ msgstr "選擇一個不太常見的密碼。"
 msgid "Choose a picture"
 msgstr "選擇圖片"
 
-#: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/library-background-setting.tsx
 msgid "Choose a picture for the library's background"
 msgstr "為遊戲庫背景選擇圖片"
 
-#: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/library-background-setting.tsx
 msgid "Choose a picture…"
 msgstr "選擇圖片 →"
 
@@ -2510,6 +2575,10 @@ msgstr "選擇音樂 →"
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "選擇我的 Quiver Launcher 3 資料夾 →"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Choose save folder"
+msgstr "選擇存檔資料夾"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
@@ -2697,6 +2766,10 @@ msgstr "雲端存檔"
 msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer."
 msgstr "雲端存檔適用於 Quiver 目錄中的應用程式。此應用程式的備份會保留在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this device."
+msgstr "雲端存檔適用於 Quiver 目錄中的應用程式。此應用程式的備份會保留在這部裝置上。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Cloud saves are off for {largestName}, and its copies were removed from your account."
 msgstr "已為 {largestName} 關閉雲端存檔，並已從你的帳號中移除其副本。"
@@ -2705,9 +2778,17 @@ msgstr "已為 {largestName} 關閉雲端存檔，並已從你的帳號中移除
 msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer."
 msgstr "雲端存檔目前已暫停，不會傳送新內容。備份會保留在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this device."
+msgstr "雲端存檔目前已暫停，不會傳送新內容。備份會保留在這部裝置上。"
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer."
 msgstr "雲端存檔目前已暫停，不會傳送新內容。你的副本安全無虞，這部電腦上的備份照常進行。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this device."
+msgstr "雲端存檔目前已暫停，不會傳送新內容。你的副本安全無虞，這部裝置上的備份照常進行。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are switched off for this app on its Saves tab."
@@ -2718,8 +2799,16 @@ msgid "Cloud saves are switched off in Settings. Backups stay on this computer."
 msgstr "雲端存檔已在設定中關閉。備份會保留在這部電腦上。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are switched off in Settings. Backups stay on this device."
+msgstr "雲端存檔已在設定中關閉。備份會保留在這部裝置上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Cloud saves aren't available yet. Backups stay on this computer."
 msgstr "雲端存檔尚未開放。備份會保留在這部電腦上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves aren't available yet. Backups stay on this device."
+msgstr "雲端存檔尚未開放。備份會保留在這部裝置上。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves used"
@@ -2738,9 +2827,19 @@ msgstr ""
 msgid "Collapsed"
 msgstr ""
 
+#. Library view option: how grey the cards but the one under the pointer are (4 steps; at 0 all in colour)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Colour on hover"
+msgstr ""
+
 #. Library view option: a game's ports (apps that play it) share one card, which lists them
 #: ../../apps/launcher/src/library-view.tsx
 msgid "Combine same game"
+msgstr ""
+
+#. Library view option, Padding: the most room
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Comfortable"
 msgstr ""
 
 #: ../../apps/launcher/src/old-library.tsx
@@ -2775,10 +2874,17 @@ msgstr "社群"
 msgid "Community ports and recreations"
 msgstr "社群移植版和復刻作品"
 
+#. Library view option, Padding: as little room as before
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Compact"
+msgstr ""
+
 #: ../../apps/launcher/src/spatial.ts
 msgid "Confirm / Select"
 msgstr "確認 / 選擇"
 
+#. Settings → Saves → Custom games: what the player changed of an app
+#: ../../apps/launcher/src/custom-games.tsx
 #: ../../apps/launcher/src/detail.tsx
 msgid "Consoles"
 msgstr "主機"
@@ -2870,6 +2976,10 @@ msgstr ""
 msgid "Couldn't get your cloud saves. The app starts with the saves on this computer."
 msgstr "無法取得你的雲端存檔。應用程式會使用這部電腦上的存檔啟動。"
 
+#: ../../apps/launcher/src/store.tsx
+msgid "Couldn't get your cloud saves. The app starts with the saves on this device."
+msgstr "無法取得你的雲端存檔。應用程式會使用這部裝置上的存檔啟動。"
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Couldn't install"
 msgstr "安裝失敗"
@@ -2900,6 +3010,10 @@ msgstr "無法連線 quiverlauncher.com。請檢查網路連線，然後重試�
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Couldn't reach your cloud saves. Backups stay on this computer for now."
 msgstr "無法連線到你的雲端存檔。備份暫時保留在這部電腦上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Couldn't reach your cloud saves. Backups stay on this device for now."
+msgstr "無法連線到你的雲端存檔。備份暫時保留在這部裝置上。"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -3004,19 +3118,24 @@ msgstr "建立你的 Quiver 帳戶"
 msgid "Creates an empty file with each name. Separate several names with commas. Some apps look for these files to change how they run."
 msgstr "為每個名稱建立一個空檔案。多個名稱請用逗號分隔。某些應用程式會查詢這些檔案，以更改其執行方式。"
 
+#. Heading in Settings → Saves: the apps the player changed on their pages
+#: ../../apps/launcher/src/custom-games.tsx
+msgid "Custom games"
+msgstr ""
+
 #. Menu from a right-click on the library's banners: opens View options at Banners
 #: ../../apps/launcher/src/library.tsx
 msgid "Customise banners"
 msgstr ""
 
+#. Menu item on a library card's menu: opens Library look at its Cards
+#: ../../apps/launcher/src/card-menu.tsx
+msgid "Customise cards"
+msgstr ""
+
 #. Settings: short description under the Discover cards look heading
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Customise Discover's cards"
-msgstr ""
-
-#. Shown beside the View options button in the library as the pointer is over it
-#: ../../apps/launcher/src/library.tsx
-msgid "Customise library"
 msgstr ""
 
 #. Settings: short description under the Sounds heading
@@ -3032,11 +3151,6 @@ msgstr ""
 #. Settings: short description under the Top Bar heading
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Customise the main window bar"
-msgstr ""
-
-#. Settings: short description under the Library background heading
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Customise your library's backdrop"
 msgstr ""
 
 #. Settings: short description under the Library look heading
@@ -3123,6 +3237,8 @@ msgid "Desktop shortcut"
 msgstr "桌面快捷方式"
 
 #. Controller hint: what Options does on an app card, opening its page
+#. Library look window: the short name of its Card details section's button, under Cards or General
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Details"
 msgstr "詳細資訊"
@@ -3153,6 +3269,11 @@ msgstr "開發者不確定"
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "Developers mark some releases as pre-releases: early or experimental builds, such as betas and nightlies. They can bring new features sooner, but they may change how things work, break saves or settings, or leave out builds for some systems. Most players should use main releases."
 msgstr "開發者會把一些發行版本標示為預釋出版本：早期或實驗性的建置，例如測試版和每夜建置。它們可以更早帶來新功能，但可能會改變功能的運作方式、損壞存檔或設定，或不提供某些系統的建置。大多數玩家應使用正式版本。"
+
+#. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Device storage › {path}"
+msgstr "裝置儲存空間 › {path}"
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -3602,7 +3723,9 @@ msgstr "已標記"
 msgid "Flat"
 msgstr ""
 
+#. Setting: the folder of the player's own that save backups are also kept in
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Folder"
 msgstr "資料夾"
 
@@ -3749,19 +3872,27 @@ msgstr "全螢幕"
 msgid "Fullscreen"
 msgstr ""
 
-#. Library sort: by the game an app plays
 #. Which name is the large one on a library card: the game's
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/own.tsx
-#: ../../apps/launcher/src/sort.ts
 #: ../../apps/launcher/src/view.ts
 msgid "Game"
 msgstr "遊戲"
+
+#. Background animation: the pointed-at game's colours, blurred over the window
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Game colours"
+msgstr ""
 
 #: ../../apps/launcher/src/own-copy-settings.tsx
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Game copies"
 msgstr "遊戲副本"
+
+#. Library sort: by the game an app plays
+#: ../../apps/launcher/src/sort.ts
+msgid "Game name"
+msgstr ""
 
 #: ../../apps/launcher/src/game.tsx
 msgid "Game not found"
@@ -3780,8 +3911,14 @@ msgstr "遊戲體驗"
 msgid "Games"
 msgstr "遊戲"
 
+#: ../../apps/launcher/src/custom-games.tsx
+msgid "Games you change on their pages, such as their name, pictures, folder or how they start, are listed here."
+msgstr ""
+
 #. Community board category for anything about ports and games
+#. Library look window: title over the buttons for the library's layout, banners, search, playlists and background
 #: ../../apps/launcher/src/discussions.tsx
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "General"
 msgstr "常規"
@@ -3859,11 +3996,6 @@ msgstr ""
 #: ../../apps/launcher/src/group.ts
 msgid "Green"
 msgstr ""
-
-#. Library view option: the cards of apps in the library but not installed on this computer have a greyed picture
-#: ../../apps/launcher/src/library-view.tsx
-msgid "Grey out apps that aren't installed"
-msgstr "將未安裝的應用程式顯示為灰色"
 
 #. Library layout
 #: ../../apps/launcher/src/view.ts
@@ -4082,6 +4214,11 @@ msgstr ""
 msgid "Host"
 msgstr ""
 
+#. Library look window: the short name of its Card hover section's button, under Cards or General
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Hover"
+msgstr ""
+
 #. Settings: description under the Windows apps heading, while it's open
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "How apps made for Windows run on this computer: with a Proton that Steam has, with Wine, or with another runner. Each app's own launch options can choose another."
@@ -4177,6 +4314,10 @@ msgstr "其標籤頁上的圖示"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "If {name} plays fine with it, choose I've already set it up below, and Quiver won't ask again."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "If the app saves somewhere else, choose that folder."
+msgstr "如果應用程式把存檔儲存在別處，請選擇那個資料夾。"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "If you installed it and are happy to accept the risk, you can keep using it; otherwise, remove it and install an available release instead."
@@ -4710,11 +4851,6 @@ msgstr "保持 Quiver 開啟，直到操作完成。只有在新副本透過檢�
 msgid "Keep Quiver up to date"
 msgstr ""
 
-#. Settings: short description under the Cloud saves heading
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Keep saves in your account"
-msgstr ""
-
 #. Under the Remember sections setting
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Keep Settings sections open or collapsed as you left them."
@@ -4853,6 +4989,8 @@ msgstr "最新版本 {version} → {date}"
 msgid "Launch flags"
 msgstr "啟動引數"
 
+#. Settings → Saves → Custom games: what the player changed of an app
+#: ../../apps/launcher/src/custom-games.tsx
 #: ../../apps/launcher/src/launch-options.tsx
 msgid "Launch options"
 msgstr "啟動選項"
@@ -4869,7 +5007,9 @@ msgstr "啟動器更新"
 
 #. Library View options: heading over Grid or List
 #. Library view option
+#. Settings → Settings layout: the group of how Settings is laid out in a wide window
 #: ../../apps/launcher/src/library-view.tsx
+#: ../../apps/launcher/src/settings-page.tsx
 msgid "Layout"
 msgstr "佈局"
 
@@ -4886,7 +5026,9 @@ msgid "Leave them"
 msgstr "保留原處"
 
 #. Button: back from TV mode to the usual launcher
+#. Top bar's right-click menu, while TV mode is on
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Leave TV mode"
 msgstr "退出電視模式"
 
@@ -4911,8 +5053,10 @@ msgstr "讓 Quiver 選擇"
 msgid "Letters"
 msgstr "字母"
 
+#. Menu from a right-click on the library's page
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library-sidebar.tsx
+#: ../../apps/launcher/src/library.tsx
 msgid "Library"
 msgstr "遊戲庫"
 
@@ -4920,10 +5064,6 @@ msgstr "遊戲庫"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Library + Discover"
 msgstr ""
-
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Library background"
-msgstr "遊戲庫背景"
 
 #. Settings section: how the library's cards look, as the library's View options have it
 #: ../../apps/launcher/src/settings-page.tsx
@@ -4935,9 +5075,23 @@ msgstr ""
 msgid "Library filters"
 msgstr "遊戲庫篩選條件"
 
+#. Menu from a right-click on the library's page: opens the Library look window
 #. Settings section: the library's banners, search bar and playlists, as the library's View options have them
+#. The library's button, and the window it opens, for how the library looks: as Settings' Library look
+#. The library's button, and the window it opens, for how the library looks: as Settings' Library look
+#. The library's button, and the window it opens, for how the library looks: as Settings' Library look
+#. The library's button, and the window it opens, for how the library looks: as Settings' Library look
+#. The library's button, and the window it opens, for how the library looks: as Settings' Library look
+#. The library's button, and the window it opens, for how the library looks: as Settings' Library look
+#: ../../apps/launcher/src/library-view.tsx
+#: ../../apps/launcher/src/library.tsx
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Library look"
+msgstr ""
+
+#. Title at the top of the library page's right-click menu
+#: ../../apps/launcher/src/library.tsx
+msgid "Library options"
 msgstr ""
 
 #: ../../apps/launcher/src/recovery.tsx
@@ -5191,11 +5345,6 @@ msgstr "由 Quiver 管理"
 msgid "Manually managed"
 msgstr "手動管理"
 
-#. Top bar colour setting: the same colour as the page behind it, with no line under it
-#: ../../apps/launcher/src/top-bar-buttons.tsx
-msgid "Match"
-msgstr ""
-
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Matches"
 msgstr "符合"
@@ -5280,7 +5429,9 @@ msgstr "可瀏覽的模組"
 #. App page button: a menu of what's seldom wanted (hide from Discover, report a problem)
 #. Button over the selected apps: the rest of what can change on them
 #. Button over the selected apps: the rest of what can change on them
+#. Menu item on an app's menu: unfolds the rest of its items under it
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 msgid "More"
 msgstr "更多"
@@ -5447,8 +5598,8 @@ msgstr "正在移動 →"
 msgid "Music file"
 msgstr ""
 
-#. Library sort: by the app's name
 #. Library view option: which name the sidebar shows, the game's or the app's
+#. Settings → Saves → Custom games: what the player changed of an app
 #. Sort order for mods
 #. The app's name, a form field
 #. The app's name, a form field
@@ -5457,10 +5608,10 @@ msgstr ""
 #. The app's name, a form field
 #. The app's name, a form field
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/custom-games.tsx
 #: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/mods.tsx
 #: ../../apps/launcher/src/own.tsx
-#: ../../apps/launcher/src/sort.ts
 msgid "Name"
 msgstr "名稱"
 
@@ -5494,6 +5645,7 @@ msgstr "名稱在下方"
 msgid "Name, like Favourites"
 msgstr "名稱，例如“收藏夾”"
 
+#. Library look window: the short name of its Card names section's button, under Cards or General
 #. Library view option: where cards show their names: Off, Inside (on the picture) or Below (under it)
 #. Settings → Top Bar: the group of the buttons' names beside their icons
 #: ../../apps/launcher/src/library-view.tsx
@@ -5804,6 +5956,11 @@ msgstr "無"
 msgid "None chosen. It fades out while you play."
 msgstr ""
 
+#. Under the Picture file setting, while no picture is chosen
+#: ../../apps/launcher/src/library-background-setting.tsx
+msgid "None chosen. The List layout doesn't show it."
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "None of {name} {version}'s files are marked for your computer. If you know which one runs on it, pick it."
 msgstr "{name} {version} 的檔案均未標記為適用於你的電腦。如果你知道哪個檔案可以執行，請選擇它。"
@@ -5836,7 +5993,9 @@ msgstr "此版本的檔案均不適用於此裝置。"
 msgid "None of this release's files match your release files filter \"{filter}\". Change it under Release files, on the app's Manage tab."
 msgstr "此版本沒有檔案符合你的版本檔案篩選 \"{filter}\"。請在應用程式「管理」分頁的「版本檔案」中修改。"
 
+#. Library view option, Padding
 #. Mouse wheel speed: the system's
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Normal"
 msgstr "普通"
@@ -5899,10 +6058,6 @@ msgstr "不在你的遊戲庫中"
 msgid "Not installed"
 msgstr "未安裝"
 
-#: ../../apps/launcher/src/sort.ts
-msgid "Not installed first"
-msgstr "未優先安裝"
-
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "not installed on this computer"
 msgstr "未安裝在此電腦上"
@@ -5958,7 +6113,11 @@ msgstr "暫不提供 → 等待維護者處理"
 msgid "Not played yet"
 msgstr "尚未遊玩"
 
+#. First line of Not rated yet, on two lines on a list of a game's apps
 #: ../../apps/launcher/src/ways-to-play.tsx
+msgid "Not rated"
+msgstr ""
+
 #: ../ui/src/index.tsx
 msgid "Not rated yet"
 msgstr "尚未評分"
@@ -6066,6 +6225,7 @@ msgstr "無，直接執行"
 msgid "Notice"
 msgstr "通知"
 
+#. Background animation: none
 #. Banners: no Continue playing banner
 #. Download cache mode: nothing is kept
 #. Show names: cards show no name
@@ -6088,6 +6248,16 @@ msgstr "提供它們"
 #: ../../apps/launcher/src/telemetry-ui.tsx
 msgid "OK"
 msgstr "確定"
+
+#. In Group by's tooltip, after Right-click: turns the groups off, or back on as they were
+#: ../../apps/launcher/src/library-view.tsx
+msgid "On / off"
+msgstr ""
+
+#. Over the app whose page is open, at the top of the list of the apps that play its game
+#: ../../apps/launcher/src/ways-to-play.tsx
+msgid "On this page"
+msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Online co-op"
@@ -6116,8 +6286,8 @@ msgstr ""
 msgid "Only your library shows this name. Its folder keeps the name it has."
 msgstr "此名稱僅在你的遊戲庫中顯示。資料夾名稱維持不變。"
 
-#. How strongly the library's background picture shows
-#: ../../apps/launcher/src/settings-page.tsx
+#. Library view option: how strongly the background shows, its picture, bubbles, waves or game colours (4 steps, 0 to 100%)
+#: ../../apps/launcher/src/library-view.tsx
 msgid "Opacity"
 msgstr "不透明度"
 
@@ -6143,6 +6313,11 @@ msgstr "開啟下載快取中 {shown} 的資料夾"
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Open app"
 msgstr "開啟應用程式"
+
+#. Top bar's right-click menu: opens the Community page
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Open community"
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/cache-page.tsx
@@ -6178,6 +6353,11 @@ msgstr "開啟 Quiver Launcher"
 msgid "Open save folder"
 msgstr "開啟存檔資料夾"
 
+#. Top bar's right-click menu
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Open settings"
+msgstr ""
+
 #. Banner button that opens Settings where a Quiver Launcher 3 library is brought over
 #: ../../apps/launcher/src/old-library.tsx
 msgid "Open Settings"
@@ -6202,6 +6382,8 @@ msgid "Optional"
 msgstr "可選"
 
 #. Controller action that opens the focused item's menu
+#. Library look window: the short name of its Card options section's button, under Cards or General
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Options"
 msgstr "選項"
@@ -6261,8 +6443,18 @@ msgstr "其他遊玩方式"
 msgid "Overview"
 msgstr "概覽"
 
+#. Settings → Saves → Custom games: the app is installed in a folder the player chose
+#: ../../apps/launcher/src/custom-games.tsx
+msgid "Own folder"
+msgstr ""
+
 #: ../../apps/launcher/src/own.tsx
 msgid "owner/name, or a repository address (github.com, gitlab.com, codeberg.org, …)"
+msgstr ""
+
+#. Library view option: the room between the banners, the search bar's row and the games (Compact, Normal or Comfortable)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Padding"
 msgstr ""
 
 #. Controller hint: what the triggers do in a library in another order, jump a screen at a time
@@ -6295,9 +6487,24 @@ msgstr "選擇一個按鍵繫結，然後按下要用於該繫結的按鍵或按
 msgid "Pick a system to move it, or several for Multi-system."
 msgstr "選擇一個系統以移動它，選擇多個則放入 Multi-system。"
 
+#. Background: a picture of the player's own
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Picture"
+msgstr ""
+
+#. Setting: the picture shown behind the library's grid
+#: ../../apps/launcher/src/library-background-setting.tsx
+msgid "Picture file"
+msgstr ""
+
 #: ../../apps/launcher/src/custom-art.tsx
 msgid "Picture from this computer"
 msgstr "來自此電腦的圖片"
+
+#. Settings → Saves → Custom games: what the player changed of an app
+#: ../../apps/launcher/src/custom-games.tsx
+msgid "Pictures"
+msgstr ""
 
 #. Moderation action
 #: ../../apps/launcher/src/discussions.tsx
@@ -6431,6 +6638,10 @@ msgstr "使用以下方式遊玩"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Play with the saves on this computer"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Play with the saves on this device"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
@@ -6649,6 +6860,10 @@ msgstr ""
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver 會在遊玩後、更新前和解除安裝前備份你的存檔。這台電腦上保留最新的 10 個。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
+msgstr "Quiver 會在你遊玩回來時、更新前和解除安裝前備份你的存檔。這台裝置上保留最新的 10 個。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
 msgstr "Quiver 阻止了 {installedVersion}：{blockedWhy}"
@@ -6717,7 +6932,7 @@ msgstr "Quiver 無法開啟你的遊戲庫"
 msgid "Quiver couldn't read {path}, so the settings kept there aren't shown."
 msgstr ""
 
-#: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/library-background-setting.tsx
 msgid "Quiver couldn't show that picture. It may have been moved or deleted."
 msgstr "Quiver 無法顯示此圖片。它可能已被移動或刪除。"
 
@@ -6728,6 +6943,10 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Quiver didn't find one in your game folders."
 msgstr "Quiver 在你的遊戲資料夾中沒有找到。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
+msgstr "Quiver 還不知道這個應用程式把存檔儲存在哪裡。如果應用程式有提供存檔資料夾，請選擇它。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
@@ -6757,6 +6976,10 @@ msgstr "Quiver 沒有 {name} 的已知正常副本列表可用於比對。"
 msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this computer."
 msgstr "Quiver 已停止此帳號新增雲端存檔。備份會保留在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this device."
+msgstr "Quiver 已停止此帳號新增雲端存檔。備份會保留在這部裝置上。"
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has stopped this account adding to its cloud saves. You can still restore and remove the copies you have."
 msgstr "Quiver 已停止此帳號新增雲端存檔。你仍可恢復和移除現有的副本。"
@@ -6764,6 +6987,10 @@ msgstr "Quiver 已停止此帳號新增雲端存檔。你仍可恢復和移除�
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver has switched cloud saves off for this app. Its backups stay on this computer."
 msgstr "Quiver 已為此應用程式關閉雲端存檔。它的備份會保留在這部電腦上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has switched cloud saves off for this app. Its backups stay on this device."
+msgstr "Quiver 已為此應用程式關閉雲端存檔。它的備份會保留在這部裝置上。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has switched cloud saves off for this app. These copies stay until you remove them."
@@ -6875,6 +7102,10 @@ msgstr "Quiver 會在 {dir} 中為它建立資料夾並開啟該資料夾。請�
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver 需要目錄才能知道它們的系統。連上網路後請再試一次。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
+msgstr "Quiver 需要你的同意才能讀取這個資料夾。Android 稱之為「所有檔案存取權」。Quiver 只把它用於你的應用程式的存檔資料夾。"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "Quiver plays its own music while it's open. It fades out while you play."
@@ -6993,7 +7224,9 @@ msgid "Ready: a good copy ({dump})"
 msgstr "就緒：副本正常（{dump}）"
 
 #. Library sidebar heading: apps played or added in the last two weeks
+#. Library sort: the app played, added or updated most lately first, whichever of the three was latest
 #: ../../apps/launcher/src/sidebar.ts
+#: ../../apps/launcher/src/sort.ts
 msgid "Recent"
 msgstr "最近"
 
@@ -7048,6 +7281,8 @@ msgid "Release feed"
 msgstr ""
 
 #. Button: which of a release's files the app installs from
+#. Settings → Saves → Custom games: what the player changed of an app
+#: ../../apps/launcher/src/custom-games.tsx
 #: ../../apps/launcher/src/release-files.tsx
 msgid "Release files"
 msgstr "版本檔案"
@@ -7086,6 +7321,7 @@ msgstr ""
 #. Menu item: takes a divider out of the top bar
 #. Removes a followed playlist from the library
 #: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/library-background-setting.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 #: ../../apps/launcher/src/library.tsx
 #: ../../apps/launcher/src/own-copy-settings.tsx
@@ -7131,6 +7367,10 @@ msgstr "移除主機 {name}"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Remove every copy of {name} from your account? Saves on your computers aren't touched."
 msgstr "從你的帳號中移除 {name} 的所有副本？你電腦上的存檔不受影響。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Remove every copy of {name} from your account? Saves on your devices aren't touched."
+msgstr "從你的帳號中移除 {name} 的所有副本？你裝置上的存檔不受影響。"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Remove every file in the download cache? Installed apps aren't affected."
@@ -7272,6 +7512,11 @@ msgstr ""
 msgid "Reported"
 msgstr "已檢舉"
 
+#. Second line of Too few reports, on two lines on a list of a game's apps
+#: ../../apps/launcher/src/ways-to-play.tsx
+msgid "reports"
+msgstr ""
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Repository"
 msgstr "程式碼儲存庫"
@@ -7381,6 +7626,11 @@ msgstr "返回目錄"
 msgid "Review"
 msgstr "檢視"
 
+#. In Group by's tooltip, beside a mouse: right-clicking the button…
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Right-click"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/card-menu.tsx
 msgid "Run installer again"
@@ -7417,7 +7667,9 @@ msgstr ""
 msgid "Run with"
 msgstr "使用以下方式執行"
 
+#. Under the share of players who said an app runs well, on a list of a game's apps
 #: ../../apps/launcher/src/feedback.tsx
+#: ../../apps/launcher/src/ways-to-play.tsx
 #: ../ui/src/index.tsx
 msgid "Runs well"
 msgstr "執行良好"
@@ -7553,7 +7805,9 @@ msgstr "向上滾動"
 msgid "Scrolling"
 msgstr ""
 
+#. Library look window: the short name of its Search bar section's button, under Cards or General
 #. Placeholder of the library's search field
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/library.tsx
 msgid "Search"
 msgstr "搜尋"
@@ -7631,6 +7885,11 @@ msgstr "正在搜尋…"
 #: ../../apps/launcher/src/library.tsx
 msgid "Sections"
 msgstr "分割槽"
+
+#. Settings → Settings layout: the group of how Settings' parts open and fold, which applies only to its 2-column layout
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Sections (2-column layout)"
+msgstr ""
 
 #. Setting: whether the parts of a Settings section start open or folded away
 #: ../../apps/launcher/src/settings-page.tsx
@@ -7822,7 +8081,11 @@ msgstr "設定"
 msgid "Settings are back to their defaults."
 msgstr ""
 
-#. Settings → Behavior: the group of how Settings' own sections open
+#. Heading in Settings → General: how Settings itself looks and opens
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Settings layout"
+msgstr ""
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Settings sections"
 msgstr "設定區段"
@@ -7842,6 +8105,11 @@ msgstr ""
 #: ../../apps/launcher/src/detail.tsx
 msgid "several engines flag one of its files."
 msgstr "多個引擎將其中一個檔案標記為風險。"
+
+#. Library look window: the short name of its Card shape section's button, under Cards or General
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Shape"
+msgstr ""
 
 #. Button: share the player's feedback
 #. Shares a playlist
@@ -7909,14 +8177,10 @@ msgstr "顯示"
 msgid "Show {name}"
 msgstr "顯示 {name}"
 
-#. Settings: description under the Library background heading, while it's open
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Show a picture of your own behind the library's grid, as faint or strong as you like. The List layout doesn't show it."
+#. Top bar's right-click menu: opens the account menu
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Show account"
 msgstr ""
-
-#: ../../apps/launcher/src/settings-page.tsx
-msgid "Show a picture of your own behind the library's grid. The List layout doesn't show it."
-msgstr "在遊戲庫的格狀檢視後方顯示自選圖片。“清單”佈局不會顯示此圖片。"
 
 #: ../../apps/launcher/src/port-settings.tsx
 msgid "Show advanced options"
@@ -7942,6 +8206,11 @@ msgstr "顯示所有檔案"
 #. First line of an app page's list of the apps that play its game: opens the game's page, with all of them
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "Show all ports"
+msgstr ""
+
+#. Top bar's right-click menu
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Show announcements"
 msgstr ""
 
 #. Above a box for each platform (Windows, macOS, Linux, Android): the library lists apps for the ones ticked
@@ -7975,6 +8244,11 @@ msgstr ""
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Show dismissed ({count})"
 msgstr "顯示已忽略項（{count}）"
+
+#. Top bar's right-click menu: opens the Downloads page
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Show downloads"
+msgstr ""
 
 #. Library Group by menu: an icon before each group's name
 #: ../../apps/launcher/src/library-view.tsx
@@ -8122,6 +8396,11 @@ msgstr "登入並同步"
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "登入後可將存檔保存到你的 Quiver 帳號，換一部電腦也能繼續使用。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "登入後可將存檔保存到你的 Quiver 帳號，換一部裝置也能繼續使用。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
@@ -8459,6 +8738,10 @@ msgstr "停止下載快取"
 msgid "Stop using"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Stop using this folder"
+msgstr "停止使用這個資料夾"
+
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage"
@@ -8471,6 +8754,8 @@ msgstr "儲存空間上限"
 
 #. Setting: the top bar's look: flat, matching the page, or fading out
 #. Setting: the top bar's look: flat, matching the page, or fading out
+#. Settings → Library look → Background: what's behind the library's grid, a picture or something moving
+#: ../../apps/launcher/src/library-view.tsx
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Style"
 msgstr ""
@@ -8517,11 +8802,6 @@ msgstr "切換到 Windows 版本（Wine）"
 #: ../../apps/launcher/src/saves-tab.tsx
 #: ../../apps/launcher/src/sync-folder-page.tsx
 msgid "Sync folder"
-msgstr ""
-
-#. Settings: short description under the Sync folder heading
-#: ../../apps/launcher/src/sync-folder-page.tsx
-msgid "Sync saves through a folder"
 msgstr ""
 
 #. Filter by the console or system an app is for
@@ -8712,6 +8992,11 @@ msgstr "Quiver 提供的 {installedVersion} 並非你安裝的檔案。"
 msgid "The app's developer sees them either way."
 msgstr "無論如何，應用程式的開發者都看得到。"
 
+#. Android: the folder an app offers in the file picker, before the player picked it
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "The app's own folder"
+msgstr "應用程式自己的資料夾"
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
 msgstr "快取已清除。"
@@ -8800,6 +9085,10 @@ msgstr "遊戲啟動時會提示你提供此檔案。Quiver 可以先檢查你�
 msgid "The game's developer can tell what went wrong from these lines. Copy them to send with your question."
 msgstr ""
 
+#: ../../apps/launcher/src/custom-games.tsx
+msgid "The games you changed on their pages, such as their name, pictures, folder or how they start."
+msgstr ""
+
 #. Tooltip in the library's View options: Main button
 #: ../../apps/launcher/src/library-view.tsx
 msgid "The look of a card's Play or Install button: dark and frosted, or blue."
@@ -8812,6 +9101,10 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 msgid "The newest backup of {name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then."
 msgstr "{name} 的最新備份只在這部電腦上，在有空間之前，之後的每個備份也是如此。有空間後 Quiver 會自動傳送。"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "The newest backup of {name} is on this device only, and so is each one after it until there's room. Quiver sends it by itself then."
+msgstr "{name} 的最新備份只在這部裝置上，在有空間之前，之後的每個備份也是如此。有空間後 Quiver 會自動傳送。"
 
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
@@ -8850,6 +9143,11 @@ msgstr "此版本的其他檔案。它們可能無法在你的電腦上執行。
 msgid "The release's other files. They may not run on your device."
 msgstr "此版本的其他檔案。它們可能無法在你的裝置上執行。"
 
+#. Tooltip in the library's View options: Padding
+#: ../../apps/launcher/src/library-view.tsx
+msgid "The room between the banners, the search bar's row and the games below."
+msgstr ""
+
 #. Settings: description under the Discover cards look heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "The same options as Discover's View menu: the card style, long names, and what each card shows, with a preview."
@@ -8857,7 +9155,7 @@ msgstr ""
 
 #. Settings: description under the Library look heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
-msgid "The same options as the library's View menu: the banners, the search bar and where the playlists go, with a preview."
+msgid "The same options as the library's View menu: the banners, the search bar, where the playlists go and a background picture, with a preview."
 msgstr ""
 
 #. Settings: description under the Library cards look heading, while it's open
@@ -9010,6 +9308,10 @@ msgstr "這些舊副本已安全移動，但部分檔案當時正在使用，因
 msgid "These saves are too big for cloud saves ({max}). They're backed up on this computer only."
 msgstr "這些存檔太大，無法使用雲端存檔（{max}）。它們只備份在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "These saves are too big for cloud saves ({max}). They're backed up on this device only."
+msgstr "這些存檔太大，無法使用雲端存檔（{max}）。它們只備份在這部裝置上。"
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "These saves are too big for cloud saves."
 msgstr "這些存檔太大，無法使用雲端存檔。"
@@ -9048,8 +9350,20 @@ msgid "This app has no saves on this computer yet."
 msgstr "此應用程式在這部電腦上還沒有存檔。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app has no saves on this device yet."
+msgstr "此應用程式在這部裝置上還沒有存檔。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "此應用程式未安裝在這部電腦上。安裝後即可恢復副本。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app isn't installed on this device. Install it to restore a copy."
+msgstr "此應用程式未安裝在這部裝置上。安裝後即可恢復副本。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
+msgstr "這個應用程式把存檔儲存在只有它自己能存取的位置，所以 Android 需要你選擇一次資料夾。在檔案選擇器中開啟選單，輕觸這個應用程式的名稱，然後輕觸「使用這個資料夾」。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."
@@ -9085,6 +9399,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this computer. Only restore it if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this device. Only restore it if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -9205,9 +9523,10 @@ msgstr ""
 msgid "Token for {host}"
 msgstr ""
 
+#. First line of Too few reports, on two lines on a list of a game's apps
 #: ../../apps/launcher/src/ways-to-play.tsx
-msgid "Too few reports"
-msgstr "回報太少"
+msgid "Too few"
+msgstr ""
 
 #: ../../apps/launcher/src/account.tsx
 msgid "Too many attempts. Wait a moment and try again."
@@ -9280,6 +9599,11 @@ msgstr "預告片"
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "translation"
 msgstr "翻譯 語言"
+
+#. Top bar colour setting: see-through, the background behind it showing, with no line under it
+#: ../../apps/launcher/src/top-bar-buttons.tsx
+msgid "Transparent"
+msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Trusted creator"
@@ -9385,6 +9709,11 @@ msgstr "「解除安裝並移除」會把它的檔案移到資源回收筒。「
 #: ../../apps/launcher/src/library-ticking.tsx
 msgid "Uninstall apps"
 msgstr "解除安裝應用程式"
+
+#. Library view option: the cards of apps not installed on this computer are see-through until pointed at
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Uninstalled transparency"
+msgstr ""
 
 #. Download cache storage limit: none
 #: ../../apps/launcher/src/cache-page.tsx
@@ -9567,7 +9896,9 @@ msgstr ""
 #. How an installed app gets new releases
 #. How an installed app gets new releases
 #. Library view option, Banners: show the apps updated lately or with an update
+#. Settings → Saves → Custom games: what the player changed of an app
 #: ../../apps/launcher/src/App.tsx
+#: ../../apps/launcher/src/custom-games.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 #: ../../apps/launcher/src/view.ts
 msgid "Updates"
@@ -9778,7 +10109,6 @@ msgid "View on {0}"
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
-#: ../../apps/launcher/src/library.tsx
 msgid "View options"
 msgstr "檢視選項"
 
@@ -9862,6 +10192,11 @@ msgctxt "README callout"
 msgid "Warning"
 msgstr "警告"
 
+#. Background animation: slow waves along the bottom
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Waves"
+msgstr ""
+
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/spatial.ts
 msgid "Ways to play"
@@ -9942,6 +10277,11 @@ msgstr "你想問什麼或分享什麼？如果是問題，請說明版本和平
 msgid "What you're playing, or that you're in Quiver."
 msgstr ""
 
+#. Tooltip in Settings → Library look → Background
+#: ../../apps/launcher/src/library-view.tsx
+msgid "What's behind the library: a picture of your own, bubbles rising, waves, or the colours of the game you're pointing at, blurred over the whole window."
+msgstr ""
+
 #: ../../apps/launcher/src/correction.tsx
 msgid "What's it about?"
 msgstr "它是什麼？"
@@ -9989,6 +10329,11 @@ msgstr "快取滿了時，最久沒使用的檔案會騰出空間。你已安裝
 msgid "When it's off, the library doesn't show it. The Downloads button still counts the updates waiting, and its page has Update all."
 msgstr "關閉後，遊戲庫中不顯示橫幅。「下載」按鈕仍會顯示待更新的數量，其頁面中也有「全部更新」。"
 
+#. Under the Allow 3-column layout setting
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "When the window is wide enough, use the 3-column layout."
+msgstr ""
+
 #. Settings → App updates: the group of when apps update
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "When to update"
@@ -10033,6 +10378,11 @@ msgstr "你的 Quiver Launcher 3 應用程式所在位置，以及 Quiver 的應
 msgid "Whether Settings sections open expanded or collapsed."
 msgstr ""
 
+#. Settings: description under the Settings layout heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Whether Settings' parts start open or collapsed, and whether wide windows show them beside their list."
+msgstr ""
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Which app?"
 msgstr "哪個應用程式？"
@@ -10067,9 +10417,18 @@ msgstr "哪些標籤"
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "登入期間，存檔備份也會保存到你的 Quiver 帳號，換一部電腦也能繼續使用。每個應用程式的「存檔」分頁都有各自的開關。"
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "登入期間，存檔備份也會保存到你的 Quiver 帳號，換一部裝置也能繼續使用。每個應用程式的「存檔」分頁都有各自的開關。"
+
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use."
+msgstr ""
+
+#. Settings on Android: description under the Cloud saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use."
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10138,6 +10497,11 @@ msgstr "是，刪除"
 msgid "Yesterday"
 msgstr "昨天"
 
+#. Second line of Not rated yet, on two lines on a list of a game's apps
+#: ../../apps/launcher/src/ways-to-play.tsx
+msgid "yet"
+msgstr ""
+
 #. Tag by the player's own name on their feedback
 #. Tag on the viewer's own post
 #: ../../apps/launcher/src/discussions.tsx
@@ -10180,11 +10544,6 @@ msgstr ""
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "You're all caught up."
 msgstr "你已全部更新到最新。"
-
-#. On the app whose page is open, in a list of the game's apps
-#: ../../apps/launcher/src/ways-to-play.tsx
-msgid "You're here"
-msgstr "目前頁面"
 
 #: ../../apps/launcher/src/setup.tsx
 msgid "You're signed in as {name}."
@@ -10230,6 +10589,10 @@ msgstr "你的雲端存檔已滿（{limit}）。請移除副本以騰出空間�
 msgid "Your cloud saves are full ({limit}). The newest backup is on this computer only. Remove copies here or from another app to make room."
 msgstr "你的雲端存檔已滿（{limit}）。最新備份只在這部電腦上。請移除這裡或其他應用程式的副本以騰出空間。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Your cloud saves are full ({limit}). The newest backup is on this device only. Remove copies here or from another app to make room."
+msgstr "你的雲端存檔已滿（{limit}）。最新備份只在這部裝置上。請移除這裡或其他應用程式的副本以騰出空間。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves stay in your account as a backup."
 msgstr ""
@@ -10247,7 +10610,19 @@ msgid "Your cloud saves were made with {madeWith} of this app, and this computer
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. Update first, then play."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this computer. Only use them if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this device. Only use them if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx

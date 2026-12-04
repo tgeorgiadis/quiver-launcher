@@ -15,6 +15,87 @@ pub const FILE: &str = ".quiver-package";
 
 static PLUGIN: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 
+static SAVES: OnceLock<PluginHandle<Wry>> = OnceLock::new();
+
+/// The plugin that reaches apps' saves (SavesPlugin.kt in gen/android).
+pub fn saves_init() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("saves")
+        .setup(|_, api| {
+            let _ = SAVES.set(api.register_android_plugin("com.quiverlauncher.app", "SavesPlugin")?);
+            Ok(())
+        })
+        .build()
+}
+
+fn saves_run<T: DeserializeOwned>(command: &str, payload: impl Serialize) -> Result<T, String> {
+    let plugin = SAVES.get().ok_or("Android's storage isn't ready yet.")?;
+    plugin.run_mobile_plugin(command, payload).map_err(|e| match e {
+        PluginInvokeError::InvokeRejected(e) => e.message.unwrap_or_else(|| "Android refused.".into()),
+        e => e.to_string(),
+    })
+}
+
+/// Whether Quiver may read the device's shared storage (all files access), and where that is.
+#[derive(Deserialize)]
+pub struct FilesAccess {
+    pub granted: bool,
+    pub storage: String,
+}
+
+pub fn files_access() -> Result<FilesAccess, String> {
+    saves_run("filesAccess", serde_json::json!({}))
+}
+
+/// Opens Android's switch for it and waits for the player to come back.
+pub fn ask_files_access() -> Result<FilesAccess, String> {
+    saves_run("askFilesAccess", serde_json::json!({}))
+}
+
+pub use crate::saves::Tree;
+
+/// Android's folder picker; fails with "cancelled" when the player backs out.
+pub fn pick_tree() -> Result<Tree, String> {
+    saves_run("pickTree", serde_json::json!({}))
+}
+
+pub fn tree_held(uri: &str) -> bool {
+    #[derive(Deserialize)]
+    struct Answer {
+        held: bool,
+    }
+    saves_run::<Answer>("treeHeld", serde_json::json!({ "uri": uri })).is_ok_and(|a| a.held)
+}
+
+pub fn drop_tree(uri: &str) {
+    let _ = saves_run::<()>("dropTree", serde_json::json!({ "uri": uri }));
+}
+
+/// A picked folder and Quiver's copy of its saves, with what counts as a save there (saves::tree_rules).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Mirror<'a> {
+    pub uri: &'a str,
+    pub dir: String,
+    pub paths: Vec<String>,
+    #[serde(flatten)]
+    pub rules: crate::saves::TreeRules,
+}
+
+/// Makes Quiver's copy the same as the picked folder's save files. `false`: the folder holds more than saves.
+pub fn pull(mirror: &Mirror) -> Result<bool, String> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Answer {
+        too_big: bool,
+    }
+    saves_run::<Answer>("pull", mirror).map(|a| !a.too_big)
+}
+
+/// Makes the picked folder's save files the same as Quiver's copy.
+pub fn push(mirror: &Mirror) -> Result<(), String> {
+    saves_run::<serde_json::Value>("push", mirror).map(|_| ())
+}
+
 pub fn init() -> TauriPlugin<Wry> {
     tauri::plugin::Builder::new("apk")
         .setup(|_, api| {

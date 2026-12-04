@@ -26,7 +26,7 @@ export type CloudCopy = {
   id: string;
   size: number;
   hash: string;
-  os: "windows" | "linux" | "macos";
+  os: "windows" | "linux" | "macos" | "android";
   device: string;
   files: number;
   version?: string;
@@ -198,8 +198,25 @@ export async function sendBackup(of: SavesOf, entryId: string, backup: SaveBacku
  */
 export const loadsAnywhere = (entry: Pick<Entry, "launcher">, player: boolean | undefined) => entry.launcher?.saves?.crossPlatform ?? player === true;
 
-/** The account's newest copy this computer can use: one from the same system, or any when the app's saves load anywhere. */
-export const usable = (copies: CloudCopy[], os: string, crossPlatform: boolean | undefined) => copies.find((copy) => copy.os === os || crossPlatform === true);
+/** How many places the catalog lists for an app's saves on a system (`catalog_templates` in saves.rs). */
+const placesOn = (entry: Pick<Entry, "launcher">, os: string) =>
+  (entry.launcher?.saves?.locations ?? []).filter((l) => (l.os ? (l.os as string[]).includes(os) : os !== "android") && (l.root === "storage" || l.root === "picked") === (os === "android")).length;
+
+/**
+ * Whether a copy made on Android can be used on a computer, or a computer's on Android. An app's Android build keeps
+ * its saves in other places, so a copy only has somewhere to go when the catalog lists the app's places on both
+ * systems, as many on each (`moves` in saves.rs pairs them), and says its saves load on any system. The player's own
+ * word for it (the Saves tab's switch) is about their computers.
+ */
+export const acrossAndroid = (entry: Pick<Entry, "launcher">, from: string, to: string) =>
+  entry.launcher?.saves?.crossPlatform === true && placesOn(entry, from) > 0 && placesOn(entry, from) === placesOn(entry, to);
+
+/**
+ * The account's newest copy this device can use: one from the same system, or from another when the app's saves load
+ * anywhere. Between Android and a computer that takes more (`acrossAndroid`, given as `across`).
+ */
+export const usable = (copies: CloudCopy[], os: string, crossPlatform: boolean | undefined, across: (from: string) => boolean = () => false) =>
+  copies.find((copy) => copy.os === os || ((copy.os === "android") === (os === "android") ? crossPlatform === true : across(copy.os)));
 
 /**
  * What to do before an app starts, from the saves here and the account's newest copy.
@@ -326,7 +343,7 @@ export async function inLine(
   const { from } = elsewhere;
   const state = await elsewhere.look().catch(() => null);
   if (!state) return { go: true };
-  const newest = usable(state.copies, state.os, loadsAnywhere(entry, state.anywhere));
+  const newest = usable(state.copies, state.os, loadsAnywhere(entry, state.anywhere), (from) => acrossAndroid(entry, from, state.os));
   const hereNow = async () => (await via.native.savesInfo(of).catch(() => null))?.backups.find((b) => b.hash === state.hash);
   /** This computer's saves stay: the other copy has been seen, so it isn't asked about again, and these go up. */
   const keepHere = async (copy: CloudCopy) => {

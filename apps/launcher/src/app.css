@@ -688,10 +688,17 @@ main.app-main { padding: 0 0 40px; }
 /* The Saves tab: a place or a backup to a row, its buttons at the end. */
 .save-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 12px; border-radius: 8px; background: var(--field); font-size: 13px; }
 .save-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+/* At a phone's width a row that's asking (Restore, Cancel) puts its buttons under the words, which would otherwise be squeezed to a word or two a line. */
+@media (max-width: 520px) {
+  .save-row:has(.save-button.primary) { flex-wrap: wrap; }
+  .save-row:has(.save-button.primary) .save-main { flex-basis: 100%; }
+}
 .save-path { overflow-wrap: anywhere; }
 .save-note { color: var(--muted); font-size: 12px; }
 .save-button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border-radius: 8px; background: var(--field-hover); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .save-button:hover:not(:disabled) { background: var(--line); }
+/* The one that confirms (Restore) stays the accent's colour under the pointer, and after a tap, which leaves a touchscreen's hover on it. */
+.save-button.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .save-source, .save-said { margin: 0; }
 .save-said { font-size: 13px; }
 .save-said.error { color: var(--red-text); }
@@ -745,6 +752,8 @@ main.app-main { padding: 0 0 40px; }
 .cloud-app-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .settings-pane button.save-button { padding: 4px 10px; border-radius: 8px; background: var(--field-hover); font-size: 12px; font-weight: 500; }
 .settings-pane button.save-button:hover:not(:disabled) { background: var(--line); }
+.settings-pane button.save-button.primary { background: var(--accent); }
+.settings-pane button.save-button.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .settings-pane button.save-button.danger { color: var(--red-text); }
 /* Settings, Sync folder (sync-folder-page.tsx): the folder to a row, then an app to a row. */
 .sync-folder > :is(p, .save-row, .cloud-app-actions) { max-width: 760px; }

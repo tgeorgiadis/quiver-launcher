@@ -4,6 +4,11 @@
     <!-- Installing and uninstalling the apps Quiver downloads (ApkPlugin.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Reaching the save folders of the apps Quiver installs, for save backups (SavesPlugin.kt): asked for on an
+         app's Saves tab, and only for apps that keep saves in the device's shared storage. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <!-- Staying running while a GitHub or Discord sign-in waits in the browser (SignInService.kt). Granted at install. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
