@@ -44,7 +44,7 @@ const settingsAre = (view) =>
 const calls = (cmd) => page.evaluate((cmd) => window.__calls.filter((c) => c.cmd === cmd).map((c) => c.args), cmd);
 const openPage = async () => {
   await page.locator("article[data-slug]").first().hover();
-  await page.locator("article[data-slug] .tile-info").first().click();
+  await page.locator("article[data-slug] .card-open").first().click();
 };
 
 before(async () => {

@@ -624,7 +624,7 @@ function PortChoice({ game, ports, chosen, onPick, onOpen, close }: { game: { sl
         const have = copyFor(catalog[port.id] ?? port, installs[port.id], jobs[port.id]);
         return (
           <div key={port.id} className="port-choice-row">
-            <button type="button" role="menuitemradio" aria-checked={on} className="port-choice" onClick={() => onPick(port)}>
+            <button type="button" role="menuitemradio" aria-checked={on} className="port-choice" title={t({ message: "The selected game will take over the card's buttons", comment: "Tooltip on a game in a library card's list of its installed ports" })} onClick={() => onPick(port)}>
               <span className="port-choice-on">{on && <Check size={15} aria-hidden="true" />}</span>
               <CardArt entry={port} image="icon" sizes="32px" />
               <span className="port-choice-names">
@@ -659,6 +659,8 @@ function PortChoice({ game, ports, chosen, onPick, onOpen, close }: { game: { sl
 
 type GameTileProps = Omit<TileProps, "entry" | "nameOrder" | "inLibrary"> & {
   stack: Stack;
+  /** The big name: the app's, that of the port chosen (the game's while none is), or the game's. */
+  nameOrder?: NameOrder;
   /** Whether a port is in the player's library, not only on a playlist: what its line in the list says. */
   inLibrary: (id: string) => boolean;
 };
@@ -700,6 +702,7 @@ export function GameTile(props: GameTileProps) {
 const Game = memo(
   function Game({
     stack: { game, ports },
+    nameOrder,
     image,
     size,
     names,
@@ -755,8 +758,18 @@ const Game = memo(
     const heading = apps > 1 ? mine.projectName : undefined;
     const openMine = () => onOpen(mine);
     const cardButton = () => article.current?.querySelector<HTMLElement>(".card-open");
+    // App page (the grid's usual click): a mouse's click on a card of several ports opens the chosen one's page, not
+    // their list (which the stack button, keys, a controller and a finger still open). Play / Install and Nothing as clickPlays has them.
+    const clickGame = (e: ReactMouseEvent<HTMLElement>) => {
+      clickPlays(e);
+      if (e.isPropagationStopped() || apps < 2 || !byMouse(e) || e.button !== 0 || !(e.target instanceof Element) || !e.target.closest(".card-open")) return;
+      if (e.currentTarget.closest("[data-ticking], .tv-mode, .click-play, .click-none")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onOpen(chosen ?? mine);
+    };
     return (
-      <article ref={article} className="entry-card library-tile game-tile" data-game={game.slug} data-letter={letter} data-copy={copy} data-installed={installed} data-busy={busy ? "" : undefined} data-round={(!busy && (apps > 1 || Boolean(ready))) || undefined} data-tick={tick || undefined} data-ticked={ticked || undefined} onClickCapture={clickPlays}>
+      <article ref={article} className="entry-card library-tile game-tile" data-game={game.slug} data-letter={letter} data-copy={copy} data-installed={installed} data-busy={busy ? "" : undefined} data-round={(!busy && (apps > 1 || Boolean(ready))) || undefined} data-tick={tick || undefined} data-ticked={ticked || undefined} onClickCapture={clickGame}>
         {/* TV mode's has no ⋯ button (a mouse's), and its menu, closed, gives the focus back to the card. */}
         {tv && menu && <GameMenu entry={mine} onOpen={openMine} target={() => article.current} bare where="card" heading={heading} pad={false} />}
         <Popover
@@ -777,7 +790,7 @@ const Game = memo(
                   <>
                     <TileTags entry={one} ports={ports} details={details} consoleNames={consoleNames} />
                     <span className="tile-name">
-                      <TileTitle text={title} entry={one} details={details} image={image} />
+                      <TileTitle text={nameOrder === "app" && chosen ? chosen.projectName : title} entry={one ?? chosen ?? first} details={details} image={image} />
                       <Mark copy={copy} marks={marks} installed={installedMarks} gettable={gettable} />
                     </span>
                     {details.includes("subtitle") && (
@@ -895,6 +908,7 @@ const Game = memo(
     a.hidden === b.hidden &&
     a.chosen === b.chosen &&
     a.chosenReady === b.chosenReady &&
+    a.nameOrder === b.nameOrder &&
     a.stack.game.id === b.stack.game.id &&
     a.stack.game.title === b.stack.game.title &&
     a.stack.ports.length === b.stack.ports.length &&

@@ -12,7 +12,7 @@ export type LibrarySort = "recent" | "played" | "added" | "updated" | "name" | "
 
 // Put in the language when shown (i18n._), not here, where the module loads before any is picked.
 export const LIBRARY_SORTS: [LibrarySort, MessageDescriptor][] = [
-  ["recent", msg({ message: "Recent", comment: "Library sort: the app played, added or updated most lately first, whichever of the three was latest" })],
+  ["recent", msg({ message: "Recent", comment: "Library sort: the app played, added, installed or updated most lately first, whichever was latest" })],
   ["played", msg`Recently played`],
   ["added", msg`Recently added`],
   ["updated", msg`Recently updated`],
@@ -22,6 +22,18 @@ export const LIBRARY_SORTS: [LibrarySort, MessageDescriptor][] = [
   ["installed", msg`Installed first`],
 ];
 
+/** What each sort does, for its tooltip: on the sort's button, for the one chosen, and on its line in the list. */
+export const SORT_TIPS: Record<LibrarySort, MessageDescriptor> = {
+  recent: msg({ message: "What needs your attention, or had it lately, first: the latest of when you played it, added it, installed it or installed an update, or when a new release came out. Opening its page doesn't count. The default.", comment: "Tooltip on the library's Recent sort" }),
+  played: msg({ message: "The apps you played most lately first.", comment: "Tooltip on the library's Recently played sort" }),
+  added: msg({ message: "The apps you added to your library most lately first.", comment: "Tooltip on the library's Recently added sort" }),
+  updated: msg({ message: "The apps with the newest release first.", comment: "Tooltip on the library's Recently updated sort" }),
+  name: msg({ message: "By the app's name, A to Z.", comment: "Tooltip on the library's App name sort" }),
+  game: msg({ message: "By the name of the game each app plays, A to Z.", comment: "Tooltip on the library's Game name sort" }),
+  rating: msg({ message: "The apps players rate best first.", comment: "Tooltip on the library's Top rated sort" }),
+  installed: msg({ message: "The apps installed on this computer first.", comment: "Tooltip on the library's Installed first sort" }),
+};
+
 export const isLibrarySort = (value: unknown): value is LibrarySort => LIBRARY_SORTS.some(([sort]) => sort === value);
 
 /** A title as it sorts: "The Legend of Zelda" goes under L. */
@@ -30,7 +42,7 @@ export const sortTitle = (title: string) => title.trim().replace(/^(the|an?)\s+(
 const byTitle = (a: string, b: string) => sortTitle(a).localeCompare(sortTitle(b), i18n.locale, { sensitivity: "base", numeric: true });
 
 /** What sorting knows about an app on this computer. */
-export type SortFacts = { lastPlayed?: number; addedAt?: number; installed: boolean };
+export type SortFacts = { lastPlayed?: number; addedAt?: number; installedAt?: number; updatedAt?: number; installed: boolean };
 
 /** The game an app plays, or its own name for an app without one. */
 const gameOf = (entry: Entry) => entry.games[0]?.title ?? entry.projectName;
@@ -59,8 +71,9 @@ export function compareApps(sort: LibrarySort, a: Entry, b: Entry, facts: (entry
   const name = byTitle(a.projectName, b.projectName);
   switch (sort) {
     case "recent": {
-      // Whichever was latest: played, added to the library, or a new release.
-      const latest = (f: SortFacts, e: Entry) => Math.max(f.lastPlayed ?? 0, f.addedAt ?? 0, updatedAt(e));
+      // What the player should look at, or lately did: whichever was latest of played, added to the library, installed
+      // here, an update installed here, or a new release out. Not opening its page.
+      const latest = (f: SortFacts, e: Entry) => Math.max(f.lastPlayed ?? 0, f.addedAt ?? 0, f.installedAt ?? 0, f.updatedAt ?? 0, updatedAt(e));
       return latest(fb, b) - latest(fa, a) || name;
     }
     case "played":

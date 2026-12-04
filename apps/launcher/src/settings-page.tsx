@@ -988,7 +988,7 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
 const PREFERENCES: (keyof Settings)[] = [
   "windowsRunner", "projectDetailsClosed", "tvMode", "fullscreen", "systemTitleBar", "closeToTray", "discordPresenceOff",
   "topBarOrder", "topBarHidden", "topBarHome", "topBarColor", "topBarNames", "topBarPageNames", "scale", "scrollSpeed", "smoothScrollOff",
-  "settingsStartFolded", "settingsRememberFolds", "settingsFolds", "settingsThreeColumnsOff", "music", "musicVolume", "libraryBackground",
+  "settingsStartFolded", "settingsRememberFolds", "settingsFolds", "settingsThreeColumnsOff", "music", "musicVolume", "selectionSoundOff", "libraryBackground",
   "libraryBackgroundOpacity", "libraryBackgroundLevel", "libraryBackgroundEffect", "theme", "language", "portableByDefault", "runSetupPrograms", "downloadsAtOnce",
   "askWhereToInstall", "groupByConsole", "systemFolderNames", "updatesBannerOff", "keys", "pad", "padOff", "padHintsOff",
   "closeComboOff", "closeCombo", "byConsole", "groupBy", "browseShowsLibrary", "browseCards", "librarySort", "libraryTab",
@@ -1193,6 +1193,11 @@ function MusicSetting() {
         summary={t({ message: "Customise Quiver's sounds", comment: "Settings: short description under the Sounds heading" })}
         details={t({ message: "The sounds Quiver plays, such as music of your own in the background while it's open.", comment: "Settings: description under the Sounds heading, while it's open" })}
       />
+      <SettingsGroup icon={<Volume2 size={16} aria-hidden="true" />} title={<Trans comment="Settings → Sounds: the group of the small sounds Quiver makes as you use it">Interface sounds</Trans>} />
+      <label className="toggle">
+        <input type="checkbox" checked={!settings.selectionSoundOff} onChange={(e) => setSettings({ ...settings, selectionSoundOff: e.target.checked ? undefined : true })} />
+        <OptionText name={<Trans comment="Setting: a soft tick sound as a card is picked">Selection tick</Trans>} description={<Trans comment="Under the Selection tick setting">A soft tick as you pick a card in the Single row layout, with the mouse or a controller.</Trans>} />
+      </label>
       <SettingsGroup icon={<Music size={16} aria-hidden="true" />} title={<Trans comment="Settings → Sounds: the group of background music's settings">Background music</Trans>} />
       {/* One row as a setting's: its short name and the file (or none) under it, the buttons on the right. */}
       <div className="steam-row-line">

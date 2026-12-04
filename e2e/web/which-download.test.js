@@ -50,6 +50,8 @@ const open = (path, release = RELEASE, signIn = false) =>
       await s.page.locator(".account-button").waitFor();
     }
     await s.page.locator("article[data-slug]").first().click({ button: "right" });
+    // Its other items are under More (card-menu.tsx).
+    await s.page.locator('.game-menu-more[aria-expanded="false"]').first().click();
     await s.page.locator('[role="menu"] [role="menuitem"]').filter({ hasText: "Install" }).first().click();
     await s.page.locator(".choose").waitFor();
     if (path) await s.page.locator(".choose").screenshot({ path });
@@ -161,6 +163,8 @@ const onLinux = (releases, installs = {}) =>
   });
 const clickMenu = async (s, text) => {
   await s.page.locator("article[data-slug]").first().click({ button: "right" });
+  // Its other items are under More (card-menu.tsx).
+  await s.page.locator('.game-menu-more[aria-expanded="false"]').first().click();
   await s.page.locator('[role="menu"] [role="menuitem"]').filter({ hasText: text }).first().click();
 };
 
@@ -206,7 +210,7 @@ test("the Manage tab changes the format an installed app's updates take", async 
   const s = await onLinux([BOTH("1.0.0"), BOTH("0.9.0")], { [ID]: { version: "0.9.0", releasedAt: BOTH("0.9.0").releasedAt, folder: "test-port", executables: ["port"], format: "archive" } });
   try {
     await s.page.locator('article[data-slug="test-port"]').first().hover();
-    await s.page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await s.page.locator('article[data-slug="test-port"] .card-open').first().click();
     await s.page.locator('[aria-label="App sections"] button', { hasText: "Manage" }).click();
     const format = s.page.getByLabel("Download format");
     assert.equal(await format.inputValue(), "archive");

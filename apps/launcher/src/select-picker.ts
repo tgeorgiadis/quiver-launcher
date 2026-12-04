@@ -62,6 +62,8 @@ export function openPicker(select: HTMLSelectElement, pointer = false) {
     item.setAttribute("aria-selected", String(option.selected));
     item.disabled = option.disabled;
     item.textContent = option.label;
+    // An option's title, its tooltip in the list (tooltips.ts).
+    if (option.title) item.dataset.tip = option.title;
     const icon = icons && [...icons.children].find((c) => (c as HTMLElement).dataset.for === option.value)?.firstElementChild;
     if (icon) {
       item.classList.add("with-icon");

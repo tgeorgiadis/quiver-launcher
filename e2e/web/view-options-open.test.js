@@ -30,14 +30,17 @@ test("View options stays open as Sticky search bar, Playlists and Layout change"
   try {
     await page.locator(".library-grid article").first().waitFor();
     const panel = page.locator(".view-panel:has(.view-section)");
-    await page.getByRole("button", { name: /^View/ }).first().click();
+    await page.getByRole("button", { name: /^Library look/ }).first().click();
     await panel.waitFor();
     const section = async (id) => {
       const head = panel.locator(
         `.view-section[data-section='${id}'] > .view-section-head`,
       );
-      if ((await head.getAttribute("aria-expanded")) !== "true")
+      if ((await head.getAttribute("aria-expanded")) !== "true") {
         await head.click();
+        // The tab before fades out first.
+        await page.waitForTimeout(300);
+      }
       return panel.locator(
         `.view-section[data-section='${id}'] > .view-section-body`,
       );

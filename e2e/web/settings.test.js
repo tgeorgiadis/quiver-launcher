@@ -75,13 +75,18 @@ test("the player's picture shows behind the library's grid and nowhere else, and
     await p.evaluate(() => document.documentElement.removeAttribute("data-navigating"));
     await p.mouse.move(1, 1);
     await p.locator(".library-tile").first().hover();
-    await p.locator(".library-tile .tile-info").first().click();
+    await p.locator(".library-tile .card-open").first().click();
     await p.locator(".app-page").first().waitFor();
     assert.equal(await behind.isVisible(), false, "not behind an app's page");
     await reach.press(a, "East");
     await behind.waitFor();
 
     await settingsOpen("Library");
+    // Library look and its Background section, folded again or not.
+    const look = p.locator('section[aria-label="Library look"] > h3');
+    if ((await look.getAttribute("aria-expanded")) === "false") await look.click();
+    const head = setting.locator(":scope > .view-section-head");
+    if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
     await setting.locator("button", { hasText: "Remove" }).click();
     await setting.locator("button", { hasText: "Choose a picture…" }).waitFor();
     await p.locator(".topbar nav button", { hasText: "Library" }).click();

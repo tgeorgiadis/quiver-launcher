@@ -2407,7 +2407,7 @@ body:has(.overlay) .shell > main { overflow: hidden; scrollbar-gutter: stable; }
 .app-hero .ways-pill { height: 30px; padding: 0 9px; gap: 5px; border: 0; border-radius: 8px; color: #fff; background: rgb(0 0 0 / 0.38); backdrop-filter: blur(5px); font-size: 13px; font-weight: 700; }
 .app-hero .ways-pill:is(:hover, :focus-visible), .app-hero .ways-pill[aria-expanded="true"] { color: #fff; background: rgb(0 0 0 / 0.65); }
 .menu.ways-panel { width: min(640px, calc(100vw - 32px)); padding: 8px; }
-.way-row[data-current] { background: var(--field); }
+.way-row[data-current], .way-row[data-current]:hover { background: color-mix(in srgb, var(--muted) 24%, transparent); }
 .way-row .port-open { gap: 12px; }
 .way-row .port-open .card-art { width: 44px; height: 44px; }
 /* Feedback, then the platforms, in columns of a set width on the right, so every row's feedback starts at the same place. */
@@ -2901,9 +2901,13 @@ main > div:not([hidden]) > .kept-screen > .kept-box > .library-split > .library-
 .library-glow img { position: absolute; inset: -15%; width: 130%; height: 130%; object-fit: cover; filter: blur(90px) saturate(1.6); opacity: 0; }
 /* Relaxed: a new game's colours drift in over 0.55 seconds, on a curve (slow, quick, slow); off the games for 5 (library-background.tsx), they fade back to neutral over 0.25. */
 /* At 67% on the Opacity slider (--strength, library-background.tsx) as it was before the slider; at 100%, half as strong again. */
-.library-glow { opacity: calc(0.525 * var(--strength, 0.667)); transition: opacity 0.375s cubic-bezier(0.65, 0, 0.35, 1); }
-.library-glow[data-faded] { opacity: 0; transition-duration: 0.25s; }
-.library-glow img[data-ready] { opacity: 1; animation: library-glow-in 0.55s cubic-bezier(0.65, 0, 0.35, 1) both; }
+/* Their times divided by the Speed slider's factor (--bg-speed): slower or faster, the same smooth curve. */
+.library-glow { opacity: calc(0.525 * var(--strength, 0.667)); transition: opacity calc(0.375s / var(--bg-speed, 1)) cubic-bezier(0.65, 0, 0.35, 1); }
+.library-glow[data-faded] { opacity: 0; transition-duration: calc(0.25s / var(--bg-speed, 1)); }
+.library-glow img[data-ready] { opacity: 1; animation: library-glow-in calc(0.55s / var(--bg-speed, 1)) cubic-bezier(0.65, 0, 0.35, 1) both; }
+/* Auto: each cover fades in over the whole time till the next (--glow-fade), evenly, and drifts and grows a little as it shows, so they flow one into the next. */
+.library-glow[data-auto] img[data-ready] { animation: library-glow-in var(--glow-fade, 3.5s) cubic-bezier(0.45, 0, 0.55, 1) both, library-glow-drift 18s ease-in-out both; }
+@keyframes library-glow-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.12) translate(calc(var(--dx, 0) * 4%), calc(var(--dy, 0) * 3%)); } }
 @keyframes library-glow-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .library-glow img[data-ready] { animation-duration: 0.01s; } }
 .settings-page:not([data-side-by-side]) .settings-columns { flex-direction: column; align-items: stretch; gap: 16px; }
@@ -4723,7 +4727,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* The way back on an app page: small capitals like the console beside it */
 .app-path .back-link { gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.8px; text-transform: uppercase; }
 /* Its hover: the colour brightens smoothly and the arrow nudges left */
-.app-path .back-link { transition: color 0.15s ease; }
+.app-path .back-link { transition: color 0.15s ease, opacity 0.15s ease; }
 .app-path .back-link > .lucide-arrow-left { transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .app-path .back-link:is(:hover, :focus-visible) > .lucide-arrow-left { translate: -4px 0; }
 @media (prefers-reduced-motion: reduce) { .app-path .back-link, .app-path .back-link > .lucide-arrow-left { transition: none; } }
@@ -4775,10 +4779,13 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .view-options.sectioned > .view-row-title > .settings-group-title > svg { flex: none; color: var(--muted); }
 .view-options.sectioned > .view-row-title > .settings-group-title::after { content: ""; flex: 1; border-top: 2px solid var(--line-strong); border-radius: 1px; }
 /* Sticky search bar with the top bar Transparent: no shade behind the bar; the cards and group titles scrolling under it fade out as they go, the background showing (library.tsx sets --under-bar, the bar's bottom). */
+/* And always: the cards and group titles fade in from the window's bottom edge as they scroll into it. */
 @supports (animation-timeline: view()) {
-  :is(.library-panelled, .library-unpanelled)[data-fade-under] :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2) { animation: library-fade-under linear both; animation-timeline: view(block var(--under-bar, 0px) 0px); animation-range: exit 0% exit 100%; }
+  :is(.library-panelled, .library-unpanelled) :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2, .console-section > .group-row) { animation: library-fade-bottom linear both; animation-timeline: view(block); animation-range: entry 0% entry 100%; }
+  :is(.library-panelled, .library-unpanelled)[data-fade-under] :is(.library-grid > .entry-card, .library-grid > .library-split, .console-section > h2, .console-section > .group-row) { animation: library-fade-bottom linear both, library-fade-under linear both; animation-timeline: view(block), view(block var(--under-bar, 0px) 0px); animation-range: entry 0% entry 100%, exit 0% exit 100%; }
 }
 @keyframes library-fade-under { to { opacity: 0; } }
+@keyframes library-fade-bottom { from { opacity: 0; } }
 /* A library card's list of ports: the line under them to the game's other ways to play. */
 .ways-more .port-open { padding: 6px 8px; color: var(--text-2); }
 .port-choice-panel .ways-more .port-open { display: flex; width: 100%; gap: 10px; }
@@ -4805,3 +4812,161 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .menu.port-panel::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
 .menu.port-panel::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
 .menu.port-panel::-webkit-scrollbar-button { display: none; }
+/* The app page, wide: its name closer to its icon, and that row lower, nearer the description, which comes up a little towards it, its left edge the icon picture's (inside its 8px padding). */
+@media (min-width: 980px) {
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-heading > .app-title { margin-left: -10px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) :is(.app-hero > .artwork, .app-heading > .app-title) { margin-top: 28px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .backdrop-inner > .app-tagline { margin-top: -8px; margin-left: 14px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-hero > .artwork { margin-left: 6px; }
+  .page-layer > .app-page:not(.game-page, [data-tv]) .app-path { margin-left: -6px; }
+}
+@media (min-width: 1400px) {
+  .library-pane .app-page:not(.game-page) .app-heading > .app-title { margin-left: -10px; }
+  .library-pane .app-page:not(.game-page) :is(.app-hero > .artwork, .app-heading > .app-title) { margin-top: 28px; }
+  .library-pane .app-page:not(.game-page) .backdrop-inner > .app-tagline { margin-top: -8px; margin-left: 14px; }
+  .library-pane .app-page:not(.game-page) .app-hero > .artwork { margin-left: 6px; }
+  .library-pane .app-page:not(.game-page) .app-path { margin-left: -6px; }
+}
+/* Dark mode: an app page's one-game pills (a disc before the name) a lighter grey; the stack's pill as it was. */
+:root:not([data-theme="light"]) .app-path-games .game-chip:not(.ways-chip) { background: color-mix(in srgb, var(--strong) 18%, transparent); }
+:root:not([data-theme="light"]) .app-path-games .game-chip:not(.ways-chip):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--strong) 26%, transparent); }
+:root:not([data-theme="light"]) .app-backdrop.has-art .app-path-games .game-chip:not(.ways-chip) { background: rgb(90 90 90 / 0.6); }
+:root:not([data-theme="light"]) .app-backdrop.has-art .app-path-games .game-chip:not(.ways-chip):is(:hover, :focus-visible) { background: rgb(110 110 110 / 0.75); }
+/* The app page's path (Library, Discover…): a little more see-through while not under the pointer. */
+.app-path .back-link:not(:hover, :focus-visible) { opacity: 0.65; }
+/* An app page's list of its game's apps: On this page's box round its heading and the open app; more room between the parts; the installed pill's tick; those not for this computer fainter till pointed at. */
+.ways-panel .ways-divider { margin: 12px 4px; }
+.ways-panel .ways-group { padding-top: 16px; }
+.way-tag.installed { display: inline-flex; align-items: center; gap: 3px; }
+.way-tag.installed > svg { flex: none; color: var(--green); }
+.way-row[data-far] { opacity: 0.5; transition: opacity 0.15s ease; }
+.way-row[data-far]:is(:hover, :focus-within) { opacity: 1; }
+/* A game's apps: a platform it doesn't run on, faint in its place. */
+.way-row .port-open > .platform-icons > svg[data-off] { opacity: 0.2; }
+/* A group colour menu's Neutral: a faint white circle in dark mode, a faint dark one in light mode. */
+.group-color-dot.no-color { background: rgb(255 255 255 / 0.25); box-shadow: none; }
+:root[data-theme="light"] .group-color-dot.no-color { background: rgb(0 0 0 / 0.22); }
+/* Library look's dropdowns (Font). */
+.view-choice > .view-select { flex: 0 1 180px; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--fg); font-size: 13px; outline: 0; cursor: pointer; }
+.view-choice > .view-select:hover { border-color: var(--muted); }
+.view-choice > .view-select:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* A Library look option with its name and its choices on one row, the choices only as wide as they need (On click, Button colour). */
+.view-choice.inline-choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.view-choice.inline-choice > .view-label { flex: none; }
+.view-options .view-choice.inline-choice > .segmented > button { flex: none; padding-inline: 8px; }
+/* Single row groups (group-row.tsx): each group's cards on one row out to the window's edges, cut there where there are
+   more, which fade out at that end; a big arrow at each such end slides the row along. */
+.group-row { position: relative; margin-inline: calc(-1 * var(--gutter)); }
+.library-panelled .group-row { margin-left: 0; }
+.console-section.boxed .group-row { margin-inline: 0; }
+.group-row > .library-grid.layout-grid {
+  --fade-l: 0px; --fade-r: 0px; --cut-l: 0px; --cut-r: 0px;
+  grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc(var(--card-min) * var(--card-scale, 1));
+  margin-block: -12px; padding: 12px var(--gutter); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--gutter); scroll-snap-type: x proximity; scrollbar-width: none;
+  /* Where there are more: clear for a stretch in from the edge, then fading in over a wide band further in. */
+  mask-image: linear-gradient(to right, transparent var(--cut-l), #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent calc(100% - var(--cut-r)));
+}
+.library-panelled .group-row > .library-grid.layout-grid { padding-left: 0; scroll-padding-left: 0; }
+.console-section.boxed .group-row > .library-grid.layout-grid { padding-inline: 0; scroll-padding-inline: 0; }
+.group-row[data-more-left] > .library-grid { --cut-l: 56px; --fade-l: 240px; }
+.group-row[data-more-right] > .library-grid { --cut-r: 56px; --fade-r: 240px; }
+.group-row > .library-grid > .entry-card { scroll-snap-align: start; }
+.group-row > .library-grid > .letter-row-break { display: none; }
+.group-row > .group-arrow {
+  position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
+  border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.16); color: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(6px); translate: 0 -50%; opacity: 0; pointer-events: none; cursor: pointer;
+  transition: opacity 0.2s ease, background-color 0.15s ease, scale 0.15s ease;
+}
+.group-row > .group-arrow.back { left: 14px; }
+.group-row > .group-arrow.on { right: 14px; }
+.group-row[data-more-left] > .group-arrow.back, .group-row[data-more-right] > .group-arrow.on { opacity: 1; pointer-events: auto; }
+.group-row > .group-arrow:hover { background: rgb(0 0 0 / 0.32); scale: 1.06; }
+/* A group colour menu's Transparent: a dashed circle. */
+.group-color-dot.see-through { background: none; box-shadow: none; border: 1.5px dashed var(--muted); }
+/* Group shadows: a drop shadow behind a group's box. */
+.console-section.boxed.shadowed { box-shadow: 0 10px 28px rgb(0 0 0 / 0.32), 0 2px 6px rgb(0 0 0 / 0.18); }
+:root[data-theme="light"] .console-section.boxed.shadowed { box-shadow: 0 8px 22px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.08); }
+/* A tooltip's second mouse line, under the first with no line between. */
+.fluent-tooltip .tip-hint + .tip-hint { margin-top: 4px; padding-top: 0; border-top: 0; }
+/* Groups on: Collapse all, then the grouping's word and Group by's icon (one button), on one faint blue box. */
+.search-row .search .group-cluster { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 0; height: 32px; margin-right: -4px; padding: 0 2px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 7%, transparent); transition: background-color 0.15s; }
+.search-row .search .group-cluster > .group-by-toggle { display: inline-flex; align-items: center; height: 100%; }
+.search-row .search .group-cluster button.search-filters { height: 32px; }
+/* The hover on the box, not on each of its buttons. */
+.search-row .search .group-cluster:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.search-row .search .group-cluster > button.search-filters, .search-row .search .group-cluster > .group-by-toggle > button.search-filters { margin-right: 0; }
+.search-row .search .group-cluster button.search-filters.on { background: transparent; }
+.search-row .search .group-cluster button.search-filters:hover { background: transparent; }
+.search-row .search button.search-filters.with-word { display: inline-flex; gap: 5px; width: auto; padding: 0 8px; }
+/* The word: the search field's own font, not bold, lighter and fainter, on the icon's middle, after it. */
+.search-row .search button.search-filters > .group-word { order: 1; color: var(--text-2); opacity: 0.65; font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1; white-space: nowrap; translate: 0 1px; }
+.search-row .search button.search-filters.with-word { font-family: inherit; }
+/* Its folder, filled more faintly. */
+.search-row .search .group-cluster button.search-filters.filled > svg { color: color-mix(in srgb, var(--link) 65%, white); fill: color-mix(in srgb, var(--link) 22%, transparent); }
+/* A Transparent group: a box with nothing behind it, nor a shadow; its name row folds it and lights under the pointer as a coloured one's does. */
+:root .console-section.boxed.clear, :root[data-library-behind] .console-section.boxed.clear { background: none; box-shadow: none; }
+/* Group colours: in dark mode a bit brighter and more see-through, as saturated as the colour; in light mode darker, more
+   saturated and more see-through (--group-tint, over the page's own colour where there's something behind the library). */
+.console-section.boxed.colored { --group-tint: color-mix(in srgb, oklch(from var(--group-color) calc(l + 0.04) calc(c * 1.6) h) 9%, transparent); background: var(--group-tint); }
+:root[data-library-behind] .console-section.boxed.colored { background: var(--group-tint); }
+.console-section.boxed.colored > h2 > .section-fold:is(:hover, :focus-visible) { background: color-mix(in srgb, oklch(from var(--group-color) calc(l + 0.08) c h) 8%, transparent); }
+:root[data-theme="light"] .console-section.boxed.colored { --group-tint: color-mix(in srgb, oklch(from var(--group-color) calc(l - 0.1) calc(c * 1.8) h) 8%, transparent); }
+:root[data-theme="light"] .console-section.boxed.colored > h2 > .section-fold:is(:hover, :focus-visible) { background: color-mix(in srgb, oklch(from var(--group-color) calc(l - 0.1) calc(c * 1.3) h) 8%, transparent); }
+/* A group's name row under the pointer (or the keys' focus) lights its whole box, not only the row (library.tsx sets data-lit). */
+.console-section.boxed { position: relative; isolation: isolate; }
+.console-section.boxed::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--strong) 4%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+.console-section.boxed.colored::before { background: color-mix(in srgb, oklch(from var(--group-color) calc(l + 0.04) calc(c * 1.6) h) 13%, transparent); }
+:root[data-theme="light"] .console-section.boxed.colored::before { background: color-mix(in srgb, oklch(from var(--group-color) calc(l - 0.1) calc(c * 1.8) h) 12%, transparent); }
+.console-section.boxed[data-lit]::before { opacity: 1; }
+.console-section.boxed > h2 > .section-fold:is(:hover, :focus-visible), .console-section.boxed.colored > h2 > .section-fold:is(:hover, :focus-visible), :root[data-theme="light"] .console-section.boxed.colored > h2 > .section-fold:is(:hover, :focus-visible) { background: none; }
+/* Dark buttons with Darken on hover: every button on a card (a game's too) frosted white, less white the darker the hover (view.ts's LIGHT_BUTTONS). */
+.library-grid.light-buttons .library-tile :is(.tile-play, .tile-versions, .tile-get-more, .tile-fix, .tile-main .primary, .tile-icon, .tile-icons .menu-button, .tile-overlay > .tile-ports) { color: #15171c; background: rgb(255 255 255 / var(--light-alpha, 0.64)); backdrop-filter: blur(8px) saturate(1.4); }
+.library-grid.light-buttons .library-tile :is(.tile-play, .tile-versions, .tile-get-more, .tile-fix, .tile-main .primary, .tile-icon, .tile-icons .menu-button, .tile-overlay > .tile-ports):is(:hover, :focus-visible, [aria-expanded="true"]) { color: #000; background: rgb(255 255 255 / calc(var(--light-alpha, 0.64) + 0.16)); }
+/* A Library look dropdown with its icons for the list beside it (Background's Colour). */
+.view-choice > .view-select-wrap { flex: 0 1 180px; min-width: 0; display: flex; }
+.view-choice > .view-select-wrap > .view-select { flex: 1; }
+/* A tooltip with an icon before its words (tooltips.ts's data-tip-icon). */
+.fluent-tooltip .tip-main { display: flex; align-items: center; gap: 6px; }
+.fluent-tooltip .tip-main > svg { flex: none; }
+/* Name row hover off: a group box's fold button only as wide as its icon, name, count and chevron, so only they react. */
+.console-section.boxed.tight-head > h2 > .section-fold, .console-section.boxed.tight-head > h2 > .section-fold[aria-expanded="false"] { display: inline-flex; width: auto; margin: -4px -8px; padding: 4px 8px; border-radius: 8px; }
+/* Game colours, Banner: each banner's colours fade in exactly as the banner itself does (.banner-slide), so the two turn together. */
+.library-glow[data-banner] img[data-ready] { animation: library-glow-in 0.6s ease both; }
+/* The Single row layout's row: the card pointed at or picked grows, on a curve, pushing the others aside; grown upward, into
+   room kept above the row so the row itself stays the same height. */
+.group-row.bottom-row > .library-grid.layout-grid { --row-card: calc(var(--card-min) * var(--card-scale, 1)); display: flex; align-items: flex-end; box-sizing: border-box; scroll-snap-type: none; }
+/* Its height set (group-row.tsx) to fit a grown card, so a card growing or shrinking never changes the page's size; and no
+   snapping, which moved the row as the cards changed width. */
+.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split) { flex: 0 0 var(--row-card); width: auto; /* Over the library cards' own "no transitions" (above, !important): the growing and shrinking, and the others moving aside. */ transition: flex-basis 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important; }
+.group-row.bottom-row > .library-grid > :is(.entry-card, .library-split)[data-grown], .group-row.bottom-row > .library-grid > :is(.entry-card, .library-split)[data-focus="keys"] { flex-basis: calc(var(--row-card) * var(--grow, 2)); }
+@media (prefers-reduced-motion: reduce) { .group-row.bottom-row > .library-grid > :is(.entry-card, .library-split) { transition: none !important; } }
+
+/* No thin line round the library's cards: their pictures go right to their edges. */
+.library-grid .library-tile, .library-grid.layout-grid .library-tile .card-cover { border: 0; }
+/* The Single row layout's cards: Play (or Install) in the bottom left corner, shorter but still the widest; Open folder and
+   the menu beside it on the right, the same height, in place of at the top. Its word goes where the card's too narrow. */
+.group-row.bottom-row .library-tile .tile-overlay > .tile-icons { --row-button: 40px; position: absolute; grid-area: auto; right: 10px; bottom: 10px; display: flex; align-items: stretch; gap: 8px; height: var(--row-button); }
+.group-row.bottom-row .size-small .library-tile .tile-overlay > .tile-icons { --row-button: 36px; }
+.group-row.bottom-row .library-tile .tile-icons > .card-menu { display: flex; }
+.group-row.bottom-row .library-tile .tile-icons :is(.tile-icon, .menu-button) { width: var(--row-button); height: var(--row-button); margin: 0; }
+.group-row.bottom-row .library-tile .tile-icons .menu-button svg { width: 19px; height: 19px; }
+/* Play's own room: the row's less one button and one gap for each beside it (8px apart, as within it). */
+.group-row.bottom-row .library-tile:not([data-busy], [data-withdrawn]) .tile-main { right: 58px; }
+.group-row.bottom-row .library-tile:not([data-busy], [data-withdrawn]):has(.tile-icons > .tile-icon:not(.tile-info)) .tile-main { right: 106px; }
+.group-row.bottom-row .size-small .library-tile:not([data-busy], [data-withdrawn]) .tile-main { right: 54px; }
+.group-row.bottom-row .size-small .library-tile:not([data-busy], [data-withdrawn]):has(.tile-icons > .tile-icon:not(.tile-info)) .tile-main { right: 98px; }
+/* No shadow from Play falling over the buttons beside it. */
+.group-row.bottom-row .layout-grid .library-tile :is(.tile-play, .tile-main .primary) { box-shadow: none; }
+@container library-tile (max-width: 210px) {
+  .group-row.bottom-row .library-tile .tile-main :is(.tile-play, .primary) .tile-label { display: none; }
+}
+
+/* The Single row layout's cards: their three buttons fade in together, at once, in place of from above and below. */
+@keyframes tile-fade { from { opacity: 0; } }
+:where(:root:not([data-navigating])) .group-row.bottom-row .library-grid .library-tile:hover:not([data-focus]) .tile-overlay > .tile-icons { animation: tile-fade 0.2s ease both; }
+:where(:root:not([data-navigating])) .group-row.bottom-row .library-grid .library-tile:hover:not([data-focus], [data-busy]) .tile-overlay { --tile-rise: tile-fade; }
+/* Single row with a controller: the library fades out as one's connected (or gone), changes layout, and fades back in. */
+.shell > main { transition: opacity 0.25s ease; }
+:root[data-library-swap] .shell > main { opacity: 0; }

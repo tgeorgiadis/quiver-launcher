@@ -38,6 +38,8 @@ const lastSet = () => page.evaluate(() => window.__calls.filter((c) => c.cmd ===
 /** The app's menu, open on a submenu. */
 async function openSubmenu(name) {
   await page.locator("article[data-slug]").first().click({ button: "right" });
+  // Its other items are under More (card-menu.tsx).
+  await page.locator('.game-menu-more[aria-expanded="false"]').first().click();
   await page.locator('[role="menu"] [role="menuitem"]', { hasText: name }).first().click();
 }
 const openFromMenu = async () => {
@@ -137,7 +139,7 @@ test("what the launcher refuses shows in the form, which stays open", async () =
 test("it's a form on the app's Manage tab too", async () => {
   await folderHas([]);
   await page.locator("article[data-slug]").first().hover();
-  await page.locator("article[data-slug] .tile-info").first().click();
+  await page.locator("article[data-slug] .card-open").first().click();
   await page.getByRole("tab", { name: "Manage" }).click().catch(() => page.locator("button", { hasText: "Manage" }).first().click());
   await page.locator(".panel-action", { hasText: "Add files to folder" }).click();
   await page.locator(".computer-panel form.add-files").getByRole("checkbox").waitFor();
@@ -178,6 +180,8 @@ test("an update keeps to the files the player chose, over the catalog's", async 
   try {
     const p = s2.page;
     await p.locator("article[data-slug]").first().click({ button: "right" });
+    // Its other items are under More (card-menu.tsx).
+    await p.locator('.game-menu-more[aria-expanded="false"]').first().click();
     await p.locator('[role="menu"] [role="menuitem"]', { hasText: "Update to" }).click();
     await p.waitForFunction(() => window.__calls.some((c) => c.cmd === "install"));
     const request = await p.evaluate(() => window.__calls.find((c) => c.cmd === "install").args.request);

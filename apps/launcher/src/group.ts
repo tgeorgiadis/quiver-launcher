@@ -58,7 +58,7 @@ export const GROUP_BYS: [GroupBy | "", MessageDescriptor][] = [
   ["game", msg`Group by game`],
   ["developer", msg`Group by developer`],
   ["letter", msg({ message: "Group by letter", comment: "Library Group by: a section for each first letter of the names" })],
-  ["status", msg({ message: "Group by status", comment: "Library Group by: Has updates, Installed and Not installed" })],
+  ["status", msg({ message: "Group by installed status", comment: "Library Group by: Has updates, Installed and Not installed" })],
 ];
 
 /** The colours a section's background can be tinted, picked from its right-click menu. */
@@ -69,6 +69,8 @@ export const GROUP_COLORS: [string, string, MessageDescriptor][] = [
   ["green", "#22c55e", msg({ message: "Green", comment: "A colour for a library group's background" })],
   ["blue", "#3b82f6", msg({ message: "Blue", comment: "A colour for a library group's background" })],
   ["purple", "#a855f7", msg({ message: "Purple", comment: "A colour for a library group's background" })],
+  // No box behind the group, even with Group backgrounds on.
+  ["transparent", "transparent", msg({ message: "Transparent", comment: "A colour for a library group's background: none, no box even with Group backgrounds on" })],
 ];
 export const groupColor = (name?: string) => GROUP_COLORS.find(([key]) => key === name)?.[1];
 

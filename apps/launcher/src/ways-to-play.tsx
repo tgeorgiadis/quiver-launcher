@@ -4,11 +4,11 @@
  * player sees at once whether there's a better one for them.
  */
 import { useEffect, useState } from "react";
-import { Disc3, Layers, SquareArrowOutUpRight } from "lucide-react";
+import { Check, Disc3, Layers, SquareArrowOutUpRight } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry, GameDetail } from "@quiverlauncher/api";
-import { PlatformIcons } from "@quiverlauncher/ui";
+import { OS_ICONS, OS_NAMES } from "@quiverlauncher/ui";
 import { CardArt } from "./library-view";
 import { Popover } from "./library";
 import { availableOn, useLauncher } from "./store";
@@ -90,21 +90,41 @@ export function useGameApps(slug: string | undefined) {
   return data;
 }
 
+/** Every platform in its place (app.css), the ones it doesn't run on see-through: a phone's (iOS where it has that and not Android), macOS, Linux, Windows. */
+function WayPlatforms({ os }: { os: readonly string[] }) {
+  const phone = os.includes("ios") && !os.includes("android") ? "ios" : "android";
+  const on = [phone, "macos", "linux", "windows"].filter((id) => os.includes(id));
+  const label = on.map((id) => OS_NAMES[id]).join(", ");
+  return (
+    <span className="platform-icons" role="img" aria-label={label} title={label}>
+      {[phone, "macos", "linux", "windows"].map((id) => {
+        const Icon = OS_ICONS[id];
+        return <Icon key={id} data-os={id} data-off={os.includes(id) ? undefined : ""} aria-hidden />;
+      })}
+    </span>
+  );
+}
+
 /** How a share of "runs well" looks: the colours the feedback summary uses. */
 const tone = (share: number) => (share >= 80 ? "positive" : share >= 50 ? "caution" : "negative");
 
-function Way({ entry, current, top, installed, onOpen }: { entry: Entry; current: boolean; top: boolean; installed: boolean; onOpen: () => void }) {
+/** `far`: not for this computer, fainter till pointed at (app.css). */
+function Way({ entry, current, top, installed, far, onOpen }: { entry: Entry; current: boolean; top: boolean; installed: boolean; far?: boolean; onOpen: () => void }) {
   const total = reportCount(entry);
   const share = runsWellShare(entry);
   return (
-    <div className="port-row way-row" data-slug={entry.slug} data-current={current || undefined} data-top={top || undefined}>
+    <div className="port-row way-row" data-slug={entry.slug} data-current={current || undefined} data-top={top || undefined} data-far={far || undefined}>
       <button type="button" className="port-open" aria-current={current ? "page" : undefined} onClick={onOpen}>
         <CardArt entry={entry} image="icon" sizes="44px" />
         <span className="port-names">
           <span className="way-title">
             <strong>{entry.projectName}</strong>
-            {top && <span className="way-tag top">{t({ message: "Top rated", context: "badge", comment: "On the one app players rate best of a game's apps" })}</span>}
-            {installed && <span className="way-tag installed">{t({ message: "Installed", context: "badge", comment: "On an app this computer has installed, in a list of a game's apps" })}</span>}
+            {installed && (
+              <span className="way-tag installed">
+                <Check size={11} strokeWidth={3} aria-hidden="true" />
+                {t({ message: "Installed", context: "badge", comment: "On an app this computer has installed, in a list of a game's apps" })}
+              </span>
+            )}
           </span>
           {entry.developer?.name && <small>{entry.developer.name}</small>}
         </span>
@@ -127,7 +147,7 @@ function Way({ entry, current, top, installed, onOpen }: { entry: Entry; current
         )}
         {/* How many reports, right of its feedback. */}
         <span className="way-reports">{total ? plural(total, { one: "# report", other: "# reports" }) : t`No reports yet`}</span>
-        <PlatformIcons os={entry.supportedOS} />
+        <WayPlatforms os={entry.supportedOS} />
       </button>
     </div>
   );
@@ -154,11 +174,8 @@ export function WaysToPlay({ entry, onOpenApp, onOpenGame }: { entry: Entry; onO
   const { here, elsewhere, top } = waysToPlay(entries, config.os);
   const apps = entries.length;
   const title = game.title;
-  // The one whose page this is, on its own at the top; the others under it.
-  const current = entries.find((e) => e.id === entry.id);
-  const others = (list: Entry[]) => list.filter((e) => e.id !== entry.id);
   const way = (close: () => void) => (e: Entry) => (
-    <Way key={e.id} entry={e} current={e.id === entry.id} top={e.id === top} installed={Boolean(installs[e.id])} onOpen={() => (close(), e.id !== entry.id && onOpenApp(e))} />
+    <Way key={e.id} entry={e} current={e.id === entry.id} top={e.id === top} installed={Boolean(installs[e.id])} far={!availableOn(e, config.os)} onOpen={() => (close(), e.id !== entry.id && onOpenApp(e))} />
   );
   return (
     <Popover
@@ -180,9 +197,6 @@ export function WaysToPlay({ entry, onOpenApp, onOpenGame }: { entry: Entry; onO
     >
       {(close) => (
         <div className="port-list">
-          <div className="ways-heading">{t({ message: "On this page", comment: "Over the app whose page is open, at the top of the list of the apps that play its game" })}</div>
-          {current && way(close)(current)}
-          <hr className="ways-divider" />
           <div className="ways-heading">
             <Layers size={13} aria-hidden="true" />
             {plural(apps, { one: "# result for this game", other: "# results for this game" })}
@@ -192,13 +206,14 @@ export function WaysToPlay({ entry, onOpenApp, onOpenGame }: { entry: Entry; onO
               <SquareArrowOutUpRight size={14} aria-hidden="true" />
             </button>
           </div>
-          {others(here).map(way(close))}
-          {others(elsewhere).length > 0 && (
+          {/* The open app in its place, on a highlight (app.css). */}
+          {here.map(way(close))}
+          {elsewhere.length > 0 && (
             <div className="ways-group" role="presentation">
               {config.os === "android" ? <Trans>Not for this device</Trans> : <Trans>Not for this computer</Trans>}
             </div>
           )}
-          {others(elsewhere).map(way(close))}
+          {elsewhere.map(way(close))}
           <div className="ways-foot">
             <span className="muted">{t`"Runs well" is the share of players who said it runs well for them.`}</span>
           </div>

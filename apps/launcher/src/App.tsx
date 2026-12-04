@@ -559,7 +559,7 @@ export function App() {
               <KeptLauncher shown={i === stack.length - 1}>
                 <ErrorBoundary fallback={(error) => <PageProblem error={error} back={backFrom(i)} onBack={goBack} />}>
                   {view.kind === "app" ? (
-                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1] && tab === "library"} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
+                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1] && tab === "library"} toDiscover={!stack[i - 1] && tab === "browse" && !query} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
                   ) : view.kind === "downloads" ? (
                     <DownloadsPage back={backFrom(i)} onBack={goBack} onOpen={openApp} action={downloadAction} />
                   ) : view.kind === "settings" ? (
@@ -1523,6 +1523,7 @@ function AppPage({
   entry: opened,
   back,
   toLibrary,
+  toDiscover,
   at,
   tv = false,
   onClose,
@@ -1535,6 +1536,8 @@ function AppPage({
   back?: string;
   /** The way back goes to the library: a Library icon before its name. */
   toLibrary?: boolean;
+  /** Back goes to Discover (not its search's results): its compass before the word, as the library's icon before Library. */
+  toDiscover?: boolean;
   /** Opened at its Releases, with that version's notes open, at its feedback, or at its README, rather than at the top of its Overview. */
   at?: PageAt;
   /**
@@ -1851,6 +1854,7 @@ function AppPage({
               <button className="back-link" onClick={onClose}>
                 <ArrowLeft size={tv ? 18 : 15} />
                 {toLibrary && <Library size={tv ? 16 : 13} aria-hidden="true" />}
+                {toDiscover && <Compass size={tv ? 16 : 13} aria-hidden="true" />}
                 {back}
                 {/* Over TV mode, the controller's button that goes back too. */}
                 {tv && <TabPrompt step="back" />}
@@ -1918,7 +1922,8 @@ function AppPage({
                         : t`${verifiedVersion} · downloads can't be checked`}
                   </span>
                 )}
-                {install && !install.local && (
+                {/* Not where the green version above it is the same one. */}
+                {install && !install.local && !(entry.verified && !pulledVerified(catalog[entry.id]) && versionKnown(install) && versionLabel(install.version) === verifiedVersion) && (
                   <span className="muted">
                     {/* Not 3.x's 0.0.0, which every release is newer than: the update line asks which it is. */}
                     {versionKnown(install) ? (() => {

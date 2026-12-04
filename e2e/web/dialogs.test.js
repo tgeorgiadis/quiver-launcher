@@ -133,7 +133,7 @@ test("Downloads' Quiver Launcher row has See changelog, the same notes as the ba
 
 test("Add an app, in the library, which B closes, and B on a dialog puts the focus back on what opened it", async () => {
   await home();
-  await open("button", { text: "Library" });
+  await open(".topbar nav button", { text: "Library" });
   // Its name shows only under the pointer: its label has it.
   const addApp = 'button[aria-label="Add an app"]';
   assert.equal(await open(addApp), "dialog: Add an app");
@@ -166,7 +166,7 @@ test("the first start's setup: each step all reached by the d-pad, the focus on 
     assert.equal(await step(), "Welcome to Quiver Launcher!");
     // Usage data is a step only in a build that sends it (VITE_USAGE_DATA), which CI's web job isn't.
     const total = Number(await setup.execute(() => document.querySelector(".setup-count")?.innerText.match(/(\d+)\s*$/)?.[1]));
-    const titles = ["Welcome to Quiver Launcher!", "Where apps install", "Coming from Quiver Launcher 3?", "Where are your games?", "How should apps update?", "Usage data", "Sign in to sync your library"].filter((t) => total === 7 || t !== "Usage data");
+    const titles = ["Welcome to Quiver Launcher!", "Where apps install", "Coming from Quiver Launcher 3?", "Where are your games?", "How should apps update?", "Play music in the background?", "Usage data", "Sign in to sync your library"].filter((t) => total === 8 || t !== "Usage data");
     assert.equal(titles.length, total);
     for (const [i, title] of titles.entries()) {
       await goesTo(title);

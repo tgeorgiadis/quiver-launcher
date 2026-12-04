@@ -19,7 +19,7 @@ async function form(installs) {
   });
   const { page } = s;
   await page.locator('article[data-slug="test-port"]').first().hover();
-  await page.locator('article[data-slug="test-port"] .tile-info').first().click();
+  await page.locator('article[data-slug="test-port"] .card-open').first().click();
   await page.getByRole("tab", { name: /Player feedback/ }).click();
   await page.getByRole("button", { name: "Share how it ran" }).click();
   const dialog = page.locator('[role="dialog"]');

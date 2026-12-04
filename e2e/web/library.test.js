@@ -129,10 +129,11 @@ test("Installed and Not installed are only filters: not tabs that can disagree w
 
 test("the library's sidebar layout", async () => {
   await home();
-  await open("button", { text: "Library" });
+  await open(".topbar nav button", { text: "Library" });
   await open('button[aria-label="Library look"]');
   // Its sections open folded, one open at a time: Layout has Grid and List.
   await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Layout")?.click());
+  await pause(300);
   await app.execute(() => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "List").focus());
   await reach.press(app, "South");
   await back();
@@ -268,7 +269,7 @@ test("the library's sidebar rows line up: one icon size and one name column", as
 
 test("A on a dropdown opens its options: the d-pad goes through them, A picks one, and B closes them and goes no further", async () => {
   await home();
-  await open("button", { text: "Library" });
+  await open(".topbar nav button", { text: "Library" });
   const SORT = ".library-bar select[aria-label=Sort]";
   const picked = () => app.execute((q) => document.querySelector(q).selectedOptions[0].label, SORT);
   const inList = () => app.execute(() => Boolean(document.querySelector(".select-picker")?.contains(document.activeElement)));
@@ -304,7 +305,7 @@ test("A on a dropdown opens its options: the d-pad goes through them, A picks on
 
 test("a click on a dropdown opens Quiver's list, not the system's: a click picks, a second click or Escape closes it, and the keys open it too", async () => {
   await home();
-  await open("button", { text: "Library" });
+  await open(".topbar nav button", { text: "Library" });
   const SORT = ".library-bar select[aria-label=Sort]";
   const picked = () => app.execute((q) => document.querySelector(q).selectedOptions[0].label, SORT);
   const list = page.locator(".select-picker");

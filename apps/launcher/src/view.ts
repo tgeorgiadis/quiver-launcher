@@ -13,7 +13,8 @@ import { CARD_DETAILS, coverOf, type CardDetail } from "@quiverlauncher/ui";
  * Sidebar: the List layout, the library as a list down the left, the app picked in it open beside it (wide windows
  * only). Called Sidebar once; still saved as that, so older launchers read it.
  */
-export type Layout = "grid" | "sidebar";
+/** Row: the grid's cards all on one row, sliding sideways (group-row.tsx), where there are no groups. */
+export type Layout = "grid" | "row" | "sidebar";
 /** Where the grid's tabs and playlists go: in a row along the top, or down a panel on the left, as 3.x's tag filters were. */
 export type PlaylistsPlace = "top" | "side" | "none";
 /** Cover: the wide library art, as the catalog shows it. Box art: the portrait capsule. Icon: the app's icon on a plain tile. */
@@ -93,6 +94,14 @@ export type LibraryView = {
   shortNames: boolean;
   /** How many apps each group has, in a circle after its name (Group by's menu). */
   groupCounts: boolean;
+  /** Each group's apps on one row that slides sideways, with arrows at its ends (Group by's menu, group-row.tsx). */
+  groupRow: boolean;
+  /** A drop shadow behind each group's box (Group by's menu); none on a Transparent one, which has no box. */
+  groupShadow: boolean;
+  /** A group box's whole name row lights and folds it under the pointer; off, only its icon, name, count and chevron do (Group by's menu). */
+  groupRowHover: boolean;
+  /** The Single row layout while a controller's connected, the chosen one again once there's none (library-view.tsx). */
+  rowOnPad: boolean;
   /** The search bar and its filters stay at the top of the window as the library scrolls. */
   stickySearch: boolean;
 };
@@ -138,28 +147,31 @@ const hoverLevel = (saved: unknown, fallback: number) => (typeof saved === "numb
 /** How dark and how blurred each step is (app.css's --hover-shade and --hover-blur). */
 export const HOVER_SHADE = [0, 0.16, 0.32, 0.48];
 export const HOVER_BLUR = [0, 1.4, 2.8, 4.2];
+/** With Darken on hover, the cards' buttons are frosted white instead of dark: less white the darker the step (app.css's --light-alpha). */
+export const LIGHT_BUTTONS = [0, 0.82, 0.64, 0.46];
 /** A library grid's hover look, as its style. */
-export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardFont: CardFont }) => ({ "--hover-shade": HOVER_SHADE[view.hoverDarken], "--hover-blur": `${HOVER_BLUR[view.hoverBlur]}px`, "--card-font": cardFontFamily(view.cardFont) });
+export const hoverStyle = (view: { hoverDarken: number; hoverBlur: number; cardFont: CardFont }) => ({ "--hover-shade": HOVER_SHADE[view.hoverDarken], "--light-alpha": LIGHT_BUTTONS[view.hoverDarken], "--hover-blur": `${HOVER_BLUR[view.hoverBlur]}px`, "--card-font": cardFontFamily(view.cardFont) });
 
 /**
  * The class of a grid of library cards with this view: the library's own grids and Settings' preview of them, the same,
  * so the preview's cards are the library's.
  */
 export const libraryGridClass = (view: LibraryView) =>
-  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.hoverColour ? ` colour-hover-${view.hoverColour}` : ""}${view.fadeUninstalled ? " fade-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : ""}${view.cardClick === "page" ? "" : ` click-${view.cardClick}`}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
+  `catalog-grid library-grid layout-grid image-${view.image} size-${view.size}${view.names ? "" : " no-names"}${view.names && view.namesInside ? " names-inside" : ""}${view.hoverColour ? ` colour-hover-${view.hoverColour}` : ""}${view.fadeUninstalled ? " fade-uninstalled" : ""}${view.hoverBlur ? " hover-blur" : ""}${view.cardButton === "blue" ? " blue-buttons" : view.hoverDarken ? " light-buttons" : ""}${view.cardClick === "page" ? "" : ` click-${view.cardClick}`}${view.names && view.nameLines !== "one" ? " wrap-names" : ""}${view.names && view.nameLines === "two" ? " two-lines" : ""}`;
 /** And its style: the lines under the name, and the tags' over it, the names keep room for (app.css's --tile-names), and the hover's look. */
 export const libraryGridStyle = (view: LibraryView) => ({
   "--tile-lines": view.details.filter((d) => d === "subtitle" || d === "rating" || d === "updated" || d === "version" || d === "update").length + (view.details.some((d) => d === "kinds" || d === "ai" || d === "platforms") ? 1 : 0),
   ...hoverStyle(view),
 });
 
-export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 0.8, size: "small", names: true, nameOrder: "app", bothNames: true, continuePlaying: true, marks: false, installedMarks: false, hoverColour: 0, fadeUninstalled: true, searchSize: 2, padding: 1, searchAlign: "center", cardButton: "dark", cardClick: "page", cardFont: "dm-sans", hoverDarken: 2, hoverBlur: 1, byGame: true, details: ["icon"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "all", bannerSlides: "5", bannerPlace: "top", bannerScroll: "slides", groupIcons: true, groupBoxes: false, shortNames: true, groupCounts: true, stickySearch: true };
+export const DEFAULT_VIEW: LibraryView = { layout: "grid", playlists: "top", image: "box", cardScale: 0.8, size: "small", names: true, nameOrder: "app", bothNames: true, continuePlaying: true, marks: false, installedMarks: false, hoverColour: 0, fadeUninstalled: true, searchSize: 2, padding: 1, searchAlign: "center", cardButton: "dark", cardClick: "page", cardFont: "dm-sans", hoverDarken: 2, hoverBlur: 1, byGame: true, details: ["icon"], wrapNames: false, nameLines: "one", letterRows: false, namesInside: false, tallBanner: false, bannerShows: "all", bannerSlides: "5", bannerPlace: "top", bannerScroll: "slides", groupIcons: true, groupBoxes: false, shortNames: true, groupCounts: true, groupRow: true, groupShadow: false, groupRowHover: true, rowOnPad: false, stickySearch: true };
 /** TV mode's look (tvModeOn), over the player's own view, which stays saved for when it's left. */
 export const TV_VIEW: Pick<LibraryView, "layout" | "playlists" | "image" | "cardScale" | "size"> = { layout: "grid", playlists: "top", image: "box", cardScale: 1.3, size: "large" };
 
 // The choices' names put in the language when shown (i18n._), not here, where the module loads before any is picked.
 export const LAYOUTS: [Layout, MessageDescriptor][] = [
   ["grid", msg({ message: "Grid", comment: "Library layout" })],
+  ["row", msg({ message: "Single row", comment: "Library layout: all the cards on one row that slides sideways" })],
   ["sidebar", msg({ message: "List", comment: "Library layout, inspired by Steam's: a list of names down the left, the app picked in it open beside it" })],
 ];
 export type BannerShows = "playing" | "updates" | "all";
@@ -274,6 +286,10 @@ export function viewOf(saved?: Partial<LibraryView>): LibraryView {
     groupBoxes: typeof saved?.groupBoxes === "boolean" ? saved.groupBoxes : DEFAULT_VIEW.groupBoxes,
     shortNames: typeof saved?.shortNames === "boolean" ? saved.shortNames : DEFAULT_VIEW.shortNames,
     groupCounts: typeof saved?.groupCounts === "boolean" ? saved.groupCounts : DEFAULT_VIEW.groupCounts,
+    groupRow: typeof saved?.groupRow === "boolean" ? saved.groupRow : DEFAULT_VIEW.groupRow,
+    groupShadow: typeof saved?.groupShadow === "boolean" ? saved.groupShadow : DEFAULT_VIEW.groupShadow,
+    groupRowHover: typeof saved?.groupRowHover === "boolean" ? saved.groupRowHover : DEFAULT_VIEW.groupRowHover,
+    rowOnPad: typeof saved?.rowOnPad === "boolean" ? saved.rowOnPad : DEFAULT_VIEW.rowOnPad,
     stickySearch: typeof saved?.stickySearch === "boolean" ? saved.stickySearch : DEFAULT_VIEW.stickySearch,
   };
 }

@@ -25,7 +25,7 @@ test("offline, an app installs from the download cache's file of it", async () =
     // Offline from here: nothing from the catalog answers.
     await page.route(`${s.api.api}/**`, (route) => route.abort("internetdisconnected"));
     await page.locator('article[data-slug="test-port"]').first().hover();
-    await page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await page.locator('article[data-slug="test-port"] .card-open').first().click();
     await page.getByRole("button", { name: /^Install/ }).first().click();
     await s.until(() => page.evaluate(() => (window.__installRequests ?? []).length > 0));
     const [request] = await page.evaluate(() => window.__installRequests);
@@ -54,7 +54,7 @@ test("offline with nothing in the cache, it says the site can't be reached, as e
     await page.locator('article[data-slug="test-port"]').first().waitFor();
     await page.route(`${s.api.api}/**`, (route) => route.abort("internetdisconnected"));
     await page.locator('article[data-slug="test-port"]').first().hover();
-    await page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await page.locator('article[data-slug="test-port"] .card-open').first().click();
     await page.getByRole("button", { name: /^Install/ }).first().click();
     await page.getByText("Couldn't reach quiverlauncher.com").first().waitFor();
     assert.equal(await page.evaluate(() => (window.__installRequests ?? []).length), 0);
@@ -70,7 +70,7 @@ test("online, an app's page shows the site's README and keeps it; offline, the c
   try {
     const { page } = online;
     await page.locator('article[data-slug="test-port"]').first().hover();
-    await page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await page.locator('article[data-slug="test-port"] .card-open').first().click();
     await page.locator(".readme .markdown").first().waitFor();
     await online.until(() => page.evaluate(() => (window.__cache.saved ?? []).length > 0));
     const [saved] = await page.evaluate(() => window.__cache.saved);
@@ -91,7 +91,7 @@ test("online, an app's page shows the site's README and keeps it; offline, the c
     await page.locator('article[data-slug="test-port"]').first().waitFor();
     await page.route(`${offline.api.api}/**`, (route) => route.abort("internetdisconnected"));
     await page.locator('article[data-slug="test-port"]').first().hover();
-    await page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await page.locator('article[data-slug="test-port"] .card-open').first().click();
     await page.locator(".readme-kept").waitFor();
     assert.match(await page.locator(".readme-kept").textContent(), /can't be reached/);
     assert.match(await page.locator(".readme .markdown").first().textContent(), /Kept copy/);
