@@ -479,7 +479,7 @@ export function move(direction: Direction) {
   // row half under the bar starts above the bar's foot, so isn't "down" from it).
   // Within the bar first, where it has a row below (the search under the playlists): wholly below, not a button a few
   // pixels lower on the same row (Group by, in the search).
-  const fromBar = stuck && inStuck && direction === "down" ? (ahead(direction, current, among.filter((el) => stuck.bar.contains(el) && el.getBoundingClientRect().top >= from.bottom - 1)) ?? ahead(direction, current, among, new DOMRect(from.left, -1e5, from.width, 1))) : undefined;
+  const fromBar = stuck && inStuck && direction === "down" ? (ahead(direction, current, among.filter((el) => stuck.bar.contains(el) && el.getBoundingClientRect().top >= from.bottom - 1)) ?? ahead(direction, current, among.filter((el) => !stuck.bar.contains(el)), new DOMRect(from.left, -1e5, from.width, 1))) : undefined;
   let best = land(fromBar ?? (level.length ? ahead(direction, current, level) : undefined) ?? ahead(direction, current, among));
   // Past more than a step of what's between (a README's text, a release's notes), a step's
   // scroll instead, until the next control is near: so the d-pad reads through it. Not past a dropdown's

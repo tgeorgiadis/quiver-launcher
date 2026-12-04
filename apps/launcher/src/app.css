@@ -4072,7 +4072,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .library-sticky-shade { position: absolute; inset: -60px calc(-1 * var(--gutter)) -10px; z-index: -1; pointer-events: none; background: linear-gradient(var(--topbar), var(--topbar)), var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 10px 18px -12px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s ease; }
 @container scroll-state(stuck: top) { .library-sticky-shade { opacity: 1; } }
 /* A short screen (a phone on its side): the bar and the top bar together would cover half of it, so it doesn't stick. */
-@media (max-height: 520px) { .library-sticky { position: static; } }
+@media (max-height: 520px) { .library-sticky { position: relative; top: auto; } }
 /* Stuck at the top, the bar lets View options and Add an app fade away (back as it comes down to the top again). */
 .library-sticky .library-tools > :is(.view-options-button, .add-app) { transition: opacity 0.2s ease, visibility 0.2s; }
 @container scroll-state(stuck: top) { .library-tools > :is(.view-options-button, .add-app) { opacity: 0; visibility: hidden; } }
