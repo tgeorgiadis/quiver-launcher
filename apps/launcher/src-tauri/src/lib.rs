@@ -3080,7 +3080,7 @@ async fn browser_sign_in(window: tauri::WebviewWindow, url: String) -> Result<br
         browser::sign_in(&url, |url| browser::open_from(&opener, url))
     })
     .await
-        .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())?;
     // Not for one let go of: the player is still choosing, in Quiver or another sign-in's page.
     if result.is_ok() && !matches!(&result, Ok(browser::Callback::Error(e)) if e == "cancelled") {
         #[cfg(desktop)]
