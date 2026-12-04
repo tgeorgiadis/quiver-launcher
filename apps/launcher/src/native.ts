@@ -191,7 +191,17 @@ export type LaunchCopy = { flag?: string; positional?: boolean; env?: string; po
 /** The port's own setup step (port_prepare.rs), when Play runs it first: what it makes, as the port says. */
 export type PrepareAsk = { label: string | null };
 /** A file the port's own setup step needs that the player hasn't given (port_prepare.rs). */
-export type MissingInput = { id: string; label: string; help: string | null; folder: boolean; orFolder: boolean; asGiven: boolean; extensions: string[] };
+export type MissingInput = {
+  id: string;
+  label: string;
+  help: string | null;
+  folder: boolean;
+  orFolder: boolean;
+  asGiven: boolean;
+  extensions: string[];
+  /** The step names the files it leaves and they aren't there: a setup done in the port's own window doesn't stand in. */
+  notSetUp?: boolean;
+};
 /** A file the setup step says is wrong, why (in the port's words, or empty), and what to ask for again. */
 export type WrongInput = { id: string; reason: string; input: MissingInput };
 /** How far the setup step has got: 0 to 1 when it said, and what it's doing. */

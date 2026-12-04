@@ -11,7 +11,7 @@ import type { Entry, SetupFile } from "@quiverlauncher/api";
 import { native, type CheckedCopy, type CopyProgress } from "./native";
 import { useLauncher, type Install, type OwnCopy } from "./store";
 import { Dialog } from "./library";
-import { copiesNeeded, copyFoldersFor, copyNeeded, delivered, EVERY_CONSOLE, rankCopies, setupFiles, sizeText, withCopyFolder } from "./own-copy";
+import { copiesNeeded, copyFoldersFor, copyNeeded, delivered, EVERY_CONSOLE, rankCopies, setUpByPlayer, setupFiles, sizeText, withCopyFolder } from "./own-copy";
 
 const fileName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 const folderOf = (path: string) => path.slice(0, Math.max(0, path.length - fileName(path).length)).replace(/[\\/]+$/, "");
@@ -43,7 +43,8 @@ export function OwnCopyChips({ entry, install }: { entry: Entry; install: Instal
     const label = f.label;
     const given = install.copies?.[f.id];
     const wrong = given?.wrong !== undefined;
-    const copy = wrong ? undefined : given;
+    // "Set up by you" no longer stands once the port's own setup step needs the copy.
+    const copy = wrong || (given?.yours && !setUpByPlayer(f, given)) ? undefined : given;
     const missing = Boolean(copy && gone.has(f.id));
     const tone = copy && !missing ? "ready" : missing || copyNeeded(f, install) ? "needed" : "";
     const state = wrong ? wrongText(given?.wrong) : copyState(f, copy, missing);
@@ -265,7 +266,9 @@ export function OwnCopyPrompt() {
     }
   };
   useInPlace.current = (path) => void use(path, true);
-  const copy = install.copies?.[file.id];
+  const said = install.copies?.[file.id];
+  // Said to be set up by the player, which doesn't stand for a port whose own setup step needs the copy: asked as new.
+  const copy = said?.yours && !setUpByPlayer(file, said) ? undefined : said;
   // The player says the game has its copy already, set up their own way: Quiver stops asking for it at Play, and
   // its chip says so, where they can have it asked for again.
   const setUpAlready = () => {
@@ -477,11 +480,13 @@ export function OwnCopyPrompt() {
               </button>
             </div>
             {/* Set up the game's own way already (its readme's steps, another version that runs): no more asking at Play. */}
-            {!copy?.yours && !busy && (
+            {!copy?.yours && !busy && !file.notSetUp && (
               <button className="link-button own-copy-already" onClick={setUpAlready}>
                 <CircleCheck size={14} aria-hidden="true" /> {t({ message: "I've already set it up, don't ask again", comment: "Button: the player set up their copy of the game themselves" })}
               </button>
             )}
+            {/* A port Quiver starts with its data in a folder of its own, not yet built there: a setup done in the port's own window isn't what it starts with. */}
+            {file.notSetUp && <p className="muted small own-copy-not-set-up">{t`Quiver's copy of ${name} isn't set up yet, so it needs your copy of the game, even if you set it up somewhere else before.`}</p>}
             {!asking.fileId && placedCount + queue.length > 1 && <p className="muted small">{t`${placedCount + 1} of ${placedCount + queue.length}`}</p>}
           </>
         )}

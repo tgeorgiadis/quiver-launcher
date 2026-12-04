@@ -202,7 +202,9 @@ pub fn missing(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<
     if all_there || ((step.keeps_copy || done.is_empty()) && ran_before(data_dir, app_dir)) {
         return Vec::new();
     }
-    port_inputs::missing(m, &inputs_used(&step), inputs)
+    // It says what it leaves, and that isn't there: nothing set up elsewhere stands in for it.
+    let not_set_up = !done.is_empty();
+    port_inputs::missing(m, &inputs_used(&step), inputs).into_iter().map(|ask| Ask { not_set_up, ..ask }).collect()
 }
 
 // ---- When it runs ----
@@ -597,7 +599,7 @@ mod tests {
               {"id":"keys","role":"key"}],
             "prepare":{"program":"game.exe","args":["--game={input:game}","--keys={input:keys}"],"done":["{data}/main"],"keeps_copy":true}}"#,
         );
-        assert_eq!(missing(data.path(), &m, app, &BTreeMap::new()), [Ask { id: "game".into(), label: "Your base game".into(), or_folder: true, extensions: vec!["nsp".into(), "xci".into()], ..Default::default() }]);
+        assert_eq!(missing(data.path(), &m, app, &BTreeMap::new()), [Ask { id: "game".into(), label: "Your base game".into(), or_folder: true, extensions: vec!["nsp".into(), "xci".into()], not_set_up: true, ..Default::default() }]);
         assert_eq!(ids(&m, &[("game", "/d/g.nsp")]), ["keys"]);
         assert!(ids(&m, &[("game", "/d/extracted")]).is_empty());
         assert!(ids(&m, &[("game", "/d/g.nsp"), ("keys", "/d/prod.keys")]).is_empty());
@@ -631,6 +633,8 @@ mod tests {
         let asked = missing(data.path(), &inhale, app, &BTreeMap::new());
         assert_eq!(asked.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["game"]);
         assert!(asked[0].or_folder);
+        // It names no files it leaves, so a player who set it up in its own window is taken at their word.
+        assert!(!asked[0].not_set_up);
         let copy = inputs(&[("game", "/d/kirby.nup")]);
         assert!(missing(data.path(), &inhale, app, &copy).is_empty());
         let (args, _) = words(&needed(data.path(), &inhale, app, &copy).expect("runs with the copy"), app, &copy, false);
