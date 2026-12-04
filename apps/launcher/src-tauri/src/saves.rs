@@ -67,10 +67,25 @@ const NOT_SAVES: &[&str] = &[
 /// and downloads not finished yet. A game keeps none of these as saves. Apart from `NOT_SAVES` because older backups
 /// can hold them: those are left in the backup, not refused.
 const BUILD_FILES: [&str; 8] = ["c", "cc", "cpp", "h", "hpp", "inl", "prof", "part"];
+/// Kinds of file players' backups held that are never saves (admin Cloud saves page, 2026-12-04): Python and Visual
+/// Studio build leftovers, a web view's usage stats, sound and video banks, games' data archives, disc tracks and
+/// compiled GPU or AI models. Left out like `BUILD_FILES`, so a backup made before still restores.
+const LATER_FILES: [&str; 31] = [
+    "pyd", "whl", "idl", "iobj", "ipdb", "pma", "xwb", "sfd", "m2v", "mpg", "pcm", "adx", "snu", "xmv", "big", "pac", "pck", "pkz",
+    "fpk", "forge", "fbrb", "hip", "pk3", "cvm", "xnb", "bfgrp", "raw2352", "xa2336", "cubin", "onnx", "wem",
+];
 /// Folders that hold a build, its tools or what an app shows rather than saves: `toolchains`, `build-kits`, and
 /// pictures and docs it reads. A folder still downloading (`v3.0.0.part`) and any shader cache, whatever its name
 /// (`mesa_shader_cache`, `shadercache_pcsx2`), count too. Older backups can hold them, like `BUILD_FILES`.
 const BUILD_DIRS: [&str; 9] = ["build", "build-cache", "build-kits", "toolchains", "assets", "artwork", "covers", "fonts", "docs"];
+/// Folders players' launchers backed up that never hold saves (2026-12-04): what a web view (Electron, WebView2) keeps
+/// beside an app's pages, the game's files unpacked from its disc or downloads, and tools and texts shipped with it. Any
+/// folder with "cache" in its name (`GPUCache`, `Code Cache`, `DawnWebGPUCache`) and an Apple `.framework` count too.
+/// A web view's `Local Storage` and `IndexedDB` stay: web games save there. Left out like `BUILD_DIRS`.
+const LATER_DIRS: [&str; 18] = [
+    "browsermetrics", "crashpad", "blob_storage", "service worker", "extracted", "romfs", "exefs", "nup_dump", "$systemupdate",
+    "dlc", "lift-store", "builds", "licenses", "lang", "locales", "msys64", "mingw64", "llvm",
+];
 /// Pictures: a save can keep one, but a backup that's mostly pictures is more likely screenshots or textures.
 const PICTURES: [&str; 9] = ["png", "jpg", "jpeg", "bmp", "gif", "webp", "tga", "tif", "tiff"];
 /// Folders that never hold saves.
@@ -334,7 +349,8 @@ fn is_save_file(name: &str, size: u64) -> bool {
 }
 
 fn build_file(name: &str) -> bool {
-    BUILD_FILES.contains(&extension(name).as_str())
+    let extension = extension(name);
+    BUILD_FILES.contains(&extension.as_str()) || LATER_FILES.contains(&extension.as_str())
 }
 
 fn skip_dir(name: &str) -> bool {
@@ -343,7 +359,11 @@ fn skip_dir(name: &str) -> bool {
 
 fn build_dir(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
-    BUILD_DIRS.contains(&name.as_str()) || name.ends_with(".part") || (name.contains("shader") && name.contains("cache"))
+    BUILD_DIRS.contains(&name.as_str())
+        || LATER_DIRS.contains(&name.as_str())
+        || name.ends_with(".part")
+        || name.ends_with(".framework")
+        || name.contains("cache")
 }
 
 /// `*.sav` against a file name, without case.
@@ -1833,6 +1853,41 @@ mod tests {
         assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &knowing(&places)).unwrap(), 1);
         assert_eq!(fs::read_to_string(saves.join("slot.sav")).unwrap(), "two");
         assert_eq!(fs::read_to_string(saves.join("gen/main.c")).unwrap(), "gen/main.c");
+    }
+
+    #[test]
+    fn leaves_out_web_view_caches_unpacked_game_files_and_data_banks() {
+        let (_dir, roots, store) = world();
+        let saves = roots.app.join("saves");
+        let kept = ["slot.sav", "EBWebView/Default/Local Storage/leveldb/000003.ldb", "EBWebView/Default/IndexedDB/a.blob"];
+        for name in kept {
+            write(&saves.join(name), name);
+        }
+        for name in ["lib/_ssl.pyd", "x64/main.iobj", "EBWebView/BrowserMetrics-1.pma", "sound/music.xwb", "movie/intro.sfd", "data/world.pac", "nv/kernels.cubin"] {
+            write(&saves.join(name), "not saves");
+        }
+        for folder in [
+            "EBWebView/Default/GPUCache", "EBWebView/Default/Code Cache", "EBWebView/Default/DawnWebGPUCache", "Electron/Cache/Cache_Data",
+            "EBWebView/BrowserMetrics", "Electron/Crashpad", "Electron/Service Worker", "extracted/romfs", "exefs", "nup_dump/aoc",
+            "game/$systemupdate", "DLC", "work/lift-store", "versions/1/builds", "licenses", "lang/ca", "msys64", "Some.framework",
+        ] {
+            write(&saves.join(folder).join("x.dat"), "not saves");
+        }
+        let made = backup(&store, &["app/saves".into()], &roots, &[], &STAMP).unwrap().unwrap();
+        let manifest = read_manifest(&store.join(&made.name)).unwrap();
+        let mut want = kept.to_vec();
+        want.sort();
+        let mut got: Vec<&str> = manifest.files.iter().map(|f| f.path.as_str()).collect();
+        got.sort();
+        assert_eq!(got, want);
+        // A backup made before these were left out still restores its saves, and leaves them out.
+        let entries = [("0/slot.sav", "two"), ("0/lib/_ssl.pyd", "x"), ("0/Electron/GPUCache/data_1", "x")];
+        let places = vec!["app/saves".to_string()];
+        let name =
+            forged(&store, &manifest_of(&[("app/saves", Kind::Folder)], &[(0, "slot.sav", "two"), (0, "lib/_ssl.pyd", "x"), (0, "Electron/GPUCache/data_1", "x")]), &entries);
+        assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &knowing(&places)).unwrap(), 1);
+        assert_eq!(fs::read_to_string(saves.join("slot.sav")).unwrap(), "two");
+        assert_eq!(fs::read_to_string(saves.join("lib/_ssl.pyd")).unwrap(), "not saves");
     }
 
     fn info(path: &str, size: u64) -> FileInfo {
