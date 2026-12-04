@@ -952,10 +952,10 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
         />
         <OptionText name={<Trans comment="Setting: Settings' sections open or collapsed as the player left them, kept for next time">Remember sections</Trans>} description={<Trans comment="Under the Remember sections setting">Keep Settings sections open or collapsed as you left them.</Trans>} />
       </label>
+      <TelemetrySetting />
       </SubSection>
       <TopBarSettings shown={topBar} />
       {config.os !== "android" && config.os !== "ios" && <MusicSetting />}
-      <TelemetrySetting />
     </>
   );
 }

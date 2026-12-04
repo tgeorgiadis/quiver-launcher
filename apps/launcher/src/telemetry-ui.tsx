@@ -7,6 +7,8 @@ import { useAccount } from "./account";
 import { native, type PadLabels } from "./native";
 import { setTelemetryAccount, setTelemetryEnabled, setTelemetryLocal, startTelemetry, telemetryAvailable, track, useTelemetryChoice } from "./telemetry";
 import { settingsSummary } from "./usage-summary";
+import { OptionText, SettingsGroup } from "./settings-heading";
+import { ChartNoAxesColumn } from "lucide-react";
 
 let started = false;
 
@@ -60,26 +62,35 @@ export function useTelemetrySwitch() {
   return { ...choice, setEnabled };
 }
 
-/** In Settings. */
+/**
+ * In Settings → General → Behavior, under its own group title: a switch like the others there, its description under
+ * its name. (Loose under the parts' list, its long description once stretched that list across a wide window.)
+ */
 export function TelemetrySetting() {
   const { available, enabled, signedIn, setEnabled } = useTelemetrySwitch();
   if (!available) return null;
   return (
-    <div className="telemetry-setting">
+    <>
+      <SettingsGroup icon={<ChartNoAxesColumn size={16} aria-hidden="true" />} title={t`Usage data`} />
       <label className="toggle">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-        <Trans>Send usage data</Trans>
+        <OptionText
+          name={<Trans>Send usage data</Trans>}
+          description={
+            <>
+              <Trans>Helps improve Quiver Launcher: which screens and features get used, and errors. Never your files or folders.</Trans>{" "}
+              <Trans>It isn&apos;t linked to your Quiver account.</Trans>
+              {signedIn && (
+                <>
+                  {" "}
+                  <Trans>You&apos;re signed in, so this follows your Quiver account&apos;s setting, as on quiverlauncher.com.</Trans>
+                </>
+              )}
+            </>
+          }
+        />
       </label>
-      <p className="muted">
-        <Trans>Helps improve Quiver Launcher: which screens and features get used, and errors. Never your files or folders.</Trans>{" "}
-        <Trans>It isn&apos;t linked to your Quiver account.</Trans>
-      </p>
-      {signedIn && (
-        <p className="muted">
-          <Trans>You&apos;re signed in, so this follows your Quiver account&apos;s setting, as on quiverlauncher.com.</Trans>
-        </p>
-      )}
-    </div>
+    </>
   );
 }
 
