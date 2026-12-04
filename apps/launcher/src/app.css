@@ -4509,27 +4509,28 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 /* Light: the picture at full colour, as in dark, and the same fades at its sides in the page's white, not black, which the name and the description (dark there) couldn't be read on. Nothing lies over the whole picture: that washed it out. */
 :root[data-theme="light"] .app-backdrop::before { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 60%, transparent) 36%, color-mix(in srgb, var(--bg) 20%, transparent) 58%, transparent 75%, transparent 75%, color-mix(in srgb, var(--bg) 22%, transparent) 100%); }
 
-/* An app page coming in: the big cover fades in, then the path, then the icon and what it is, then the buttons */
+/* An app page coming in: the big cover fades in, then the path, then the icon and what it is, then the buttons.
+   backwards, not both: an animation held on at its end (translate) makes its part the box of anything position: fixed in it, in Chromium (WebView2) — Report a problem's dialog, in the buttons, came out a few pixels tall inside them (issue 668). */
 @keyframes app-cover-in { from { opacity: 0; } }
 @keyframes app-part-in { from { opacity: 0; translate: 0 12px; } }
 /* Quick: each part starts 40 ms after the one before, and the last (the tab's content) is whole half a second after the page opens. Slower, the page's buttons and its README kept the player waiting each time. */
-.app-page .app-backdrop .backdrop-art { animation: app-cover-in 0.35s ease both; }
-.app-page .backdrop-inner > .app-path { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.app-page .app-backdrop .backdrop-art { animation: app-cover-in 0.35s ease backwards; }
+.app-page .backdrop-inner > .app-path { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .app-page .backdrop-inner > .app-hero > .artwork,
 .app-page .backdrop-inner > .app-hero > .app-heading > *,
-.app-page .backdrop-inner > .app-hero > .app-version { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
-.app-page .backdrop-inner > .app-tagline { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
-.app-page .backdrop-inner > :is(.app-main-actions, .app-feedback-spot) { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both; }
+.app-page .backdrop-inner > .app-hero > .app-version { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.04s backwards; }
+.app-page .backdrop-inner > .app-tagline { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards; }
+.app-page .backdrop-inner > :is(.app-main-actions, .app-feedback-spot) { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s backwards; }
 @media (prefers-reduced-motion: reduce) {
   .app-page .app-backdrop .backdrop-art,
   .app-page .backdrop-inner > :is(.app-path, .app-tagline, .app-main-actions, .app-feedback-spot),
   .app-page .backdrop-inner > .app-hero > :is(.artwork, .app-version),
   .app-page .backdrop-inner > .app-hero > .app-heading > * { animation: none; }
 }
-.app-page .backdrop-inner > .app-tagline[data-open] { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both, tagline-open 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
-/* After the cover area: the tabs, then what the tab shows */
-.app-page .detail-bar { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
-.app-page .app-columns { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+.app-page .backdrop-inner > .app-tagline[data-open] { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards, tagline-open 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+/* After the cover area: the tabs, then what the tab shows (backwards, as above: held on, the tab's dialogs in it would come out inside it) */
+.app-page .detail-bar { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.16s backwards; }
+.app-page .app-columns { animation: app-part-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards; }
 @media (prefers-reduced-motion: reduce) { .app-page :is(.detail-bar, .app-columns) { animation: none; } }
 /* The app icon on its own: no box behind it, just a soft shadow under its shape */
 .app-page:not(.game-page) .app-hero > .artwork { border: 0; background: none; box-shadow: none; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.45)); }
