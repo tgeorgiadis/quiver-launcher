@@ -233,7 +233,13 @@ class SavesPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
   @Suppress("DEPRECATION")
-  private fun access() = JSObject().put("granted", granted()).put("storage", Environment.getExternalStorageDirectory().absolutePath)
+  private fun access() = JSObject().put("granted", granted()).put("storage", Environment.getExternalStorageDirectory().absolutePath).put("device", deviceName())
+
+  /** What the player called this device (Settings, About), or its model: a backup says where it was made. */
+  private fun deviceName(): String {
+    val named = try { Settings.Global.getString(resolver, "device_name") } catch (e: Exception) { null }
+    return named?.trim()?.takeIf { it.isNotEmpty() } ?: Build.MODEL?.trim()?.takeIf { it.isNotEmpty() } ?: "Android"
+  }
 
   private fun held(tree: Uri) = resolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }
 
