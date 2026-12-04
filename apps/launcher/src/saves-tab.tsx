@@ -256,23 +256,23 @@ export function SavesTab({ entry }: { entry: Entry }) {
       </h4>
     );
     const why = isLocal(entry.id) || !known.slug
-      ? t`Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer.`
+      ? (android ? t`Cloud saves are for apps from Quiver's catalog. This app's backups stay on this device.` : t`Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer.`)
       : !account.user
         ? android
           ? t`Sign in to keep your saves with your Quiver account, so they follow you to another device.`
           : t`Sign in to keep your saves with your Quiver account, so they follow you to another computer.`
         : settings.cloudSavesOff
-          ? t`Cloud saves are switched off in Settings. Backups stay on this computer.`
+          ? (android ? t`Cloud saves are switched off in Settings. Backups stay on this device.` : t`Cloud saves are switched off in Settings. Backups stay on this computer.`)
           : !cloud
-            ? t`Couldn't reach your cloud saves. Backups stay on this computer for now.`
+            ? (android ? t`Couldn't reach your cloud saves. Backups stay on this device for now.` : t`Couldn't reach your cloud saves. Backups stay on this computer for now.`)
             : cloud.why === "paused"
-              ? t`Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer.`
+              ? (android ? t`Cloud saves are paused for now, so nothing new is being sent. Backups stay on this device.` : t`Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer.`)
               : cloud.why === "suspended"
-                ? t`Quiver has stopped this account adding to its cloud saves. Backups stay on this computer.`
+                ? (android ? t`Quiver has stopped this account adding to its cloud saves. Backups stay on this device.` : t`Quiver has stopped this account adding to its cloud saves. Backups stay on this computer.`)
                 : !cloud.on
-                  ? t`Cloud saves aren't available yet. Backups stay on this computer.`
+                  ? (android ? t`Cloud saves aren't available yet. Backups stay on this device.` : t`Cloud saves aren't available yet. Backups stay on this computer.`)
               : !cloud.allowed
-                ? t`Quiver has switched cloud saves off for this app. Its backups stay on this computer.`
+                ? (android ? t`Quiver has switched cloud saves off for this app. Its backups stay on this device.` : t`Quiver has switched cloud saves off for this app. Its backups stay on this computer.`)
                 : null;
     if (why || !cloud)
       return (
@@ -300,12 +300,12 @@ export function SavesTab({ entry }: { entry: Entry }) {
         </p>
         {!info!.cloudOff && sent === "full" && (
           <p className="save-said error" role="status">
-            {t`Your cloud saves are full (${limit}). The newest backup is on this computer only. Remove copies here or from another app to make room.`}
+            {(android ? t`Your cloud saves are full (${limit}). The newest backup is on this device only. Remove copies here or from another app to make room.` : t`Your cloud saves are full (${limit}). The newest backup is on this computer only. Remove copies here or from another app to make room.`)}
           </p>
         )}
         {!info!.cloudOff && sent === "big" && (
           <p className="save-said error" role="status">
-            {t`These saves are too big for cloud saves (${max}). They're backed up on this computer only.`}
+            {(android ? t`These saves are too big for cloud saves (${max}). They're backed up on this device only.` : t`These saves are too big for cloud saves (${max}). They're backed up on this computer only.`)}
           </p>
         )}
         {unsent && sent !== "big" && (

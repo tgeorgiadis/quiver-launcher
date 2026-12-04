@@ -355,7 +355,11 @@ function CloudSavesPart({ shown }: { shown?: boolean }) {
           icon={<Cloud size={17} aria-hidden="true" />}
           title={<Trans>Cloud saves</Trans>}
           summary={t({ message: "Keep saves in your account", comment: "Settings: short description under the Cloud saves heading" })}
-          details={t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use.", comment: "Settings: description under the Cloud saves heading, while it's open" })}
+          details={
+            config.os === "android"
+              ? t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use.", comment: "Settings on Android: description under the Cloud saves heading, while it's open" })
+              : t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use.", comment: "Settings: description under the Cloud saves heading, while it's open" })
+          }
         />
         <CloudSavesSettings />
       </section>

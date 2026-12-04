@@ -375,6 +375,10 @@ msgstr "{count, plural, one {Instalar # app em} other {Instalar # apps em}}"
 msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this computer stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this computer stay.}}"
 msgstr "{count, plural, one {É o que mais ocupa. Sua # cópia ({largestSize}) é removida da sua conta. Os saves e backups dele neste computador ficam.} other {É o que mais ocupa. Suas # cópias ({largestSize}) são removidas da sua conta. Os saves e backups dele neste computador ficam.}}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this device stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this device stay.}}"
+msgstr "{count, plural, one {É o que mais ocupa. Sua # cópia ({largestSize}) é removida da sua conta. Os saves e backups dele neste dispositivo ficam.} other {É o que mais ocupa. Suas # cópias ({largestSize}) são removidas da sua conta. Os saves e backups dele neste dispositivo ficam.}}"
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "{count, plural, one {Keep your # installed app where it is, in {dir}} other {Keep your # installed apps where they are, in {dir}}}"
 msgstr "{count, plural, one {Deixar seu # app instalado onde está, em {dir}} other {Deixar seus # apps instalados onde estão, em {dir}}}"
@@ -766,6 +770,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} was played on this device and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
 msgstr ""
 
 #: ../../apps/launcher/src/library-tile.tsx
@@ -2709,6 +2717,10 @@ msgstr "Saves na nuvem"
 msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer."
 msgstr "Os saves na nuvem são para apps do catálogo do Quiver. Os backups deste app ficam neste computador."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this device."
+msgstr "Os saves na nuvem são para apps do catálogo do Quiver. Os backups deste app ficam neste dispositivo."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Cloud saves are off for {largestName}, and its copies were removed from your account."
 msgstr "Os saves na nuvem estão desativados para {largestName}, e as cópias dele foram removidas da sua conta."
@@ -2717,9 +2729,17 @@ msgstr "Os saves na nuvem estão desativados para {largestName}, e as cópias de
 msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer."
 msgstr "Os saves na nuvem estão em pausa por enquanto, então nada novo é enviado. Os backups ficam neste computador."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this device."
+msgstr "Os saves na nuvem estão em pausa por enquanto, então nada novo é enviado. Os backups ficam neste dispositivo."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer."
 msgstr "Os saves na nuvem estão em pausa por enquanto, então nada novo é enviado. Suas cópias estão seguras e os backups continuam neste computador."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this device."
+msgstr "Os saves na nuvem estão em pausa por enquanto, então nada novo é enviado. Suas cópias estão seguras e os backups continuam neste dispositivo."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are switched off for this app on its Saves tab."
@@ -2730,8 +2750,16 @@ msgid "Cloud saves are switched off in Settings. Backups stay on this computer."
 msgstr "Os saves na nuvem estão desativados nas Configurações. Os backups ficam neste computador."
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are switched off in Settings. Backups stay on this device."
+msgstr "Os saves na nuvem estão desativados nas Configurações. Os backups ficam neste dispositivo."
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Cloud saves aren't available yet. Backups stay on this computer."
 msgstr "Os saves na nuvem ainda não estão disponíveis. Os backups ficam neste computador."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves aren't available yet. Backups stay on this device."
+msgstr "Os saves na nuvem ainda não estão disponíveis. Os backups ficam neste dispositivo."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves used"
@@ -2882,6 +2910,10 @@ msgstr ""
 msgid "Couldn't get your cloud saves. The app starts with the saves on this computer."
 msgstr "Não foi possível obter seus saves na nuvem. O app inicia com os saves deste computador."
 
+#: ../../apps/launcher/src/store.tsx
+msgid "Couldn't get your cloud saves. The app starts with the saves on this device."
+msgstr "Não foi possível obter seus saves na nuvem. O app inicia com os saves deste dispositivo."
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Couldn't install"
 msgstr "Falha ao instalar"
@@ -2912,6 +2944,10 @@ msgstr "Não foi possível acessar quiverlauncher.com. Verifique sua conexão e 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Couldn't reach your cloud saves. Backups stay on this computer for now."
 msgstr "Não foi possível acessar seus saves na nuvem. Por enquanto, os backups ficam neste computador."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Couldn't reach your cloud saves. Backups stay on this device for now."
+msgstr "Não foi possível acessar seus saves na nuvem. Por enquanto, os backups ficam neste dispositivo."
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -6439,6 +6475,10 @@ msgstr "Jogar com"
 msgid "Play with the saves on this computer"
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Play with the saves on this device"
+msgstr ""
+
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Play without it"
 msgstr "Jogar sem ela"
@@ -6771,6 +6811,10 @@ msgstr "Não há uma lista de cópias boas de {name} para conferir esta."
 msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this computer."
 msgstr "O Quiver interrompeu o envio de novos saves na nuvem desta conta. Os backups ficam neste computador."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this device."
+msgstr "O Quiver interrompeu o envio de novos saves na nuvem desta conta. Os backups ficam neste dispositivo."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has stopped this account adding to its cloud saves. You can still restore and remove the copies you have."
 msgstr "O Quiver interrompeu o envio de novos saves na nuvem desta conta. Você ainda pode restaurar e remover as cópias que tem."
@@ -6778,6 +6822,10 @@ msgstr "O Quiver interrompeu o envio de novos saves na nuvem desta conta. Você 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver has switched cloud saves off for this app. Its backups stay on this computer."
 msgstr "O Quiver desativou os saves na nuvem para este app. Os backups dele ficam neste computador."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has switched cloud saves off for this app. Its backups stay on this device."
+msgstr "O Quiver desativou os saves na nuvem para este app. Os backups dele ficam neste dispositivo."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has switched cloud saves off for this app. These copies stay until you remove them."
@@ -7137,6 +7185,10 @@ msgstr "Remover console {name}"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Remove every copy of {name} from your account? Saves on your computers aren't touched."
 msgstr "Remover todas as cópias de {name} da sua conta? Os saves nos seus computadores não são alterados."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Remove every copy of {name} from your account? Saves on your devices aren't touched."
+msgstr "Remover todas as cópias de {name} da sua conta? Os saves nos seus dispositivos não são alterados."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Remove every file in the download cache? Installed apps aren't affected."
@@ -8833,6 +8885,10 @@ msgstr ""
 msgid "The newest backup of {name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then."
 msgstr "O backup mais recente de {name} está só neste computador, assim como os próximos até haver espaço. Então o Quiver o envia sozinho."
 
+#: ../../apps/launcher/src/App.tsx
+msgid "The newest backup of {name} is on this device only, and so is each one after it until there's room. Quiver sends it by itself then."
+msgstr "O backup mais recente de {name} está só neste dispositivo, assim como os próximos até haver espaço. Então o Quiver o envia sozinho."
+
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
 msgstr "O JOGO ORIGINAL"
@@ -9030,6 +9086,10 @@ msgstr "Estas cópias antigas foram movidas com segurança, mas alguns arquivos 
 msgid "These saves are too big for cloud saves ({max}). They're backed up on this computer only."
 msgstr "Estes saves são grandes demais para a nuvem ({max}). O backup fica só neste computador."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "These saves are too big for cloud saves ({max}). They're backed up on this device only."
+msgstr "Estes saves são grandes demais para a nuvem ({max}). O backup fica só neste dispositivo."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "These saves are too big for cloud saves."
 msgstr "Estes saves são grandes demais para a nuvem."
@@ -9068,8 +9128,16 @@ msgid "This app has no saves on this computer yet."
 msgstr "Este app ainda não tem saves neste computador."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app has no saves on this device yet."
+msgstr "Este app ainda não tem saves neste dispositivo."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "Este app não está instalado neste computador. Instale-o para restaurar uma cópia."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app isn't installed on this device. Install it to restore a copy."
+msgstr "Este app não está instalado neste dispositivo. Instale-o para restaurar uma cópia."
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
@@ -9109,6 +9177,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this computer. Only restore it if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this device. Only restore it if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10100,6 +10172,11 @@ msgstr "Enquanto você estiver conectado, os backups dos seus saves também fica
 msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use."
 msgstr ""
 
+#. Settings on Android: description under the Cloud saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use."
+msgstr ""
+
 #: ../../apps/launcher/src/discussions.tsx
 msgid "Why are you reporting this?"
 msgstr "Por que você está denunciando isto?"
@@ -10258,6 +10335,10 @@ msgstr "Seus saves na nuvem estão cheios ({limit}). Remova cópias para liberar
 msgid "Your cloud saves are full ({limit}). The newest backup is on this computer only. Remove copies here or from another app to make room."
 msgstr "Seus saves na nuvem estão cheios ({limit}). O backup mais recente está só neste computador. Remova cópias aqui ou de outro app para liberar espaço."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Your cloud saves are full ({limit}). The newest backup is on this device only. Remove copies here or from another app to make room."
+msgstr "Seus saves na nuvem estão cheios ({limit}). O backup mais recente está só neste dispositivo. Remova cópias aqui ou de outro app para liberar espaço."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves stay in your account as a backup."
 msgstr ""
@@ -10275,7 +10356,19 @@ msgid "Your cloud saves were made with {madeWith} of this app, and this computer
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. Update first, then play."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this computer. Only use them if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this device. Only use them if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx

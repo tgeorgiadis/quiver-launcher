@@ -3400,7 +3400,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         if (!synced.go) return refuse();
         const device = synced.fetched?.device;
         if (device) setNotice(t`Your saves from ${device} were put in place. The saves that were here are backed up.`);
-        else if (synced.problem !== undefined) setNotice(synced.problem || t`Couldn't get your cloud saves. The app starts with the saves on this computer.`, { stays: true });
+        else if (synced.problem !== undefined) setNotice(synced.problem || (config.os === "android" ? t`Couldn't get your cloud saves. The app starts with the saves on this device.` : t`Couldn't get your cloud saves. The app starts with the saves on this computer.`), { stays: true });
       }
       // And with the sync folder's (sync-folder.ts), the same way, for any app and with no account.
       if (syncFolder) {
