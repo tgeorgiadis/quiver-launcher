@@ -145,3 +145,25 @@ being restored (`restore` in `saves.rs`):
 
 A copy that isn't whole, or isn't the one asked for, is thrown away and the saves on the computer are left as they
 were.
+
+## Android
+
+Android keeps an app's files from other apps, so save backups there reach an app's saves in one of two ways, and
+nowhere else (`saves_at`, `saves_reach` in `lib.rs`; `SavesPlugin.kt`):
+
+- **Shared storage** (root `storage`): a folder of the device's own storage the catalog names, like `SOH/Save`. The
+  player allows Quiver all files access once, on the Saves tab; Quiver then reads it like any folder.
+  `Android/data` and `Android/obb` are refused: Android keeps those from other apps whatever is allowed.
+- **A picked folder** (root `picked`): a folder the player picks in Android's file picker, where an app can offer
+  its own files (a documents provider). Android only lets it be read through itself, so its save files are copied
+  to `saves/<app>/picked` (`pull`) before a backup or a comparison, and copied back after a restore (`push`), by the
+  same rules for what a save is (`saves::tree_rules`). The catalog can name places inside it (`picked/save`); a
+  folder the player picks for an app the catalog says nothing of is the place itself (`picked`).
+
+A place Quiver isn't let read yet is an error, never a place with no saves: nothing is backed up, compared or put in
+place until the player allows it, and the app starts as it is. A backup remembers which picked folder it was of
+(`Manifest.tree`) and isn't restored into another.
+
+Android doesn't say when an app closes, so the backup after playing is made when the player comes back to Quiver.
+Android's copies and the computers' stay apart in the account (`usable`), as an app's Android build keeps its saves
+in other places. There is no sync folder on Android, and nothing about where apps save is reported from it.
