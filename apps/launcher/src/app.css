@@ -4547,3 +4547,11 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 :root[data-theme="light"] .app-backdrop.has-art .app-tagline { color: var(--text); }
 /* Light: the game's pill on the top line has a soft shadow under it, as the icon has. */
 :root[data-theme="light"] .app-backdrop.has-art .app-path-games .game-chip { box-shadow: 0 3px 10px rgb(0 0 0 / 0.2); }
+/*
+ * A phone: the library's search on a row of its own, the whole width, and the sort under it at the right. Beside the
+ * sort it was squeezed to a few letters, too narrow to see what you typed.
+ */
+@container library-bar (max-width: 520px) {
+  .library-bar.library-bar > .search-row.search-row { display: flex; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; padding-inline: 0; translate: none; }
+  .library-bar.library-bar > .search-row.search-row > .search { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; }
+}

@@ -170,6 +170,13 @@ h1, h2, h3, p { margin: 0; }
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: 30px 22px;
 }
+/* A phone: as the shelves' cards above it (app.css's .shelf-row), two a row, not one huge card across the screen. */
+@media (max-width: 520px) {
+  .catalog-grid.boxes {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 24px 14px;
+  }
+}
 .spinner {
   border: 2px solid var(--line-strong); border-top-color: var(--accent); width: 20px; height: 20px;
   border-radius: 100%; animation: spin 1s linear infinite;
