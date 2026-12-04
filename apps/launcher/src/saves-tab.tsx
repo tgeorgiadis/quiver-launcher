@@ -101,6 +101,9 @@ export function SavesTab({ entry }: { entry: Entry }) {
     load();
     return onSavesChanged((id) => id === entry.id && load());
   }, [load, entry.id]);
+  // A backup made meanwhile (after playing, say) answers "No saves found yet" and the like: what went wrong is past.
+  const backups = info?.backups.length;
+  useEffect(() => setSaid((now) => (now?.error ? null : now)), [backups]);
   if (!of || !info) return null;
 
   /** One thing at a time: its buttons wait, and what it says replaces the last message. */
@@ -370,6 +373,8 @@ export function SavesTab({ entry }: { entry: Entry }) {
         <Trans comment="Heading on an app's Saves tab: the backups of its saves in the player's own synced folder">Sync folder</Trans>
       </h4>
     );
+    // Android has no sync folder (savesOnComputer), so nothing here points at a setting that isn't there.
+    if (android) return null;
     if (!folder)
       return (
         <div className="panel-group sync-saves">
