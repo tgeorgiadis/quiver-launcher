@@ -258,7 +258,9 @@ export function SavesTab({ entry }: { entry: Entry }) {
     const why = isLocal(entry.id) || !known.slug
       ? t`Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer.`
       : !account.user
-        ? t`Sign in to keep your saves with your Quiver account, so they follow you to another computer.`
+        ? android
+          ? t`Sign in to keep your saves with your Quiver account, so they follow you to another device.`
+          : t`Sign in to keep your saves with your Quiver account, so they follow you to another computer.`
         : settings.cloudSavesOff
           ? t`Cloud saves are switched off in Settings. Backups stay on this computer.`
           : !cloud

@@ -8128,6 +8128,11 @@ msgstr "Sign in and sync"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "Sign in to Quiver"
@@ -10084,6 +10089,10 @@ msgstr "Which tags"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
 
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx

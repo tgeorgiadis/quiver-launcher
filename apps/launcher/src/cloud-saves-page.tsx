@@ -25,7 +25,8 @@ export const OPEN_APP = "quiver-open-app";
 const openPage = (entry: Entry) => window.dispatchEvent(new CustomEvent<Entry>(OPEN_APP, { detail: entry }));
 
 export function CloudSavesSettings() {
-  const { settings, setSettings, installs, catalog, cloudCatchUp, client, confirmSavePlaces } = useLauncher();
+  const { settings, setSettings, installs, catalog, cloudCatchUp, client, confirmSavePlaces, config } = useLauncher();
+  const android = config.os === "android";
   const account = useAccount();
   const api = account.cloudSaves;
   /** Undefined while it loads; null when the account can't be reached. */
@@ -121,7 +122,11 @@ export function CloudSavesSettings() {
         <Trans>Cloud saves</Trans>
       </label>
       <p className="muted">
-        <Trans>While you&apos;re signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app&apos;s Saves tab has its own switch.</Trans>
+        {android ? (
+          <Trans>While you&apos;re signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app&apos;s Saves tab has its own switch.</Trans>
+        ) : (
+          <Trans>While you&apos;re signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app&apos;s Saves tab has its own switch.</Trans>
+        )}
       </p>
     </div>
   );
@@ -130,7 +135,11 @@ export function CloudSavesSettings() {
       <>
         {toggle}
         <p className="muted">
-          <Trans>Sign in to keep your saves with your Quiver account, so they follow you to another computer.</Trans>
+          {android ? (
+            <Trans>Sign in to keep your saves with your Quiver account, so they follow you to another device.</Trans>
+          ) : (
+            <Trans>Sign in to keep your saves with your Quiver account, so they follow you to another computer.</Trans>
+          )}
         </p>
       </>
     );

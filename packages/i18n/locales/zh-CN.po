@@ -8129,6 +8129,11 @@ msgstr "登录并同步"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "登录后可将存档保存到你的 Quiver 账号，换一台电脑也能继续使用。"
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "登录后可将存档保存到你的 Quiver 账号，换一台设备也能继续使用。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "登录 Quiver"
@@ -10085,6 +10090,10 @@ msgstr "哪些标签"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "登录期间，存档备份也会保存到你的 Quiver 账号，换一台电脑也能继续使用。每个应用的“存档”标签页都有单独的开关。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "登录期间，存档备份也会保存到你的 Quiver 账号，换一台设备也能继续使用。每个应用的“存档”标签页都有单独的开关。"
 
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx

@@ -8129,6 +8129,11 @@ msgstr "로그인하고 동기화"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "로그인하면 세이브를 Quiver 계정에 보관해 다른 컴퓨터에서도 이어서 쓸 수 있습니다."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "로그인하면 세이브를 Quiver 계정에 보관해 다른 기기에서도 이어서 쓸 수 있습니다."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "Quiver에 로그인"
@@ -10085,6 +10090,10 @@ msgstr "표시할 태그"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "로그인한 동안에는 세이브 백업이 Quiver 계정에도 보관되어 다른 컴퓨터에서도 이어서 쓸 수 있습니다. 앱마다 세이브 탭에 별도의 스위치가 있습니다."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "로그인한 동안에는 세이브 백업이 Quiver 계정에도 보관되어 다른 기기에서도 이어서 쓸 수 있습니다. 앱마다 세이브 탭에 별도의 스위치가 있습니다."
 
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx

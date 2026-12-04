@@ -8129,6 +8129,11 @@ msgstr "Inicia sesión y sincroniza"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "Inicia sesión para guardar tus partidas en tu cuenta de Quiver y que te acompañen a otra computadora."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "Inicia sesión para guardar tus partidas en tu cuenta de Quiver y que te acompañen a otro dispositivo."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "Iniciar sesión en Quiver"
@@ -10085,6 +10090,10 @@ msgstr "Qué etiquetas"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "Mientras tengas la sesión iniciada, los respaldos de tus partidas también se guardan en tu cuenta de Quiver para que te acompañen a otra computadora. La pestaña Partidas guardadas de cada app tiene su propio interruptor."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "Mientras tengas la sesión iniciada, los respaldos de tus partidas también se guardan en tu cuenta de Quiver para que te acompañen a otro dispositivo. La pestaña Partidas guardadas de cada app tiene su propio interruptor."
 
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx

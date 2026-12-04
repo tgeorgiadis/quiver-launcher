@@ -8129,6 +8129,11 @@ msgstr "Connexion et synchronisation"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "Connectez-vous pour conserver vos parties avec votre compte Quiver et les retrouver sur un autre ordinateur."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "Connectez-vous pour conserver vos parties avec votre compte Quiver et les retrouver sur un autre appareil."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "Se connecter à Quiver"
@@ -10085,6 +10090,10 @@ msgstr "Quels tags"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "Tant que vous êtes connecté, les sauvegardes de vos parties sont aussi conservées avec votre compte Quiver, pour les retrouver sur un autre ordinateur. L'onglet Sauvegardes de chaque app a son propre interrupteur."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "Tant que vous êtes connecté, les sauvegardes de vos parties sont aussi conservées avec votre compte Quiver, pour les retrouver sur un autre appareil. L'onglet Sauvegardes de chaque app a son propre interrupteur."
 
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx

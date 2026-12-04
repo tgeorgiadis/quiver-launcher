@@ -8129,6 +8129,11 @@ msgstr "Anmelden und synchronisieren"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "Melde dich an, um deine Spielstände in deinem Quiver-Konto aufzubewahren, damit sie dir auf einen anderen Computer folgen."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "Melde dich an, um deine Spielstände in deinem Quiver-Konto aufzubewahren, damit sie dir auf ein anderes Gerät folgen."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "Bei Quiver anmelden"
@@ -10085,6 +10090,10 @@ msgstr "Welche Tags"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "Solange du angemeldet bist, werden Sicherungen deiner Spielstände auch in deinem Quiver-Konto aufbewahrt, damit sie dir auf einen anderen Computer folgen. Der Tab „Spielstände“ jeder App hat einen eigenen Schalter."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "Solange du angemeldet bist, werden Sicherungen deiner Spielstände auch in deinem Quiver-Konto aufbewahrt, damit sie dir auf ein anderes Gerät folgen. Der Tab „Spielstände“ jeder App hat einen eigenen Schalter."
 
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
