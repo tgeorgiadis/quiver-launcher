@@ -679,6 +679,9 @@ export const native = {
    */
   unpackCopy: (folder: string, dir: string | undefined, file: SetupFile, path: string) =>
     invoke<{ path: string; size: number }[] | null>("unpack_copy", { folder, dir, file, path }),
+  /** Takes away what unpackCopy unpacked for a copy the player didn't go on with, unless `keep` (the copy the game has now) is in it. */
+  dropUnpackedCopy: (folder: string, dir: string | undefined, file: SetupFile, keep?: string) =>
+    invoke<void>("drop_unpacked_copy", { folder, dir, file, keep: keep || null }),
   checkCopy: (file: SetupFile, path: string) => invoke<CheckedCopy>("check_copy", { file, path }),
   /**
    * Puts a checked copy where the app reads it; where it went, or null when the app is told by flag or variable. One

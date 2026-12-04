@@ -142,6 +142,8 @@ export function OwnCopyPrompt() {
   const [launching, setLaunching] = useState(false);
   const open = Boolean(asking && entry && install && file);
   const asked = useRef(0);
+  // A copy unpacked from the archive the player chose and not yet placed: taken away if they don't go on with it.
+  const unpacked = useRef<{ folder: string; dir?: string; file: SetupFile } | null>(null);
 
   useEffect(() => {
     setPlacedCount(0);
@@ -190,9 +192,17 @@ export function OwnCopyPrompt() {
   if (!open || !entry || !install || !file || !asking) return null;
   const name = entry.projectName;
   const close = () => setUpCopy(null);
+  // What was unpacked and not placed doesn't stay in the game's folder, unless it's the copy the game has (one the
+  // game is told of, kept where it was unpacked).
+  const dropUnpacked = () => {
+    const was = unpacked.current;
+    unpacked.current = null;
+    if (was) void native.dropUnpackedCopy(was.folder, was.dir, was.file, installs[asking.id]?.copies?.[was.file.id]?.placed).catch(() => {});
+  };
   // Closed without playing: a shortcut waiting on it hears it won't start, and a Quiver it started goes once its
   // window does (shortcut_play.rs).
   const cancel = () => {
+    dropUnpacked();
     const waiting = asking.shortcut;
     close();
     if (!waiting) return;
@@ -215,6 +225,7 @@ export function OwnCopyPrompt() {
       } catch (e) {
         return turn === asked.current && setPhase({ kind: "problem", path, checked: null, text: String(e) });
       }
+      if (inside) unpacked.current = { folder: install.folder, dir: install.dir, file };
       if (turn !== asked.current) return;
       if (inside?.length === 1) return use(inside[0].path, false, path);
       if (inside) {
@@ -238,6 +249,8 @@ export function OwnCopyPrompt() {
     setPhase({ kind: "placing", path });
     try {
       const placed = await native.placeCopy(install.folder, install.dir, Boolean(install.wine), file, path);
+      // Placed: what was unpacked is the copy now, or gone (place_copy sees to it).
+      if (unpacked.current?.file.id === file.id) unpacked.current = null;
       const copy: OwnCopy = { path: archive ?? path, ...(placed ? { placed } : {}), ...(checked.dump ? { dump: checked.dump } : {}), ...(checked.verified ? { verified: true } : {}), at: Date.now() };
       setCopy(entry.id, file.id, copy);
       if (turn !== asked.current) return;
@@ -256,6 +269,11 @@ export function OwnCopyPrompt() {
   // The player says the game has its copy already, set up their own way: Quiver stops asking for it at Play, and
   // its chip says so, where they can have it asked for again.
   const setUpAlready = () => {
+    if (unpacked.current?.file.id === file.id) {
+      const was = unpacked.current;
+      unpacked.current = null;
+      void native.dropUnpackedCopy(was.folder, was.dir, was.file).catch(() => {});
+    }
     setCopy(entry.id, file.id, { path: "", yours: true, at: Date.now() });
     // The next one the game needs, if there is one.
     if (!asking.fileId && queue.length > 1) return;
