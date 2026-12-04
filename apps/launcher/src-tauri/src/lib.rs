@@ -558,8 +558,10 @@ fn target(data: &Data, folder: &str, dir: Option<String>, preferred: &[String], 
     let windows_paths = OS == "linux" && (program != exe || steam_proton);
     let (mut copy_args, mut copy_env) = launch::copy_words(copies, windows_paths);
     // Then what the port's own setup file starts its program with (port_setup.rs).
+    // Not while its own setup step hasn't done its work here (skipped, failed, or done in the port's own window): then
+    // it starts as opening it from its folder would, and its own window takes the player through it.
     let words = app_folder.as_deref().filter(|_| !plain).and_then(|d| {
-        let m = port_setup::read(d, setup_file)?;
+        let m = port_setup::read(d, setup_file).filter(|m| port_prepare::set_up(&data.0, m, d))?;
         Some(port_setup::start_words(&m, d, &exe, windows_paths, &port_config::picks(&data.0, d)))
     });
     if let Some(words) = words {
@@ -658,7 +660,7 @@ fn start(
     // The values the port's own setup file asks for in its settings files (port_config.rs), before it reads them. Not
     // under a copy already running, which may be writing them itself.
     if let Some(d) = app_folder.as_deref().filter(|_| !already) {
-        if let Some(m) = port_setup::read(d, launch.setup_file.as_deref()).filter(|m| port_setup::starts(m, d, &target.exe)) {
+        if let Some(m) = port_setup::read(d, launch.setup_file.as_deref()).filter(|m| port_setup::starts(m, d, &target.exe) && port_prepare::set_up(&data.0, m, d)) {
             let game = launch::port_inputs(&launch.copies).remove("game");
             port_config::at_start(&m, d, OS == "linux" && (target.program != target.exe || target.steam_proton), game.as_deref());
         }

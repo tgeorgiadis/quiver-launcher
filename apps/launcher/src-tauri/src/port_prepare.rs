@@ -68,6 +68,28 @@ pub fn done(m: &Manifest) -> Vec<String> {
     strings(m.prepare.get("done"))
 }
 
+/// Whether the file names the files its step leaves, and they're all there.
+fn left_all(m: &Manifest, app_dir: &Path) -> bool {
+    let done = done(m);
+    !done.is_empty() && done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()))
+}
+
+/// Whether the port is set up where its file starts it: it has no setup step, the files its step leaves are all there,
+/// or (one that names none) the step has worked here. Otherwise Play starts its program as opening it from its folder
+/// would, with none of what the file starts it with (port_setup.rs): the step was skipped (no copy given), failed, or
+/// the player set the game up in the port's own window, which its own start then finds where it keeps it. Started the
+/// file's way, it would only stop (Inhale's `--play` of a folder nothing built, SkywardRecomp's empty data folder).
+pub fn set_up(data_dir: &Path, m: &Manifest, app_dir: &Path) -> bool {
+    if step(m).is_none() {
+        return true;
+    }
+    if done(m).is_empty() {
+        ran_before(data_dir, app_dir)
+    } else {
+        left_all(m, app_dir)
+    }
+}
+
 /// Which system a program the file names is for, by its name.
 fn system(name: &str) -> &'static str {
     let lower = name.to_lowercase();
@@ -196,15 +218,11 @@ pub fn words(step: &Step, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>, wi
 /// Files the port calls optional aren't asked for, nor ones it downloads (`runtime`).
 pub fn missing(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Vec<Ask> {
     let Some(step) = step(m) else { return Vec::new() };
-    let done = done(m);
-    let all_there = !done.is_empty() && done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()));
     // One that keeps its copy builds again without it, once it has had it.
-    if all_there || ((step.keeps_copy || done.is_empty()) && ran_before(data_dir, app_dir)) {
+    if left_all(m, app_dir) || ((step.keeps_copy || done(m).is_empty()) && ran_before(data_dir, app_dir)) {
         return Vec::new();
     }
-    // It says what it leaves, and that isn't there: nothing set up elsewhere stands in for it.
-    let not_set_up = !done.is_empty();
-    port_inputs::missing(m, &inputs_used(&step), inputs).into_iter().map(|ask| Ask { not_set_up, ..ask }).collect()
+    port_inputs::missing(m, &inputs_used(&step), inputs)
 }
 
 // ---- When it runs ----
@@ -274,12 +292,10 @@ pub fn needed(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<S
     let fresh = before.as_ref().is_some_and(|r| r.release == release_key(m, &step, app_dir));
     // Copies the player took away since don't count: one that keeps what it needs builds again without them.
     let same_copies = before.as_ref().is_some_and(|r| r.copies == copies_key(&step, inputs)) || !used.iter().any(|id| inputs.contains_key(id));
-    let done = done(m);
-    let all_there = !done.is_empty() && done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()));
-    let run = if done.is_empty() {
+    let run = if done(m).is_empty() {
         !(fresh && same_copies)
     } else {
-        !all_there || (before.is_some() && !(fresh && same_copies))
+        !left_all(m, app_dir) || (before.is_some() && !(fresh && same_copies))
     };
     run.then_some(step)
 }
@@ -556,6 +572,32 @@ mod tests {
     }
 
     #[test]
+    fn starts_the_files_way_only_once_set_up_there() {
+        let data = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path();
+        std::fs::write(app.join("game.exe"), "v1").unwrap();
+        // No setup step: nothing to wait for.
+        assert!(set_up(data.path(), &manifest(r#"{"format":1,"start":{"program":"game.exe","args":["--fast"]}}"#), app));
+        // As Inhale's: no files it leaves, so set up once the step has worked here, and not before (skipped or failed).
+        let inhale = manifest(r#"{"format":1,"start":{"program":"game.exe","args":["--play","{install}/Inhale"]},"prepare":{"program":"game.exe","args":["--prepare","--game","{game}"]}}"#);
+        assert!(!set_up(data.path(), &inhale, app));
+        record(data.path(), &inhale, app, &inputs(&[("game", "/d/kirby.nup")]));
+        assert!(set_up(data.path(), &inhale, app));
+        // As SkywardRecomp's: set up while what it leaves is there, however that got there; not while it's missing,
+        // even after a run here.
+        let other = tempfile::tempdir().unwrap();
+        let app = other.path();
+        std::fs::write(app.join("game.exe"), "v1").unwrap();
+        let skyward = manifest(r#"{"format":1,"start":{"program":"game.exe","env":{"DATA_ROOT":"{data}"}},"prepare":{"program":"game.exe","args":["--game={input:game}"],"done":["{data}/main"],"keeps_copy":true}}"#);
+        record(data.path(), &skyward, app, &inputs(&[("game", "/d/g.xci")]));
+        assert!(!set_up(data.path(), &skyward, app));
+        std::fs::create_dir_all(app.join(port_setup::DATA)).unwrap();
+        std::fs::write(app.join(port_setup::DATA).join("main"), "").unwrap();
+        assert!(set_up(data.path(), &skyward, app));
+    }
+
+    #[test]
     fn never_runs_without_a_disc_it_needs_but_runs_without_an_optional_dlc() {
         let data = tempfile::tempdir().unwrap();
         let dir = tempfile::tempdir().unwrap();
@@ -599,7 +641,7 @@ mod tests {
               {"id":"keys","role":"key"}],
             "prepare":{"program":"game.exe","args":["--game={input:game}","--keys={input:keys}"],"done":["{data}/main"],"keeps_copy":true}}"#,
         );
-        assert_eq!(missing(data.path(), &m, app, &BTreeMap::new()), [Ask { id: "game".into(), label: "Your base game".into(), or_folder: true, extensions: vec!["nsp".into(), "xci".into()], not_set_up: true, ..Default::default() }]);
+        assert_eq!(missing(data.path(), &m, app, &BTreeMap::new()), [Ask { id: "game".into(), label: "Your base game".into(), or_folder: true, extensions: vec!["nsp".into(), "xci".into()], ..Default::default() }]);
         assert_eq!(ids(&m, &[("game", "/d/g.nsp")]), ["keys"]);
         assert!(ids(&m, &[("game", "/d/extracted")]).is_empty());
         assert!(ids(&m, &[("game", "/d/g.nsp"), ("keys", "/d/prod.keys")]).is_empty());
@@ -633,8 +675,6 @@ mod tests {
         let asked = missing(data.path(), &inhale, app, &BTreeMap::new());
         assert_eq!(asked.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["game"]);
         assert!(asked[0].or_folder);
-        // It names no files it leaves, so a player who set it up in its own window is taken at their word.
-        assert!(!asked[0].not_set_up);
         let copy = inputs(&[("game", "/d/kirby.nup")]);
         assert!(missing(data.path(), &inhale, app, &copy).is_empty());
         let (args, _) = words(&needed(data.path(), &inhale, app, &copy).expect("runs with the copy"), app, &copy, false);

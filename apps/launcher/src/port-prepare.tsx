@@ -1,9 +1,10 @@
 /**
  * The port's own setup step, which Play runs before the game when its setup file has one (port_prepare.rs): how far
- * it has got, with Stop; or, when it failed, why, with the last lines it printed, Copy, the full log and Try again.
+ * it has got, with Stop; or, when it failed, why, with the last lines it printed, Copy, the full log, Try again, and
+ * Play anyway, which starts the game as opening it from its folder would, so its own window can take over.
  */
 import { useState } from "react";
-import { Check, Copy, FileText, RotateCcw, Square, TriangleAlert, Wrench } from "lucide-react";
+import { Check, Copy, FileText, Play, RotateCcw, Square, TriangleAlert, Wrench } from "lucide-react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { OS_NAMES } from "@quiverlauncher/ui";
@@ -93,13 +94,19 @@ function Failed({ preparing }: { preparing: Preparing }) {
             <Trans>The game&apos;s developer can tell what went wrong from these lines. Copy them to send with your question.</Trans>
           </p>
         )}
+        <p className="muted">
+          <Trans>Play anyway starts {name} as opening it from its folder would, so its own window can take you through setting it up.</Trans>
+        </p>
         {noLog && (
           <p className="job-error" role="status">
             <Trans>There&apos;s no log of its setup step.</Trans>
           </p>
         )}
         <div className="row">
-          <button className="primary" autoFocus onClick={preparing.retry}>
+          <button className="primary" autoFocus onClick={preparing.playAnyway}>
+            <Play size={15} aria-hidden="true" /> <Trans>Play anyway</Trans>
+          </button>
+          <button type="button" onClick={preparing.retry}>
             <RotateCcw size={15} aria-hidden="true" /> <Trans>Try again</Trans>
           </button>
           {!failed.problem && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SetupFile } from "@quiverlauncher/api";
-import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setUpByPlayer, setupFiles, withWrongInput, sizeText, withCopyFolder } from "./own-copy";
+import { copiesNeeded, copyFoldersFor, delivered, EVERY_CONSOLE, launchCopies, nameWords, portFilesFor, rankCopies, setupFiles, withWrongInput, sizeText, withCopyFolder } from "./own-copy";
 
 describe("copy folders", () => {
   const folders = { n64: ["D:/roms/n64", "E:/n64"], ps1: ["D:/roms/ps1"], [EVERY_CONSOLE]: ["D:/roms", "E:/n64"] };
@@ -219,17 +219,12 @@ describe("what the port's own setup step needs", () => {
     expect(portFilesFor(entry, {}, [missing("game", { extensions: [] })])[0]).toEqual({ ...game, required: true });
   });
 
-  it("asks again for a copy the player said they set up, while the step's own files aren't there", () => {
-    const portFiles = portFilesFor(undefined, {}, [missing("game", { notSetUp: true })]);
-    expect(portFiles[0].notSetUp).toBe(true);
+  it("takes the player at their word that they set the port up in its own window", () => {
+    // Play then starts the port as opening it from its folder would, which finds that setup (port_prepare.rs `set_up`).
+    const portFiles = portFilesFor(undefined, {}, [missing("game")]);
     const said = { portFiles, copies: { "port-game": { path: "", yours: true as const, at: 1 } } };
-    expect(copiesNeeded(undefined, said, "windows").map((f) => f.id)).toEqual(["port-game"]);
-    expect(setUpByPlayer(portFiles[0], said.copies["port-game"])).toBe(false);
+    expect(copiesNeeded(undefined, said, "windows")).toEqual([]);
     expect(launchCopies(undefined, said)).toEqual([]);
-    // A step that names no files it leaves is taken at the player's word, as is a catalog file.
-    const loose = portFilesFor(undefined, {}, [missing("game")]);
-    expect(copiesNeeded(undefined, { ...said, portFiles: loose }, "windows")).toEqual([]);
-    expect(setUpByPlayer(loose[0], said.copies["port-game"])).toBe(true);
   });
 
   it("uses the catalog's own words and choice, and asks for one the catalog calls optional", () => {

@@ -48,9 +48,6 @@ pub struct Ask {
     /// Handed to the port as the player chose it: not unpacked, and only its kind checked.
     pub as_given: bool,
     pub extensions: Vec<String>,
-    /// The step names the files it leaves, and they aren't there: the port isn't set up where Quiver starts it,
-    /// whatever was set up in its own window.
-    pub not_set_up: bool,
 }
 
 fn strings(v: Option<&Value>) -> Vec<String> {
@@ -148,7 +145,7 @@ impl Input {
                 extensions.push(e.clone());
             }
         }
-        Ask { id: self.id.clone(), label: self.label.clone(), help: self.help.clone(), folder: !files, or_folder: files && folders, as_given: self.role == "other", extensions, not_set_up: false }
+        Ask { id: self.id.clone(), label: self.label.clone(), help: self.help.clone(), folder: !files, or_folder: files && folders, as_given: self.role == "other", extensions }
     }
 
     fn takes_nup(&self) -> bool {
