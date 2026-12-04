@@ -121,9 +121,96 @@ fn ipv4_wildcard_to_cidr(entry: &str) -> Option<String> {
     Some(format!("{}.{}.{}.{}/{}", octets[0], octets[1], octets[2], octets[3], fixed * 8))
 }
 
+/// Chromium's `--proxy-server` and `--proxy-bypass-list` for the Linux CEF build, from the HTTP(S)_PROXY, ALL_PROXY
+/// and NO_PROXY variables (`var` looks one up): empty when none is set. reqwest reads the variables itself, but on a
+/// GNOME-type desktop Chromium takes the desktop's proxy settings instead, so the window couldn't reach
+/// quiverlauncher.com through a proxy set only in the variables (issue 637). Given here, the variables win for the
+/// window as they do for the downloads. An address Chromium can't use (a user and password in it, an unknown scheme)
+/// is left out, which leaves Chromium to its own settings.
+#[cfg_attr(not(all(feature = "cef", target_os = "linux")), allow(dead_code))]
+pub fn chromium_proxy_args(var: impl Fn(&str) -> Option<String>) -> Vec<(&'static str, String)> {
+    let first = |names: &[&str]| names.iter().find_map(|n| var(n).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()));
+    let all = first(&["ALL_PROXY", "all_proxy"]);
+    let http = first(&["HTTP_PROXY", "http_proxy"]).or_else(|| all.clone()).and_then(|v| chromium_proxy(&v));
+    let https = first(&["HTTPS_PROXY", "https_proxy"]).or(all).and_then(|v| chromium_proxy(&v));
+    let no_proxy = first(&["NO_PROXY", "no_proxy"]).unwrap_or_default();
+    if no_proxy == "*" {
+        return Vec::new();
+    }
+    let server = match (http, https) {
+        (None, None) => return Vec::new(),
+        (Some(a), Some(b)) if a == b => a,
+        (http, https) => [http.map(|v| format!("http={v}")), https.map(|v| format!("https={v}"))].into_iter().flatten().collect::<Vec<_>>().join(";"),
+    };
+    let mut args = vec![("--proxy-server", server)];
+    let bypass = no_proxy
+        .split(',')
+        .map(str::trim)
+        .filter(|e| !e.is_empty())
+        .flat_map(|e| match e.strip_prefix("*.").or_else(|| e.strip_prefix('.')) {
+            // ".example.com" and "*.example.com" cover the subdomains, as curl and reqwest read them; Chromium wants "*.".
+            Some(domain) => vec![format!("*.{domain}"), domain.to_string()],
+            // A bare name covers its subdomains too there, but only itself in Chromium. Addresses and ranges stay as they are.
+            None if e.parse::<std::net::IpAddr>().is_err() && !e.contains('/') && !e.contains(':') => vec![e.to_string(), format!("*.{e}")],
+            None => vec![e.to_string()],
+        })
+        .collect::<Vec<_>>();
+    if !bypass.is_empty() {
+        args.push(("--proxy-bypass-list", bypass.join(",")));
+    }
+    args
+}
+
+/// A proxy variable's address as Chromium writes one ("http://host:port", "socks5://host:port"), or None when it
+/// can't use it.
+fn chromium_proxy(value: &str) -> Option<String> {
+    let (scheme, rest) = value.split_once("://").unwrap_or(("http", value));
+    let scheme = match scheme.to_ascii_lowercase().as_str() {
+        "http" => "http",
+        "https" => "https",
+        "socks5" | "socks5h" | "socks" => "socks5",
+        "socks4" | "socks4a" => "socks4",
+        _ => return None,
+    };
+    let host = rest.split('/').next().unwrap_or_default();
+    // Chromium takes no user and password from the address: it would ask for them and get nothing.
+    if host.is_empty() || host.contains('@') {
+        return None;
+    }
+    Some(format!("{scheme}://{host}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn vars(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let pairs: Vec<(String, String)> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        move |name| pairs.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone())
+    }
+
+    #[test]
+    fn chromium_proxy_from_variables() {
+        assert!(chromium_proxy_args(vars(&[])).is_empty());
+        // Issue 637: all four set to one local proxy.
+        let same = "http://127.0.0.1:2080";
+        let set = [("http_proxy", same), ("https_proxy", same), ("HTTP_PROXY", same), ("HTTPS_PROXY", same)];
+        assert_eq!(chromium_proxy_args(vars(&set)), vec![("--proxy-server", "http://127.0.0.1:2080".to_string())]);
+        assert_eq!(chromium_proxy_args(vars(&[("https_proxy", "127.0.0.1:2080/")])), vec![("--proxy-server", "https=http://127.0.0.1:2080".to_string())]);
+        assert_eq!(
+            chromium_proxy_args(vars(&[("http_proxy", "http://h:1"), ("ALL_PROXY", "socks5h://s:2")])),
+            vec![("--proxy-server", "http=http://h:1;https=socks5://s:2".to_string())]
+        );
+        assert!(chromium_proxy_args(vars(&[("https_proxy", "http://me:secret@h:1")])).is_empty());
+        assert!(chromium_proxy_args(vars(&[("https_proxy", "ftp://h:1")])).is_empty());
+        assert!(chromium_proxy_args(vars(&[("https_proxy", "http://h:1"), ("no_proxy", "*")])).is_empty());
+    }
+
+    #[test]
+    fn chromium_bypass_list() {
+        let args = chromium_proxy_args(vars(&[("https_proxy", "http://h:1"), ("NO_PROXY", "localhost, .lan,*.corp.example,10.0.0.0/8,::1,192.168.1.2")]));
+        assert_eq!(args[1], ("--proxy-bypass-list", "localhost,*.localhost,*.lan,lan,*.corp.example,corp.example,10.0.0.0/8,::1,192.168.1.2".to_string()));
+    }
 
     #[test]
     fn one_server_for_both() {

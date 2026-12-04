@@ -3472,6 +3472,10 @@ pub fn run() {
             .command_line_arg("--disable-extensions", None::<String>)
             .profile_preference("safebrowsing.enabled", false)
             .profile_preference("scroll_to_text_fragment_enabled", false);
+        // The proxy variables, which Chromium ignores on a GNOME-type desktop (issue 637).
+        let cef = net::chromium_proxy_args(|name| std::env::var(name).ok())
+            .into_iter()
+            .fold(cef, |cef, (name, value)| cef.command_line_arg(name, Some(value)));
         let cef = match std::env::var("QUIVER_CDP_PORT").map(|port| port.parse::<u16>()) {
             Ok(Ok(port)) => cef.remote_debugging(tauri_runtime_cef::RemoteDebugging::Port { port, allowed_origins: Vec::new() }),
             _ => cef,
