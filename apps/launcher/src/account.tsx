@@ -14,6 +14,8 @@ import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
 import type { Feedback, FeedbackSpecs, Os } from "@quiverlauncher/api";
 import { native, type Config } from "./native";
+import { signedOutWhenRefreshFails } from "./auth-client";
+import { errorText } from "./boundary";
 import type { Change, Collection, ServerCollection, ServerItem } from "./sync";
 import type { CorrectionTopic } from "./corrections";
 import type { CloudApi, CloudBegun, CloudMine, CloudUsage } from "./cloud-saves";
@@ -231,7 +233,11 @@ const OAUTH_ERRORS: Record<string, MessageDescriptor> = {
 };
 
 function ConvexAccount({ url, returnTo, children }: { url: string; returnTo: string; children: ReactNode }) {
-  const client = useMemo(() => new ConvexReactClient(url), [url]);
+  // A refresh the website fails leaves the player signed out for the run, not the account stuck loading (auth-client.ts).
+  const client = useMemo(
+    () => signedOutWhenRefreshFails(new ConvexReactClient(url), (e) => void native.logError(`account: couldn't renew the sign-in: ${errorText(e)}`).catch(() => {})),
+    [url],
+  );
   return (
     // The website's auth functions, without its generated API types (the site is private).
     // GitHub and Discord come back through browserSignIn, so none of the library's own OAuth handling.
