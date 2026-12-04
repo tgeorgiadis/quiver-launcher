@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GameTile, LibraryTile } from "./library-tile";
 import { Popover } from "./library";
-import { MousePointer2, Droplets, SunDim, Hash, Search, Pin, ListChecks, Type, GalleryHorizontal, ListVideo, SquareStack, ArrowDownToLine, PanelBottom, SquareDashed, Folder, CaseSensitive, Check, Group, ChevronDown, EyeOff, Gamepad2, Ghost, Layers, Grid2x2, Grid3x3, LayoutGrid, List, PanelLeft, PanelTop, RectangleHorizontal, RectangleVertical, Square } from "lucide-react";
+import { MousePointer2, Droplets, SunDim, Hash, Search, Pin, ListChecks, Type, GalleryHorizontal, ListVideo, SquareStack, ArrowDownToLine, PanelBottom, SquareDashed, Folder, CaseSensitive, Check, Group, ChevronDown, EyeOff, Gamepad2, Ghost, Layers, Grid2x2, Grid3x3, LayoutGrid, List, PanelLeft, PanelTop, RectangleHorizontal, RectangleVertical, Square, MousePointerClick } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -17,7 +17,7 @@ import { CARD_LOOKS, DETAIL_NAMES, browseCardsOf, sampleEntry, savedBrowseCards,
 import { PLATFORMS, platformsOf, savedPlatforms, type Platform } from "./platforms";
 import { SIDEBAR_SIZES } from "./sidebar";
 import { GRID_GROUP_BYS, GROUP_BYS, gridGroupBy, isGroupBy, type GroupBy } from "./group";
-import { libraryGridClass, libraryGridStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
+import { libraryGridClass, libraryGridStyle, CARD_FONTS, cardFontFamily, CARD_IMAGES, CARD_SCALE, LAYOUTS, LIBRARY_DETAILS, NAME_ORDERS, NAME_LINES, PLAYLISTS_PLACES, BANNER_PLACES, BANNER_SCROLLS, BANNER_SHOWS, BANNER_SLIDES, SIDEBAR_MIN_WIDTH, TV_VIEW, artFor, savedView, viewOf, type CardClick, type CardImage, type CardSize, type LibraryDetail, type LibraryView, type PlaylistsPlace } from "./view";
 
 /** This computer's library view, and a way to change it. */
 export function useLibraryView() {
@@ -279,7 +279,15 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       {inSettings && part === "library" && <LibraryLookPreview />}
       {/* Settings' Library cards look: a card from the library as these options have it. */}
       {inSettings && part === "cards" && cards && <LibraryCardSample />}
-      {/* First of all: the banners, off, on or tall, what they show and how many. The sidebar has none. */}
+      {/* First of all: Layout, Grid or List (where the sidebar doesn't fit, the grid is the only layout, and there's no choice to show). */}
+      {showLibrary && !tv && fits && (
+        <ViewSection id="layout" icon={<LayoutGrid size={15} aria-hidden="true" />} title={t({ message: "Layout", comment: "Library View options: heading over Grid or List" })}>
+          <div className="view-choice layout-group" data-tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them.", comment: "Tooltip in the library's View options: Layout" })}>
+            <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => set({ layout })} />
+          </div>
+        </ViewSection>
+      )}
+      {/* Then the banners, off, on or tall, what they show and how many. The sidebar has none. */}
       {showLibrary && cards && (
         <ViewSection id="banners" icon={<GalleryHorizontal size={15} aria-hidden="true" />} title={t({ message: "Banners", comment: "Library view option: Continue playing's banner above the library (Off, On or Tall)" })}>
           <Choice
@@ -355,16 +363,12 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
           />
         </ViewSection>
       )}
-      {/*
-        Layout, and under it in the same box the cards' picture and their size: Grid or List (where the sidebar doesn't
-        fit, the grid is the only layout), then how a grid's cards look. The sidebar has no cards.
-      */}
-      {showCards && !tv && (fits || cards) && (
-        <ViewSection id="layout" icon={<LayoutGrid size={15} aria-hidden="true" />} title={t({ message: "Cards", comment: "Library View options: heading over Grid or List, the card picture and the card size" })}>
-          <div className="view-choice layout-group" data-tip={t({ message: "Grid shows your apps as cards, List as names down the side with the app picked open beside them. The card picture and card size are for the grid: List has no cards.", comment: "Tooltip in the library's View options: the Layout box" })}>
-            {fits && <Choice bare label={t({ message: "Layout", comment: "Library view option" })} options={LAYOUTS} icons={LAYOUT_ICONS} value={layout} onChange={(layout) => set({ layout })} />}
-            {cards && <Choice bare label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />}
-            {cards && <CardSizeSlider value={view.cardScale} onChange={(cardScale) => set({ cardScale })} />}
+      {/* Card shape: the cards' picture and their size, for the grid (the sidebar has no cards). */}
+      {showCards && !tv && cards && (
+        <ViewSection id="card-shape" icon={<RectangleVertical size={15} aria-hidden="true" />} title={t({ message: "Card shape", comment: "Library View options: heading over the card picture (Cover, Box art, Icon) and the card size" })}>
+          <div className="view-choice layout-group" data-tip={t({ message: "The picture the cards show, and how big they are.", comment: "Tooltip in the library's View options: the Card shape box" })}>
+            <Choice bare label={t`Card image`} options={CARD_IMAGES} icons={IMAGE_ICONS} value={view.image} onChange={(image) => set({ image })} />
+            <CardSizeSlider value={view.cardScale} onChange={(cardScale) => set({ cardScale })} />
           </div>
         </ViewSection>
       )}
@@ -392,6 +396,14 @@ export function ViewOptions({ groups, inSettings, part }: { groups?: boolean; in
       {/* Everything below is about the cards. */}
       {showCards && cards && (
         <ViewSection id="cards" icon={<SquareStack size={15} aria-hidden="true" />} title={t({ message: "Card options", comment: "Library View options: heading over the options for the library's cards" })}>
+          <Choice
+            label={t({ message: "Clicking a card", comment: "Library view option: what a mouse click on a library card does (open the app's page, or Play / Install)" })}
+            labelIcon={<MousePointerClick size={15} aria-hidden="true" />}
+            options={CARD_CLICKS}
+            value={view.cardClick}
+            onChange={(cardClick) => set({ cardClick })}
+            tip={t({ message: "What a click on a card does: open its app page, press its Play or Install button, or nothing. The buttons that show on hover work whichever you pick.", comment: "Tooltip in the library's View options: Clicking a card" })}
+          />
           <label className="toggle" data-tip={t({ message: "Apps that play the same game share one card, which lists them. While it's on, those cards show the game's name, so Large name can't be changed.", comment: "Tooltip in the library's View options: Combine same game" })}>
             <input type="checkbox" checked={view.byGame} onChange={(e) => set({ byGame: e.target.checked })} />
             <span className="toggle-text">
@@ -491,6 +503,11 @@ const SEARCH_SIZES: ["0" | "1" | "2", MessageDescriptor][] = [
 const CARD_BUTTONS: ["dark" | "blue", MessageDescriptor][] = [
   ["dark", msg({ message: "Dark button", comment: "Library view option, Main button: dark and frosted" })],
   ["blue", msg({ message: "Blue button", comment: "Library view option, Main button: blue, as before" })],
+];
+const CARD_CLICKS: [CardClick, MessageDescriptor][] = [
+  ["page", msg({ message: "App page", comment: "Library view option, Clicking a card: opens the app's page" })],
+  ["play", msg({ message: "Play / Install", comment: "Library view option, Clicking a card: plays the app, or installs it when it isn't installed" })],
+  ["none", msg({ message: "Nothing", comment: "Library view option, Clicking a card: a click on the card does nothing, only the buttons on it do" })],
 ];
 const LAYOUT_ICONS: Record<LibraryView["layout"], ReactNode> = { grid: <LayoutGrid size={15} aria-hidden="true" />, sidebar: <List size={15} aria-hidden="true" /> };
 const PLAYLISTS_ICONS: Record<PlaylistsPlace, ReactNode> = { top: <PanelTop size={15} aria-hidden="true" />, side: <PanelLeft size={15} aria-hidden="true" />, none: <EyeOff size={15} aria-hidden="true" /> };

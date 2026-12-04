@@ -4045,12 +4045,6 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 .banner-slides > .featured-controls > .featured-dot { position: absolute; top: 0; right: 0; margin: 0; transform: translateY(calc(var(--y, 0px) - 50%)); transition: transform 0.3s ease, opacity 0.3s ease; }
 .banner-slides > .featured-controls > .featured-dot[data-far="2"] { opacity: 0.35; }
 .banner-slides > .featured-controls > .featured-dot[data-far="3"] { opacity: 0; pointer-events: none; }
-/* With a mouse, a library card itself does nothing when clicked: only its buttons do. (Keys, a controller, touch and TV mode still open it.) */
-/* Any mouse or touchpad counts, also on a PC with a touch screen (which can call its main pointer a finger). */
-@media (any-hover: hover) and (any-pointer: fine) {
-  .shell:not(.tv-mode) .library-grid .library-tile > .card-open, .shell:not(.tv-mode) .library-grid .library-tile > .card-open * { pointer-events: none !important; cursor: default !important; }
-  .shell:not(.tv-mode) .library-grid .library-tile { cursor: default; }
-}
 /* The library's Sort: no outline round it once its list closes (keys still see it by its lit background). */
 .library-sort select, .library-sort select:focus, .library-sort select:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
 /* A dropdown list's options with icons (the library's Sort): the icon before each name. */
@@ -4338,8 +4332,6 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
 @keyframes tile-blur-in { from { filter: blur(0); transform: scale(1); } }
 :where(:root:not([data-navigating])) .library-grid.hover-blur .library-tile:hover .card-cover > :is(.artwork, .card-art), .library-grid.hover-blur .library-tile[data-focus] .card-cover > :is(.artwork, .card-art) { filter: blur(var(--hover-blur, 10px)); transform: scale(1.08); }
 :where(:root:not([data-navigating])) .library-grid.hover-blur .library-tile:hover:not([data-focus]) .card-cover > :is(.artwork, .card-art) { animation: tile-blur-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
-/* A library card shows the arrow, not the hand: only its buttons are clicked with a mouse (library-tile.tsx). */
-:root:not([data-ticking]) .shell:not(.tv-mode) .library-grid .library-tile .card-open { cursor: default; }
 /* A library card's main button (Play, Install) and its version chevron: dark and frosted like the small buttons above them, white words. */
 .library-grid:not(.blue-buttons) .library-tile :is(.tile-play, .tile-versions, .tile-get-more, .tile-fix, .tile-main .primary) { color: #fff; background: rgb(0 0 0 / 0.38); backdrop-filter: blur(5px); }
 .library-grid:not(.blue-buttons) .library-tile :is(.tile-play, .tile-versions, .tile-get-more, .tile-fix, .tile-main .primary):is(:hover, :focus-visible) { color: #fff; background: rgb(0 0 0 / 0.65); }

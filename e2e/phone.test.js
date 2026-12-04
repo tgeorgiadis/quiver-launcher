@@ -46,7 +46,7 @@ test("an app removed in Android's settings while Quiver stayed in view offers Ge
   const s = await openPhone({ state: { library: state.library, installs: state.installs } });
   try {
     const { page } = s;
-    // A finger's tap opens a card; a mouse's click on one does nothing but on its buttons (library-tile.tsx).
+    // A finger's tap opens a card's page (with a mouse, View options' Clicking a card says what a click does: library-tile.tsx).
     await page.locator('article[data-slug="test-port"] .card-open').first().tap();
     await page.locator(".detail-tabs").waitFor();
     const play = page.locator("main").getByRole("button", { name: "Play", exact: true }).first();

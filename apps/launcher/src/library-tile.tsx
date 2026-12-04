@@ -13,7 +13,7 @@
  * every port with its button, from the card. Its menu is the app's its Play starts (or the first's), as an app's card
  * has it; a controller's Options button lists the ports instead.
  */
-import { memo, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Check, ChevronDown, CloudDownload, Info, Download, EyeOff, FolderOpen, History, Layers, Pin, Play, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -32,8 +32,29 @@ import { useTicked } from "./library-ticking";
 import type { CardImage, CardSize, LibraryDetail, NameOrder } from "./view";
 
 /** The large name and the small one under it: the app's, and every game it's based on, as the catalog's cards list them. */
-/** A mouse's click (not a key's, a controller's or a finger's): on a library card it does nothing, only the card's buttons do. */
+/** A mouse's click (not a key's, a controller's or a finger's), which View options' Clicking a card is about. */
 const byMouse = (e: { detail: number; nativeEvent: Event }) => e.detail > 0 && !["touch", "pen"].includes((e.nativeEvent as PointerEvent).pointerType);
+
+/**
+ * Clicking a card: Play / Install (the grid's click-play, view.ts). A mouse's click on the card itself presses its main
+ * button (Play, Install, a game's Choose…) in place of opening its page or list. Not one downloading (its button there
+ * would cancel it), withdrawn, or with no such button: those open as before. Keys, a controller, a finger, TV mode and
+ * selecting apps (library-ticking.tsx, ahead of this) are as before. Nothing (click-none): the click does nothing.
+ */
+function clickPlays(e: ReactMouseEvent<HTMLElement>) {
+  const card = e.currentTarget;
+  if (!byMouse(e) || e.button !== 0 || !(e.target instanceof Element) || !e.target.closest(".card-open") || card.closest("[data-ticking], .tv-mode")) return;
+  const grid = card.closest(".click-play, .click-none");
+  if (!grid) return;
+  // Nothing: only the card's buttons do anything (as the redesign had it).
+  if (grid.matches(".click-none")) return void (e.preventDefault(), e.stopPropagation());
+  if (card.hasAttribute("data-busy") || card.hasAttribute("data-withdrawn")) return;
+  const main = card.querySelector<HTMLElement>(".tile-main .tile-play:not(.tile-add):not(:disabled)");
+  if (!main) return;
+  e.preventDefault();
+  e.stopPropagation();
+  main.click();
+}
 
 export function namesOf(entry: Entry, order: NameOrder): [string, string | undefined] {
   const games = entry.games.map((g) => g.title).join(", ");
@@ -308,10 +329,11 @@ const Tile = memo(function Tile({
       data-round={round || undefined}
       data-tick={inLibrary ? entry.id : undefined}
       data-ticked={ticked || undefined}
+      onClickCapture={clickPlays}
     >
       {/* TV mode's has no ⋯ button (a mouse's), and its menu, closed, gives the focus back to the card. */}
       {tv && inLibrary && <GameMenu entry={entry} onOpen={open} target={() => card.current} bare where="card" />}
-      <button type="button" className="card-open" onClick={(e) => (byMouse(e) && !tv && !ticking ? undefined : open())} aria-label={pulled ? t`${name}, ${pulledLabel} was withdrawn` : name} aria-pressed={ticking ? ticked : undefined}>
+      <button type="button" className="card-open" onClick={open} aria-label={pulled ? t`${name}, ${pulledLabel} was withdrawn` : name} aria-pressed={ticking ? ticked : undefined}>
         <span className="card-cover">
           {cover}
           {hidden && <HiddenMark />}
@@ -716,7 +738,7 @@ const Game = memo(
     const openMine = () => onOpen(mine);
     const cardButton = () => article.current?.querySelector<HTMLElement>(".card-open");
     return (
-      <article ref={article} className="entry-card library-tile game-tile" data-game={game.slug} data-letter={letter} data-copy={copy} data-installed={installed} data-busy={busy ? "" : undefined} data-round={(!busy && (apps > 1 || Boolean(ready))) || undefined} data-tick={tick || undefined} data-ticked={ticked || undefined}>
+      <article ref={article} className="entry-card library-tile game-tile" data-game={game.slug} data-letter={letter} data-copy={copy} data-installed={installed} data-busy={busy ? "" : undefined} data-round={(!busy && (apps > 1 || Boolean(ready))) || undefined} data-tick={tick || undefined} data-ticked={ticked || undefined} onClickCapture={clickPlays}>
         {/* TV mode's has no ⋯ button (a mouse's), and its menu, closed, gives the focus back to the card. */}
         {tv && menu && <GameMenu entry={mine} onOpen={openMine} target={() => article.current} bare where="card" heading={heading} pad={false} />}
         <Popover
