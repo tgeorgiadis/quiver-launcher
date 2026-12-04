@@ -3073,8 +3073,13 @@ mod gitlab_limit_tests {
 #[tauri::command]
 async fn browser_sign_in(window: tauri::WebviewWindow, url: String) -> Result<browser::Callback, String> {
     let opener = window.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || browser::sign_in(&url, |url| browser::open_from(&opener, url)))
-        .await
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        // Android would pause Quiver behind the browser, and the sign-in would never get back.
+        #[cfg(target_os = "android")]
+        let _awake = android::stay_awake();
+        browser::sign_in(&url, |url| browser::open_from(&opener, url))
+    })
+    .await
         .map_err(|e| e.to_string())?;
     // Not for one let go of: the player is still choosing, in Quiver or another sign-in's page.
     if result.is_ok() && !matches!(&result, Ok(browser::Callback::Error(e)) if e == "cancelled") {

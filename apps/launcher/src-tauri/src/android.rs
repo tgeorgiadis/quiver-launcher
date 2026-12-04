@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use tauri::plugin::mobile::PluginInvokeError;
 use tauri::plugin::{PluginHandle, TauriPlugin};
 use tauri::Wry;
@@ -79,6 +79,35 @@ pub fn open_url(url: &str) -> Result<(), String> {
         url: &'a str,
     }
     run("openUrl", Url { url })
+}
+
+/// How many GitHub or Discord sign-ins are waiting on the browser. A new one
+/// starts before the one it replaces has ended, so the service stops only
+/// when none is left. Held while calling Android, so a start and a stop can't
+/// arrive out of order.
+static WAITING: Mutex<usize> = Mutex::new(0);
+
+/// Keeps Quiver running while a sign-in waits on the browser (SignInService.kt),
+/// until this is dropped. Android pauses an app in the background within
+/// seconds, and the browser's return then goes unanswered.
+pub struct StayAwake;
+
+pub fn stay_awake() -> StayAwake {
+    let mut waiting = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+    *waiting += 1;
+    // Without it the sign-in can still finish when the player is quick, so it goes ahead either way.
+    let _ = run::<()>("signInWaiting", serde_json::json!({}));
+    StayAwake
+}
+
+impl Drop for StayAwake {
+    fn drop(&mut self) {
+        let mut waiting = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+        *waiting = waiting.saturating_sub(1);
+        if *waiting == 0 {
+            let _ = run::<()>("signInDone", serde_json::json!({}));
+        }
+    }
 }
 
 /// Puts Quiver behind the other apps, as Home does: still running.
