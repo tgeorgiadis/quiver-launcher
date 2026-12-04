@@ -33,6 +33,8 @@ const saved = () => s.app.execute(() => window.__calls.findLast((c) => c.cmd ===
 
 test("an app's Tags menu opens the tags window on the player's own, searched and sorted", async () => {
   await page.locator("article[data-slug='test-port']").click({ button: "right" });
+  // Its other items are under More (card-menu.tsx).
+  await page.locator('.game-menu-more[aria-expanded="false"]').first().click();
   await page.getByRole("menuitem", { name: "Tags", exact: true }).click();
   await page.getByRole("menuitem", { name: "Manage tags…" }).click();
   await tagWindow().waitFor();

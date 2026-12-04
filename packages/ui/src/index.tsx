@@ -50,7 +50,7 @@ export function PlatformIcons({ os }: { os: readonly string[] }) {
     <span className="platform-icons" role="img" aria-label={label} title={label}>
       {shown.map((id) => {
         const Icon = OS_ICONS[id];
-        return <Icon key={id} aria-hidden />;
+        return <Icon key={id} data-os={id} aria-hidden />;
       })}
     </span>
   );
@@ -88,6 +88,8 @@ export function cardSources(url: string, sizes: string): ImageSource[] {
 
 /** A small copy of a card's picture, for a blurred backdrop behind it: no more detail than the blur leaves. */
 export const blurSource = (url: string) => (resizable(url) ? resized(url, 240, 70) : url);
+/** A small, low-resolution copy of a picture, for something shown tiny and moving (the launcher's falling icons). */
+export const tinySource = (url: string, width = 64) => (resizable(url) ? resized(url, width, 60) : url);
 
 /**
  * A wide picture across the window (an app's hero), as the site's pages ask for it, else the picture itself. `sizes`

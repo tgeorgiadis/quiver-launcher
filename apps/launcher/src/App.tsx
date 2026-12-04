@@ -1,7 +1,8 @@
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { enterLibrary } from "./library-entrance";
 import { abbreviatedConsole } from "./group";
 import { isDivider, isPageButton, TopBarMenu, topBarHidden, topBarLabel, topBarOrder, topBarShows, type TopBarButton } from "./top-bar-buttons";
-import { ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Palette, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
+import { GalleryHorizontal, ArrowUpDown, Filter, ArrowLeft, ArrowUp, BookOpen, Save, ChevronDown, Cloud, CircleArrowDown, CircleCheck, CirclePlay, CircleUser, Compass, Disc3, Download, Eye, EyeOff, FolderInput, FolderOpen, FolderPen, FolderSearch, FolderSync, History, Info, MessagesSquare, LayoutGrid, Palette, Library, LogOut, PanelLeft, Mail, MoreHorizontal, Flag, Package, PackagePlus, Pencil, Pin, Play, Plus, Search, Settings2, SettingsIcon, RefreshCw, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, SlidersHorizontal, Smile, Trash2, TriangleAlert, Tv, Wrench, X, MonitorCog, Moon, Sun } from "lucide-react";
 import { ApiError, type AppQuery, type Asset, type Entry, type GameMatch, type Os, type Page, type ProjectType } from "@quiverlauncher/api";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
@@ -55,6 +56,7 @@ import { useDownloadCache } from "./cache-fetch";
 import { CacheChoice } from "./cache-page";
 import { MANAGE_TAGS } from "./tag-settings";
 import { OPEN_APP } from "./cloud-saves-page";
+import { OPEN_GAME } from "./ways-to-play";
 import { OldLibrary } from "./old-library";
 import { Setup, showsSetup } from "./setup";
 import { savesChanged, savesOf, savesOn } from "./saves";
@@ -195,6 +197,12 @@ export function App() {
     window.addEventListener(OPEN_APP, page);
     return () => window.removeEventListener(OPEN_APP, page);
   }, [openApp]);
+  // A library card's list of a game's ports asks for the game's page, with all its ways to play (ways-to-play.tsx).
+  useEffect(() => {
+    const page = (e: Event) => openGame((e as CustomEvent<GameLink>).detail);
+    window.addEventListener(OPEN_GAME, page);
+    return () => window.removeEventListener(OPEN_GAME, page);
+  }, [openGame]);
   // Read from the stack as shown, not in setStack's updater, which React can run twice.
   const shown = useRef<View[]>([]);
   const goBack = useCallback(() => {
@@ -398,12 +406,21 @@ export function App() {
   const topBarAct = (b: TopBarButton) => {
     if (b === "account") return signedIn ? void native.openUrl(`${SITE}/account`) : setSigningIn(true);
     if (b === "layout") return (switchTab("library"), setLibraryView({ layout: sidebar ? "grid" : "sidebar" }));
+    if (b === "row") return (switchTab("library"), setLibraryView({ layout: libraryView.layout === "row" ? "grid" : "row" }));
     if (b === "tv") return setTv(true);
     if (b === "theme") return nextTheme();
     if (b === "community") return openCommunity();
     if (b === "announcements") return setAnnouncementsOpen(true);
     if (b === "downloads") return openDownloads();
   };
+  // The library coming into view (at the start, back from a page or from Discover): its parts come in one after another
+  // (library-entrance.ts), started before it's drawn, so nothing shows first.
+  const libraryShown = tab === "library" && !top;
+  useLayoutEffect(() => {
+    const layer = tabLayer.current;
+    if (!libraryShown || !layer) return;
+    return enterLibrary(layer);
+  }, [libraryShown]);
   return (
     <DiscussionNavProvider value={discussionNav}>
     <div className={tv ? "shell tv-mode" : "shell"}>
@@ -411,7 +428,7 @@ export function App() {
       <header
         ref={topBar}
         className={buttons === "none" ? "topbar" : "topbar with-window-controls"}
-        data-color={settings.topBarColor}
+        data-color={settings.topBarColor ?? "match"}
         onMouseDown={buttons === "window" ? (e) => moveWindow(e, movesByPage(config.x11, maximized)) : undefined}
         onContextMenu={(e) => {
           // Past the tabs, not in TV mode (its own look) nor on the window's buttons.
@@ -423,7 +440,7 @@ export function App() {
       >
         {/* As on the website; it goes to the library. For a mouse: the Library tab beside it does the same for the d-pad and Tab. */}
         {/* Unless the player hid it, or kept just its icon (Settings → Top Bar's Home button). */}
-        {settings.topBarHome !== "none" && <button className={settings.topBarHome === "icon" ? "brand icon-only" : "brand"} tabIndex={-1} aria-label={t`Quiver Launcher: go to your library`} onClick={() => switchTab("library")}>
+        {(settings.topBarHome ?? "icon") !== "none" && <button className={(settings.topBarHome ?? "icon") === "icon" ? "brand icon-only" : "brand"} tabIndex={-1} aria-label={t`Quiver Launcher: go to your library`} onClick={() => switchTab("library")}>
           <img src="/quiver-icon-96.png" alt="" width="40" height="40" />
           <span>
             Quiver<span className="brand-label">LAUNCHER</span>
@@ -448,12 +465,26 @@ export function App() {
           // A line the player put between buttons.
           if (isDivider(b)) return <span key={b} className="topbar-divider" aria-hidden="true" />;
           // Its name beside its icon, where the player asked for names (not in TV mode, whose look is its own).
-          const name = (isPageButton(b) ? settings.topBarPageNames : settings.topBarNames) && !tv ? topBarLabel(b) : undefined;
+          const name = (isPageButton(b) ? (settings.topBarPageNames ?? true) : settings.topBarNames) && !tv ? topBarLabel(b) : undefined;
           const named = name ? " named" : "";
           const nameText = name && <span className="topbar-name">{name}</span>;
           switch (b) {
             case "account":
               return <AccountButton key={b} onSignIn={() => setSigningIn(true)} named={Boolean(name)} />;
+            case "row": {
+              // The library's Single row layout on or off, from wherever the library is; not in TV mode, whose look is its own.
+              const row = libraryView.layout === "row";
+              const says = row ? t({ message: "Leave the single row", comment: "Top bar's Single row button, while the library is on one row" }) : t({ message: "Show the library on a single row", comment: "Top bar's Single row button" });
+              return (
+                tab === "library" &&
+                !tv && (
+                  <button key={b} className={`icon row-button${named}`} aria-label={says} aria-pressed={row} title={says} onClick={() => setLibraryView({ layout: row ? "grid" : "row" })}>
+                    <GalleryHorizontal size={19} />
+                    {nameText}
+                  </button>
+                )
+              );
+            }
             case "layout":
               // The library as a grid or a list, from wherever the library is, as TV mode is beside it; none where the sidebar doesn't fit (a phone).
               return (
@@ -543,7 +574,7 @@ export function App() {
               <KeptLauncher shown={i === stack.length - 1}>
                 <ErrorBoundary fallback={(error) => <PageProblem error={error} back={backFrom(i)} onBack={goBack} />}>
                   {view.kind === "app" ? (
-                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1] && tab === "library"} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
+                    <AppPage entry={view.entry} at={view.at} tv={tv} back={backFrom(i)} toLibrary={!stack[i - 1] && tab === "library"} toDiscover={!stack[i - 1] && tab === "browse" && !query} onClose={goBack} onOpenGame={openGame} onOpenApp={openApp} onSignIn={() => setSigningIn(true)} />
                   ) : view.kind === "downloads" ? (
                     <DownloadsPage back={backFrom(i)} onBack={goBack} onOpen={openApp} action={downloadAction} />
                   ) : view.kind === "settings" ? (
@@ -1507,6 +1538,7 @@ function AppPage({
   entry: opened,
   back,
   toLibrary,
+  toDiscover,
   at,
   tv = false,
   onClose,
@@ -1519,6 +1551,8 @@ function AppPage({
   back?: string;
   /** The way back goes to the library: a Library icon before its name. */
   toLibrary?: boolean;
+  /** Back goes to Discover (not its search's results): its compass before the word, as the library's icon before Library. */
+  toDiscover?: boolean;
   /** Opened at its Releases, with that version's notes open, at its feedback, or at its README, rather than at the top of its Overview. */
   at?: PageAt;
   /**
@@ -1835,6 +1869,7 @@ function AppPage({
               <button className="back-link" onClick={onClose}>
                 <ArrowLeft size={tv ? 18 : 15} />
                 {toLibrary && <Library size={tv ? 16 : 13} aria-hidden="true" />}
+                {toDiscover && <Compass size={tv ? 16 : 13} aria-hidden="true" />}
                 {back}
                 {/* Over TV mode, the controller's button that goes back too. */}
                 {tv && <TabPrompt step="back" />}
@@ -1849,6 +1884,8 @@ function AppPage({
                 ) : (
                   entry.games.map((g) => (
                     <button key={g.id} type="button" className="game-chip" data-game={g.slug} onClick={() => onOpenGame(g)}>
+                      {/* A disc: one game (no stack of ways to play here), as WaysToPlay's pill has. */}
+                      <Disc3 size={13} className="game-chip-disc" aria-hidden="true" />
                       {g.title}
                     </button>
                   ))
@@ -1900,7 +1937,8 @@ function AppPage({
                         : t`${verifiedVersion} · downloads can't be checked`}
                   </span>
                 )}
-                {install && !install.local && (
+                {/* Not where the green version above it is the same one. */}
+                {install && !install.local && !(entry.verified && !pulledVerified(catalog[entry.id]) && versionKnown(install) && versionLabel(install.version) === verifiedVersion) && (
                   <span className="muted">
                     {/* Not 3.x's 0.0.0, which every release is newer than: the update line asks which it is. */}
                     {versionKnown(install) ? (() => {

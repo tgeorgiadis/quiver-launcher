@@ -62,7 +62,7 @@ const toPanel = async () => {
 };
 const openPage = async (name) => {
   await card(name).hover();
-  await card(name).locator(".tile-info").click();
+  await card(name).locator(".card-open").click();
   await toPanel();
 };
 const FEED = /\/api\/v1\/release-status/;
@@ -118,7 +118,7 @@ test("a repository moved to another owner since it was added still finds the cat
 
 test("an app the player added keeps its README and Manage as tabs of their own", async () => {
   await card("My Port").hover();
-  await card("My Port").locator(".tile-info").click();
+  await card("My Port").locator(".card-open").click();
   await page.locator(".app-page h1").waitFor();
   const tabs = page.locator('[aria-label="App sections"] [role="tab"]');
   await tabs.first().waitFor();

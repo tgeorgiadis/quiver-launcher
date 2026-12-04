@@ -17,7 +17,7 @@ const PROFILE = "/api/v1/developers/quiver-tester";
 const openPage = async (s) => {
   await s.page.locator(CARD).first().hover();
   await s.until(() => asked(s).includes("/api/v1/apps/test-port/readme"));
-  await s.page.locator(`${CARD} .tile-info`).first().click();
+  await s.page.locator(`${CARD} .card-open`).first().click();
   await s.page.locator(".app-page").waitFor();
 };
 

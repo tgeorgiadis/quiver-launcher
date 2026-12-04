@@ -57,7 +57,7 @@ test("Rename…, under Manage in a card's menu, gives the app the player's name 
 
 test("an app's name on its page renames it: the pencil beside it, or a double click", async () => {
   await card().hover();
-  await card().locator(".tile-info").click();
+  await card().locator(".card-open").click();
   const title = page.locator(".app-page .app-title");
   await title.getByRole("button", { name: "Rename Test Port" }).click();
   await dialog("Rename Test Port").getByRole("textbox", { name: "Name" }).fill("Port of mine");

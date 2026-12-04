@@ -4,8 +4,8 @@
  * large interface size) the list is the page, and a section opens on its own
  * with a way back to the list; Back from a section goes to the list first.
  */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
-import { PanelTop, PackagePlus, Volume2, ListCollapse, Plug, Mouse, PanelBottom, Maximize, Palette, Keyboard, ListRestart, RotateCcw, Save, ChevronsDownUp, ChevronsUpDown, AppWindow, ArchiveRestore, Compass, Image as ImageIcon, MonitorSmartphone, Music, SlidersHorizontal, ArrowLeft, ArrowRight, ChevronRight, Clock, Cloud, Disc3, Folder, FolderInput, FolderOpen, Gamepad2, HardDrive, Library, Monitor, RefreshCw, Search, Settings as SettingsIcon, Wrench, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from "react";
+import { PackagePlus, Volume2, ListCollapse, Columns3, Plug, Mouse, PanelBottom, Maximize, Palette, Keyboard, ListRestart, RotateCcw, Save, ChevronsDownUp, ChevronsUpDown, AppWindow, ArchiveRestore, Compass, MonitorSmartphone, Music, SlidersHorizontal, ArrowLeft, ArrowRight, ChevronRight, Clock, Cloud, Disc3, Folder, FolderInput, FolderOpen, Gamepad2, HardDrive, Library, Monitor, RefreshCw, Search, Settings as SettingsIcon, Wrench, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { i18n, LANGUAGES, type Language } from "@quiverlauncher/i18n";
@@ -15,8 +15,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { consoleHome, folderClash, parentOf, samePath, useLauncher, type AppsFolder as AppsFolderRow, type Settings, type StaysReason } from "./store";
 import { WHEEL_SPEEDS, pageArea } from "./spatial";
 import { native, type AppsMoving } from "./native";
-import { DEFAULT_MUSIC_VOLUME, musicProblem, watchMusicProblem } from "./music";
-import { DEFAULT_BACKGROUND_OPACITY, useBackgroundImage } from "./library-background";
+import { BUILT_IN_MUSIC, BUILT_IN_MUSIC_NAME, DEFAULT_MUSIC_VOLUME, musicProblem, watchMusicProblem } from "./music";
 import { enter, useEnterOnChange } from "./motion";
 import { BrowseCardOptions, PlatformChoice, ViewOptions } from "./library-view";
 import { Snapshots } from "./recovery";
@@ -35,6 +34,7 @@ import { savesOn, savesOnComputer } from "./saves";
 import { CloudSavesSettings } from "./cloud-saves-page";
 import { CacheSettingsSection } from "./cache-page";
 import { SyncFolderSettings } from "./sync-folder-page";
+import { CustomGames } from "./custom-games";
 import { ConsoleFolders } from "./console-folders";
 import type { Theme } from "./theme";
 import type { Entry } from "@quiverlauncher/api";
@@ -349,21 +349,16 @@ function CloudSavesPart({ shown }: { shown?: boolean }) {
           : t({ message: "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device.", comment: "Settings on Android: description under the Saves heading, while it's open" })
       }
     >
-      {/* Its two places, each under a heading of its own, as Sync folder has. */}
-      <section className="settings-section" aria-label={t`Cloud saves`}>
-        <SettingsHeading
-          icon={<Cloud size={17} aria-hidden="true" />}
-          title={<Trans>Cloud saves</Trans>}
-          summary={t({ message: "Keep saves in your account", comment: "Settings: short description under the Cloud saves heading" })}
-          details={
-            config.os === "android"
-              ? t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use.", comment: "Settings on Android: description under the Cloud saves heading, while it's open" })
-              : t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use.", comment: "Settings: description under the Cloud saves heading, while it's open" })
-          }
-        />
-        <CloudSavesSettings />
-      </section>
+      {/* Its places, each a group under its title, as Interface's: Cloud saves, Sync folder (not on Android), and the apps given settings of their own. */}
+      <SettingsGroup icon={<Cloud size={16} aria-hidden="true" />} title={<Trans>Cloud saves</Trans>} />
+      <p className="muted">
+        {config.os === "android"
+          ? t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use.", comment: "Settings on Android: description under the Cloud saves heading, while it's open" })
+          : t({ message: "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use.", comment: "Settings: description under the Cloud saves heading, while it's open" })}
+      </p>
+      <CloudSavesSettings />
       {savesOnComputer(config.os) && <SyncFolderSettings />}
+      <CustomGames />
     </SubSection>
   );
 }
@@ -399,6 +394,8 @@ function useFolding(page: { current: HTMLElement | null }) {
   // Whether every part of the section showing is folded, for its button in the list (Expand all, or Collapse all).
   const [allShut, setAllShut] = useState(false);
   const foldAll = useRef<(shut: boolean) => void>(() => {});
+  // Lays the parts out again, beside their list or under their headings, as the window or the setting has it.
+  const refit = useRef<() => void>(() => {});
   // How parts start, and whether and how they were left (store.tsx), for the listeners below to read as they run.
   const { settings, setSettings } = useLauncher();
   const prefs = useRef({ settings, setSettings });
@@ -457,6 +454,8 @@ function useFolding(page: { current: HTMLElement | null }) {
     let shown: string | null = null;
     let quiet: string | null = null;
     const sideFits = () => {
+      // Not where the player turned it off (Settings → General → Settings layout → Allow 3-column layout).
+      if (prefs.current.settings.settingsThreeColumnsOff) return false;
       const pane = root.querySelector<HTMLElement>(PANE);
       if (!pane || !pane.querySelector(HEADINGS)) return false;
       return root.getBoundingClientRect().right - pane.getBoundingClientRect().left >= 1120 * boxZoom();
@@ -635,6 +634,7 @@ function useFolding(page: { current: HTMLElement | null }) {
       }
       place();
     };
+    refit.current = fit;
     foldAll.current = (shut) => {
       for (const h of root.querySelectorAll<HTMLElement>(HEADINGS)) fold(h, shut);
       place();
@@ -683,6 +683,8 @@ function useFolding(page: { current: HTMLElement | null }) {
       root.removeEventListener("pointerout", out);
     };
   }, [page]);
+  // The setting changed: laid out again at once, not at the next resize.
+  useEffect(() => refit.current(), [settings.settingsThreeColumnsOff]);
   return { allShut, foldAll: (shut: boolean) => foldAll.current(shut) };
 }
 
@@ -941,7 +943,18 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
         </label>
       )}
       {shortcutsOn(config.os) && <AddQuiverToSteam />}
-      <SettingsGroup icon={<ListCollapse size={16} aria-hidden="true" />} title={<Trans comment="Settings → Behavior: the group of how Settings' own sections open">Settings sections</Trans>} />
+      <TelemetrySetting />
+      </SubSection>
+      <SubSection icon={<Columns3 size={17} aria-hidden="true" />} title={t({ message: "Settings layout", comment: "Heading in Settings → General: how Settings itself looks and opens" })}
+        summary={t({ message: "Change how Settings looks", comment: "Settings: short description under the Settings layout heading" })}
+        details={t({ message: "Whether Settings' parts start open or collapsed, and whether wide windows show them beside their list.", comment: "Settings: description under the Settings layout heading, while it's open" })}
+      >
+      <SettingsGroup icon={<Columns3 size={16} aria-hidden="true" />} title={<Trans comment="Settings → Settings layout: the group of how Settings is laid out in a wide window">Layout</Trans>} />
+      <label className="toggle">
+        <input type="checkbox" checked={!settings.settingsThreeColumnsOff} onChange={(e) => setSettings({ ...settings, settingsThreeColumnsOff: e.target.checked ? undefined : true })} />
+        <OptionText name={<Trans comment="Setting: in a wide enough window, Settings shows a section's parts in a list with the open one's settings beside it (three columns)">Allow 3-column layout</Trans>} description={<Trans comment="Under the Allow 3-column layout setting">When the window is wide enough, use the 3-column layout.</Trans>} />
+      </label>
+      <SettingsGroup icon={<ListCollapse size={16} aria-hidden="true" />} title={<Trans comment="Settings → Settings layout: the group of how Settings' parts open and fold, which applies only to its 2-column layout">Sections (2-column layout)</Trans>} />
       {/* Settings' own parts: how they start, and whether they stay as they were left (useFolding). */}
       <Field label={<OptionText name={<Trans comment="Setting: whether the parts of a Settings section start open or folded away">Sections start</Trans>} description={<Trans comment="Under the Sections start setting">Whether Settings sections open expanded or collapsed.</Trans>} />}>
         <select value={settings.settingsStartFolded ? "folded" : "open"} onChange={(e) => setSettings({ ...settings, settingsStartFolded: e.target.value === "folded" || undefined })}>
@@ -960,7 +973,6 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
         />
         <OptionText name={<Trans comment="Setting: Settings' sections open or collapsed as the player left them, kept for next time">Remember sections</Trans>} description={<Trans comment="Under the Remember sections setting">Keep Settings sections open or collapsed as you left them.</Trans>} />
       </label>
-      <TelemetrySetting />
       </SubSection>
       <TopBarSettings shown={topBar} />
       {config.os !== "android" && config.os !== "ios" && <MusicSetting />}
@@ -976,8 +988,8 @@ function GeneralSettings({ onRunSetup, topBar }: { onRunSetup: () => void; topBa
 const PREFERENCES: (keyof Settings)[] = [
   "windowsRunner", "projectDetailsClosed", "tvMode", "fullscreen", "systemTitleBar", "closeToTray", "discordPresenceOff",
   "topBarOrder", "topBarHidden", "topBarHome", "topBarColor", "topBarNames", "topBarPageNames", "scale", "scrollSpeed", "smoothScrollOff",
-  "settingsStartFolded", "settingsRememberFolds", "settingsFolds", "music", "musicVolume", "libraryBackground",
-  "libraryBackgroundOpacity", "theme", "language", "portableByDefault", "runSetupPrograms", "downloadsAtOnce",
+  "settingsStartFolded", "settingsRememberFolds", "settingsFolds", "settingsThreeColumnsOff", "music", "musicVolume", "selectionSoundOff", "libraryBackground",
+  "libraryBackgroundOpacity", "libraryBackgroundLevel", "libraryBackgroundEffect", "theme", "language", "portableByDefault", "runSetupPrograms", "downloadsAtOnce",
   "askWhereToInstall", "groupByConsole", "systemFolderNames", "updatesBannerOff", "keys", "pad", "padOff", "padHintsOff",
   "closeComboOff", "closeCombo", "byConsole", "groupBy", "browseShowsLibrary", "browseCards", "librarySort", "libraryTab",
   "libraryFilters", "platforms", "library", "sidebarWidth", "appUpdates", "autoUpdates", "prereleases",
@@ -1116,7 +1128,6 @@ function LibrarySettings() {
   const { config } = useLauncher();
   return (
     <>
-      {config.os !== "android" && config.os !== "ios" && <BackgroundSetting />}
       <section className="settings-section" aria-label={t`Platforms`}>
         <SettingsHeading
           icon={<MonitorSmartphone size={17} aria-hidden="true" />}
@@ -1128,9 +1139,9 @@ function LibrarySettings() {
       </section>
       <TagSettings />
       {/* The library's and Discover's own View options, here too (for the search, and a controller): last, and folded at first. */}
-      <SubSection icon={<PanelTop size={17} aria-hidden="true" />} title={t({ message: "Library look", comment: "Settings section: the library's banners, search bar and playlists, as the library's View options have them" })}
+      <SubSection icon={<SlidersHorizontal size={17} aria-hidden="true" />} title={t({ message: "Library look", comment: "Settings section: the library's banners, search bar and playlists, as the library's View options have them" })}
         summary={t({ message: "Customise your library's banners, search bar and playlists", comment: "Settings: short description under the Library look heading" })}
-        details={t({ message: "The same options as the library's View menu: the banners, the search bar and where the playlists go, with a preview.", comment: "Settings: description under the Library look heading, while it's open" })}
+        details={t({ message: "The same options as the library's View menu: the banners, the search bar, where the playlists go and a background picture, with a preview.", comment: "Settings: description under the Library look heading, while it's open" })}
         startFolded
       >
         <ViewOptions inSettings part="library" />
@@ -1155,60 +1166,6 @@ function LibrarySettings() {
   );
 }
 
-/**
- * A picture behind the library's grid (library-background.tsx), as Quiver Launcher 3 had: a file to choose, its opacity
- * as it'll look over the page's background, and none. Not on a phone, whose picker gives a file without a path to read it by.
- */
-function BackgroundSetting() {
-  const { settings, setSettings } = useLauncher();
-  const picture = settings.libraryBackground;
-  const name = picture?.split(/[\\/]/).pop();
-  const url = useBackgroundImage(picture);
-  const opacity = settings.libraryBackgroundOpacity ?? DEFAULT_BACKGROUND_OPACITY;
-  // A file it read but can't show.
-  const [broken, setBroken] = useState<string>();
-  const choose = async () => {
-    // Opening where the last one was.
-    const dir = picture && name ? picture.slice(0, -name.length) : undefined;
-    const picked = await native.pickBackground(t`Choose a picture for the library's background`, dir).catch(() => null);
-    if (picked) setSettings({ ...settings, libraryBackground: picked });
-  };
-  return (
-    <section className="settings-section" aria-label={t`Library background`}>
-      <SettingsHeading
-        icon={<ImageIcon size={17} aria-hidden="true" />}
-        title={<Trans>Library background</Trans>}
-        summary={t({ message: "Customise your library's backdrop", comment: "Settings: short description under the Library background heading" })}
-        details={t({ message: "Show a picture of your own behind the library's grid, as faint or strong as you like. The List layout doesn't show it.", comment: "Settings: description under the Library background heading, while it's open" })}
-      />
-      <p className="muted">{name ?? <Trans>Show a picture of your own behind the library's grid. The List layout doesn't show it.</Trans>}</p>
-      {url && broken !== url && (
-        <div className="background-preview">
-          <img src={url} alt="" style={{ opacity }} onError={() => setBroken(url)} />
-        </div>
-      )}
-      <div className="music-buttons">
-        <Button onClick={() => void choose()}>{picture ? <Trans>Change…</Trans> : <Trans>Choose a picture…</Trans>}</Button>
-        {picture && (
-          <Button onClick={() => setSettings({ ...settings, libraryBackground: undefined })}>
-            <Trans comment="Button: no background music, or no background picture">Remove</Trans>
-          </Button>
-        )}
-      </div>
-      {picture && (
-        <Field label={<Trans comment="How strongly the library's background picture shows">Opacity</Trans>}>
-          {/* Past 60%, a bright picture is too strong for the library's words over it. */}
-          <input type="range" min={10} max={60} step={5} value={Math.round(opacity * 100)} onChange={(e) => setSettings({ ...settings, libraryBackgroundOpacity: Number(e.target.value) / 100 })} />
-        </Field>
-      )}
-      {picture && (url === null || (url && broken === url)) && (
-        <p className="job-error" role="status">
-          <Trans>Quiver couldn't show that picture. It may have been moved or deleted.</Trans>
-        </p>
-      )}
-    </section>
-  );
-}
 
 /**
  * Music behind the launcher (music.ts), as Quiver Launcher 3 had: a file to choose, its volume, and none. Not on a
@@ -1218,11 +1175,13 @@ function MusicSetting() {
   const { settings, setSettings } = useLauncher();
   const problem = useSyncExternalStore(watchMusicProblem, musicProblem);
   const music = settings.music;
-  const name = music?.split(/[\\/]/).pop();
+  // Quiver's own music (the setup offers it) by its name; a file by its own.
+  const builtIn = music === BUILT_IN_MUSIC;
+  const name = builtIn ? BUILT_IN_MUSIC_NAME : music?.split(/[\\/]/).pop();
   const volume = Math.round((settings.musicVolume ?? DEFAULT_MUSIC_VOLUME) * 100);
   const choose = async () => {
     // Opening where the last one was.
-    const dir = music && name ? music.slice(0, -name.length) : undefined;
+    const dir = music && name && !builtIn ? music.slice(0, -name.length) : undefined;
     const picked = await native.pickMusic(t`Choose music to play in the background`, dir).catch(() => null);
     if (picked) setSettings({ ...settings, music: picked });
   };
@@ -1234,6 +1193,11 @@ function MusicSetting() {
         summary={t({ message: "Customise Quiver's sounds", comment: "Settings: short description under the Sounds heading" })}
         details={t({ message: "The sounds Quiver plays, such as music of your own in the background while it's open.", comment: "Settings: description under the Sounds heading, while it's open" })}
       />
+      <SettingsGroup icon={<Volume2 size={16} aria-hidden="true" />} title={<Trans comment="Settings → Sounds: the group of the small sounds Quiver makes as you use it">Interface sounds</Trans>} />
+      <label className="toggle">
+        <input type="checkbox" checked={!settings.selectionSoundOff} onChange={(e) => setSettings({ ...settings, selectionSoundOff: e.target.checked ? undefined : true })} />
+        <OptionText name={<Trans comment="Setting: a soft tick sound as a card is picked">Selection tick</Trans>} description={<Trans comment="Under the Selection tick setting">A soft tick as you pick a card in the Single row layout, with the mouse or a controller.</Trans>} />
+      </label>
       <SettingsGroup icon={<Music size={16} aria-hidden="true" />} title={<Trans comment="Settings → Sounds: the group of background music's settings">Background music</Trans>} />
       {/* One row as a setting's: its short name and the file (or none) under it, the buttons on the right. */}
       <div className="steam-row-line">
@@ -1252,7 +1216,7 @@ function MusicSetting() {
       </div>
       {music && (
         <Field label={<Trans comment="Background music's volume">Volume</Trans>}>
-          <input type="range" min={0} max={100} step={5} value={volume} onChange={(e) => setSettings({ ...settings, musicVolume: Number(e.target.value) / 100 })} />
+          <input type="range" min={0} max={100} step={5} value={volume} style={{ "--fill": `${volume}%` } as CSSProperties} onChange={(e) => setSettings({ ...settings, musicVolume: Number(e.target.value) / 100 })} />
         </Field>
       )}
       {problem && (

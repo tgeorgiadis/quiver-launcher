@@ -22,6 +22,7 @@ import { applyServer, applyServerCollections, changesFrom, hasFilters, joinAccou
 import type { Platform } from "./platforms";
 import { setBindings, setScrolling, type Bindings } from "./spatial";
 import { musicForGame, setMusic } from "./music";
+import { setUiSounds } from "./ui-sound";
 import { appsOfRepository, catalogSlug, movedTo, bestGameArt, customEntry, customKey, folderNameFor, fromKey, freeFolder, isCustom, isLocal, localEntry, localKey, withGame, type CustomApp, type GameArt, type LocalApp } from "./custom";
 import { artFile, artFiles, isArtAddress, type ArtSlot, type Pictures } from "./custom-art";
 import { followTheme, type Theme } from "./theme";
@@ -121,6 +122,8 @@ export type Install = {
   lastPlayed?: number;
   /** When it was installed here, not updated: a game's card plays the port got last until another is played (group.ts). */
   installedAt?: number;
+  /** When an update to it was last installed here (the library's Recent sort). */
+  updatedAt?: number;
   /** How long the player has played it, in seconds: each session the launcher started, until the app closed. */
   playTime?: number;
   /**
@@ -1360,8 +1363,8 @@ export function adoptedInstall(old: OldApp, entry: Entry, os: Os): Install | und
  */
 export function relocatedInstall(now: Install | undefined, found: Install): Install {
   if (!now) return found;
-  const { lastPlayed, installedAt, playTime, updates, skip, declined, launch, pick, files } = now;
-  return { ...found, lastPlayed, installedAt, playTime, updates, skip, declined, launch, pick, files };
+  const { lastPlayed, installedAt, updatedAt, playTime, updates, skip, declined, launch, pick, files } = now;
+  return { ...found, lastPlayed, installedAt, updatedAt, playTime, updates, skip, declined, launch, pick, files };
 }
 
 /** Whether starting an app failed because its folder is gone: lib.rs's FOLDER_GONE. */
@@ -1586,13 +1589,13 @@ export type Settings = {
   topBarOrder?: string[];
   /** The top bar's buttons the player hid; Settings always shows. Unset, none, or TV mode on Android (topBarHidden). */
   topBarHidden?: string[];
-  /** The top bar's home button (Quiver Launcher's logo, to the library): just its icon, or none; unset, the logo and name. */
-  topBarHome?: "icon" | "none";
-  /** The top bar's colour: the page's own background with no line under it, or its usual colour fading out downwards; unset, flat (the usual). */
-  topBarColor?: "match" | "gradient";
+  /** The top bar's home button (Quiver Launcher's logo, to the library): the logo and name, or none; unset, just its icon. */
+  topBarHome?: "full" | "icon" | "none";
+  /** The top bar's colour: its usual solid colour, see-through ("match", Transparent), or its usual colour fading out downwards; unset, Transparent. */
+  topBarColor?: "flat" | "match" | "gradient";
   /** The top bar's buttons that act (Change layout, TV mode, Announcements) show their names beside their icons. */
   topBarNames?: boolean;
-  /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons. */
+  /** The top bar's buttons that open a page (Community, Downloads, Settings) show their names beside their icons; unset, they do. */
   topBarPageNames?: boolean;
   scale?: number;
   /** How many times as far a mouse wheel's turn scrolls, as in Quiver Launcher 3 (spatial.ts); unset, the system's. */
@@ -1603,15 +1606,29 @@ export type Settings = {
   settingsStartFolded?: boolean;
   /** Settings' parts open or folded as the player left them, kept between starts: each part's, by section and heading. */
   settingsRememberFolds?: boolean;
+  /** Settings keeps two columns even in a wide window (its 3-column layout turned off): parts open under their headings, not beside their list. */
+  settingsThreeColumnsOff?: boolean;
   settingsFolds?: Record<string, boolean>;
   /** A sound file played behind the launcher, looped (music.ts), as in Quiver Launcher 3. */
   music?: string;
   /** Its volume, 0 to 1; unset, music.ts's default. */
   musicVolume?: number;
+  /** Settings → Sounds: no tick as a card's picked (ui-sound.ts). */
+  selectionSoundOff?: boolean;
   /** A picture behind the library's grid (library-background.tsx), as in Quiver Launcher 3. */
   libraryBackground?: string;
   /** Its opacity, 0 to 1; unset, library-background.tsx's default. */
   libraryBackgroundOpacity?: number;
+  /** How strongly whatever's behind the library's grid shows, 0 to 3 (0, 33, 67 or 100%); unset, from the picture's opacity before, else 2. */
+  libraryBackgroundLevel?: number;
+  /** How fast it moves, 0 to 3 (slow, as made, faster, fastest): bubbles, waves, and the game colours' changes; unset, 1. */
+  libraryBackgroundSpeed?: number;
+  /** The bubbles' and waves' colour, one of the groups' colours (group.ts); unset, the accent colour. */
+  libraryBackgroundColor?: string;
+  /** Game colours: the game under the pointer's (unset), or every game's in turn by themselves ("auto"), as often as Speed says. */
+  libraryBackgroundGames?: "hover" | "auto" | "banner";
+  /** What's behind the library's grid (library-background.tsx): the picture, something moving, or nothing; unset, the picture if there is one. */
+  libraryBackgroundEffect?: "off" | "picture" | "bubbles" | "waves" | "game";
   /** Light or dark; unset follows the system. */
   theme?: Theme;
   /** The language Quiver shows in (@quiverlauncher/i18n); unset follows the system. */
@@ -1661,6 +1678,8 @@ export type Settings = {
   byConsole?: boolean;
   /** The library in sections (group.ts); unset is one piece. */
   groupBy?: string;
+  /** How the library was last in sections, for a right-click on Group by's icon to put it back (library-view.tsx). */
+  lastGroupBy?: string;
   /** A colour the player gave a library section, by how it's grouped and its name ("console:N64"): its background's tint (group.ts GROUP_COLORS). */
   groupColors?: Record<string, string>;
   /** The library sections the player pinned to the top, by how they're grouped and their name ("console:N64"). */
@@ -2214,6 +2233,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     setBindings(settings);
     setScrolling(settings);
     setMusic(settings);
+    setUiSounds(settings);
   }, [settings]);
 
   // Catalog data for library apps: refreshed at start and every so often, fetched for apps another device added.
@@ -2878,6 +2898,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const updates = pin ? "pinned" : i[entry.id]?.updates;
         // Installed now, or as long ago as it was before this update (an install from before there was a time, none).
         const installedAt = i[entry.id] ? i[entry.id].installedAt : Date.now();
+        // An update installed now: when, for the library's Recent sort.
+        const updatedAt = i[entry.id] ? Date.now() : undefined;
         // The other system's build in place of the one there was: the programs the player picked, and what ran them,
         // were the old build's. Its command line stays.
         const wine = asset.os === "windows" && config.os === "linux";
@@ -2888,7 +2910,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         const dir = into && !msi ? done.dir : i[entry.id]?.dir;
         const inApps = into && !msi ? Boolean(group) || appsFolders(i, config.appsDir).some((f) => samePath(f.path, into)) : i[entry.id]?.inApps;
         const kept = into && !msi ? group : i[entry.id]?.group;
-        return { ...i, [entry.id]: { dir, ...(inApps ? { inApps: true as const } : {}), ...(kept ? { group: kept } : {}), lastPlayed: i[entry.id]?.lastPlayed, ...(installedAt ? { installedAt } : {}), playTime: i[entry.id]?.playTime, ...(i[entry.id]?.copies ? { copies: i[entry.id].copies } : {}), ...(i[entry.id]?.portFiles ? { portFiles: i[entry.id].portFiles } : {}), ...(launch ? { launch } : {}), ...(updates ? { updates } : {}), ...(skip ? { skip } : {}), ...(declined ? { declined } : {}), ...(unverified ? { unverified: true } : {}), ...(blocked ? { blocked } : {}), ...(checksum ? { checksum } : {}), ...(pick ? { pick } : {}), ...(format ? { format: format as Install["format"] } : {}), ...(files ? { files } : {}), version: release.version, releasedAt: release.releasedAt, releaseId: release.id, folder, executables: msi ? [] : executables, ...(done.installer ? { installer: done.installer, ...(program ? { program } : {}) } : {}), ...(done.setup ? { setup: true as const } : {}), ...(wine ? { wine: true } : {}) } };
+        return { ...i, [entry.id]: { dir, ...(inApps ? { inApps: true as const } : {}), ...(kept ? { group: kept } : {}), lastPlayed: i[entry.id]?.lastPlayed, ...(installedAt ? { installedAt } : {}), ...(updatedAt ? { updatedAt } : {}), playTime: i[entry.id]?.playTime, ...(i[entry.id]?.copies ? { copies: i[entry.id].copies } : {}), ...(i[entry.id]?.portFiles ? { portFiles: i[entry.id].portFiles } : {}), ...(launch ? { launch } : {}), ...(updates ? { updates } : {}), ...(skip ? { skip } : {}), ...(declined ? { declined } : {}), ...(unverified ? { unverified: true } : {}), ...(blocked ? { blocked } : {}), ...(checksum ? { checksum } : {}), ...(pick ? { pick } : {}), ...(format ? { format: format as Install["format"] } : {}), ...(files ? { files } : {}), version: release.version, releasedAt: release.releasedAt, releaseId: release.id, folder, executables: msi ? [] : executables, ...(done.installer ? { installer: done.installer, ...(program ? { program } : {}) } : {}), ...(done.setup ? { setup: true as const } : {}), ...(wine ? { wine: true } : {}) } };
       });
       setJobs(({ [entry.id]: _, ...rest }) => rest);
       setFinished((f) => [{ id: entry.id, version: release.version, update: Boolean(from), at: Date.now() }, ...f.filter((d) => d.id !== entry.id)]);

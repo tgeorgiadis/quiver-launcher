@@ -4,7 +4,7 @@
  * to the port's settings file at once, or kept for Play's command line. What the game itself changed shows when it
  * closes.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Button, Field } from "@quiverlauncher/ui/controls";
@@ -145,7 +145,7 @@ function SliderControl({ setting: s, onChange }: { setting: PortSetting; onChang
   const said = value === null ? (s.commandLine ? t`Game's own` : (slider.text ?? t`Not set`)) : moving === null && slider.text && Number(slider.text) === value ? slider.text : value.toFixed(places);
   return (
     <span className="port-slider">
-      <input type="range" aria-label={s.label} min={slider.min} max={slider.max} step={slider.step} value={value ?? slider.min} disabled={!s.enabled} onChange={(e) => move(Number(e.target.value))} />
+      <input type="range" aria-label={s.label} min={slider.min} max={slider.max} step={slider.step} value={value ?? slider.min} style={{ "--fill": `${slider.max > slider.min ? (((value ?? slider.min) - slider.min) / (slider.max - slider.min)) * 100 : 0}%` } as CSSProperties} disabled={!s.enabled} onChange={(e) => move(Number(e.target.value))} />
       <output>{said}</output>
     </span>
   );

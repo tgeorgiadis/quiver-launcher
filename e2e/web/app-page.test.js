@@ -26,7 +26,7 @@ test("Play finding no program in an app's folder lets the player choose it, and 
       };
     });
     await own.page.locator('article[data-slug="test-port"]').first().hover();
-    await own.page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await own.page.locator('article[data-slug="test-port"] .card-open').first().click();
     await own.page.getByRole("button", { name: "Play", exact: true }).first().click();
     const choose = own.page.locator(".job-error").getByRole("button", { name: "Choose its executable…" });
     await choose.click();
@@ -57,7 +57,7 @@ test("an app's page and its dialogs", async () => {
   assert.equal(await back(), "page: Test Port");
   // The game's name, on the path at the top, lists the ways to play it; the first opens the game's page.
   await reach.pressOn(app, ".app-path-games .ways-chip", "South");
-  assert.equal(await open(".ways-all .port-open"), "page: Test Port (original)");
+  assert.equal(await open(".ways-all-button"), "page: Test Port (original)");
   await everything("the game's page");
   assert.equal(await back(), "page: Test Port");
   assert.equal(await back(), "main");

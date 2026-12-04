@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as KeyEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ListVideo, Folder, Pin, CalendarPlus, RefreshCw, ArrowDownAZ, Gamepad2, Star, HardDriveDownload, ArrowUpDown, Filter, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, Palette, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ListVideo, Folder, Pin, CalendarPlus, RefreshCw, ArrowDownAZ, Gamepad2, Star, History, ArrowUpDown, Filter, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Clock, CloudDownload, Compass, Eye, EyeOff, HardDrive, LayoutGrid, Library, List, ListPlus, MoreHorizontal, PanelLeft, PanelTop, Play, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -27,12 +27,13 @@ import { useAccount } from "./account";
 import { hasFilters, inCollection, matches, movedKey, newKey, type AppFacts, type Collection } from "./sync";
 import { isLocal, isOwn } from "./custom";
 import { withPictures, type Pictures } from "./custom-art";
-import { LIBRARY_SORTS, compareApps, isLibrarySort, type LibrarySort } from "./sort";
+import { LIBRARY_SORTS, SORT_TIPS, compareApps, isLibrarySort, type LibrarySort } from "./sort";
 import { keepsTab, libraryGridClass, libraryGridStyle, keptFilters, type LibraryFilters } from "./view";
 import { track } from "./telemetry";
 import { native } from "./native";
-import { CardArt, GroupBySelect, PlatformChoice, ViewOptions, openViewSection, viewReopen, showCardScale, useLibraryView, usePlatforms, useSidebarFits } from "./library-view";
+import { CUSTOMISE_CARDS, CardArt, GroupBySelect, PlatformChoice, ViewOptions, openViewSection, viewReopen, showCardScale, useLibraryView, usePlatforms, useSidebarFits } from "./library-view";
 import { PLATFORMS, forPlatforms, type Platform } from "./platforms";
+import { GroupRow } from "./group-row";
 import { GROUP_COLORS, gridGroupBy, groupColor, isStack, sections, shortName, stacks, type Stack } from "./group";
 import { FiltersPanel, SidebarLayout, SidebarList } from "./library-sidebar";
 import { byWhen } from "./sidebar";
@@ -183,6 +184,29 @@ export function LibraryPage({
   // The same on the search bar: Customise search bar.
   const searchMenu = useRef<((x: number, y: number) => void) | null>(null);
   const customiseSearch = () => (openViewSection("search-bar"), viewOpener.current?.(0, 0));
+  // A card's menu: Customise cards, Library look at its first Cards section.
+  useEffect(() => {
+    const cards = () => (openViewSection("card-shape"), viewOpener.current?.(0, 0));
+    window.addEventListener(CUSTOMISE_CARDS, cards);
+    return () => window.removeEventListener(CUSTOMISE_CARDS, cards);
+  }, []);
+  // A right-click anywhere else on the library's page (what has a menu of its own keeps it): Library look, which opens it.
+  const libraryMenu = useRef<((x: number, y: number) => void) | null>(null);
+  const libraryBox = useRef<HTMLDivElement>(null);
+  const stickyBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // On the window, so it comes after the page's own menus, which have taken the right-click if it was theirs.
+    const on = (e: MouseEvent) => {
+      const el = e.target as Element | null;
+      if (e.defaultPrevented || !el?.closest || !libraryBox.current) return;
+      // In the page's area that has the library in it (its box takes no room of its own, so the area is what's clicked).
+      if (!el.closest(".shell > main")?.contains(libraryBox.current) || el.closest("input, textarea, [contenteditable], [role=menu], [role=dialog]")) return;
+      e.preventDefault();
+      libraryMenu.current?.(e.clientX, e.clientY);
+    };
+    addEventListener("contextmenu", on);
+    return () => removeEventListener("contextmenu", on);
+  }, []);
   const menuAt = (open: { current: ((x: number, y: number) => void) | null }) => (e: React.MouseEvent) => {
     if (e.defaultPrevented) return;
     e.preventDefault();
@@ -339,8 +363,8 @@ export function LibraryPage({
   const [following, setFollowing] = useState(false);
   const [search, setSearch] = useState("");
   // Kept with this computer's other preferences.
-  const sort: LibrarySort = isLibrarySort(settings.librarySort) ? settings.librarySort : "played";
-  const setSort = (librarySort: LibrarySort) => setSettings({ ...settings, librarySort: librarySort === "played" ? undefined : librarySort });
+  const sort: LibrarySort = isLibrarySort(settings.librarySort) ? settings.librarySort : "recent";
+  const setSort = (librarySort: LibrarySort) => setSettings({ ...settings, librarySort: librarySort === "recent" ? undefined : librarySort });
   const [filters, setFilters] = useState<Filters>(() => keptFilters(settings.libraryFilters, settings.libraryTab));
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Kept with this computer's other preferences once they settle: two changes at once (a playlist's filters cleared as it opens) save together.
@@ -485,7 +509,7 @@ export function LibraryPage({
     platforms: entry.supportedOS,
     names: [entry.projectName, ...entry.games.map((g) => g.title)],
   });
-  const sortFacts = (e: Entry) => ({ lastPlayed: installs[e.id]?.lastPlayed, installedAt: installs[e.id]?.installedAt, addedAt: inLibrary.get(e.id)?.addedAt, installed: Boolean(installs[e.id]) });
+  const sortFacts = (e: Entry) => ({ lastPlayed: installs[e.id]?.lastPlayed, installedAt: installs[e.id]?.installedAt, updatedAt: installs[e.id]?.updatedAt, addedAt: inLibrary.get(e.id)?.addedAt, installed: Boolean(installs[e.id]) });
   // What the tab holds before the search and filters: library apps, or a followed playlist's apps.
   const candidates: { entry: Entry; item?: LibraryItem }[] = collection?.follows
     ? (loaded?.items ?? []).flatMap((i) => {
@@ -619,6 +643,23 @@ export function LibraryPage({
       catalog[i.id] && !hidden.has(i.id) && (ids.has(i.id) || (hasFilters(c) && matches(c, facts(catalog[i.id], i), makers))) ? [catalog[i.id]] : [],
     );
   }
+  // Before the empty library's return below: a hook runs on every draw, or none of them.
+  // Always the same box, so switching Sticky search bar keeps the bar (and an open View options) mounted; off, the box lays out as if it weren't there.
+  const sticky = view.stickySearch && !tv;
+  // With the top bar Transparent, the stuck bar has no shade: what scrolls under it fades out instead (app.css), up to its bottom.
+  const fadeUnder = sticky && (settings.topBarColor ?? "match") === "match";
+  useLayoutEffect(() => {
+    const box = stickyBox.current;
+    const root = libraryBox.current;
+    if (!fadeUnder || !box || !root) return;
+    // Stuck, its top is 28px above the page's (app.css's .library-sticky): its bottom is that much less than its height down.
+    const measure = new ResizeObserver(() => root.style.setProperty("--under-bar", `${Math.max(0, box.offsetHeight - 28)}px`));
+    measure.observe(box);
+    return () => {
+      measure.disconnect();
+      root.style.removeProperty("--under-bar");
+    };
+  }, [fadeUnder]);
   if (!all.length && !loose.length && !collections.length)
     return (
       <div className="empty">
@@ -797,7 +838,7 @@ export function LibraryPage({
                 {playlistMenu}
                 {addPlaylist}
                 {/* The way back to a grid or a list. */}
-                <Popover label={t`View options`} icon={<Palette size={17} />} role="group" panel="view-panel" sheet={t`View options`} sheetBeside=".library-sidebar" opener={viewOpener} reopen={viewReopen}>
+                <Popover label={t({ message: "Library look", comment: "The library's button, and the window it opens, for how the library looks: as Settings' Library look" })} icon={<SlidersHorizontal size={17} />} role="group" panel="view-panel" sheet={t({ message: "Library look", comment: "The library's button, and the window it opens, for how the library looks: as Settings' Library look" })} sheetBeside=".library-sidebar" sheetIcon={<SlidersHorizontal size={16} aria-hidden="true" />} opener={viewOpener} reopen={viewReopen}>
                   {() => <ViewOptions />}
                 </Popover>
               </div>
@@ -911,7 +952,8 @@ export function LibraryPage({
     );
   }
   // The grid's sections, when it has them: by game only in the sidebar.
-  const shelvesBy = gridGroupBy(groupBy);
+  // None in the Single row layout, which takes the grid's place, its groups with it: one row of every card.
+  const shelvesBy = view.layout === "row" ? undefined : gridGroupBy(groupBy);
   // Pinned groups first, in the order they'd be in otherwise.
   const pinnedNow = new Set(settings.pinnedGroups ?? []);
   const isPinned = (name: string) => pinnedNow.has(`${shelvesBy}:${name}`);
@@ -939,6 +981,7 @@ export function LibraryPage({
       <GameTile
         key={`game:${entry.game.id}`}
         stack={entry}
+        nameOrder={view.nameOrder}
         letter={byLetter ? letterOf(entry.game.title) : undefined}
         image={view.image}
         size={view.size}
@@ -1011,11 +1054,9 @@ export function LibraryPage({
   const on = Object.entries(filters).filter(([key, value]) => value && applies(key)).length;
   // An empty library over apps still installed here: their section says it all.
   const nothing = items.length === 0 && !(loose.length && tab === "all" && !search && !filtering);
-  // Always the same box, so switching Sticky search bar keeps the bar (and an open View options) mounted; off, the box lays out as if it weren't there.
-  const sticky = view.stickySearch && !tv;
   const stickyWrap = (children: ReactNode) => (
-    <div className={sticky ? "library-sticky" : "library-unstuck"}>
-      {sticky && <div className="library-sticky-shade" aria-hidden="true" />}
+    <div ref={stickyBox} className={sticky ? "library-sticky" : "library-unstuck"}>
+      {sticky && !fadeUnder && <div className="library-sticky-shade" aria-hidden="true" />}
       {children}
     </div>
   );
@@ -1087,7 +1128,7 @@ export function LibraryPage({
               </span>
             )}
             {platformMenu}
-            <Popover label={t`View options`} icon={<><Palette size={17} /><span className="tool-label">{t({ message: "Customise library", comment: "Shown beside the View options button in the library as the pointer is over it" })}</span></>} role="group" className="tool icon-only view-options-button" panel="view-panel" sheet={t`View options`} opener={viewOpener} reopen={viewReopen} align="end" alignWith=".library-tools">
+            <Popover label={t({ message: "Library look", comment: "The library's button, and the window it opens, for how the library looks: as Settings' Library look" })} icon={<><SlidersHorizontal size={17} /><span className="tool-label">{t({ message: "Library look", comment: "The library's button, and the window it opens, for how the library looks: as Settings' Library look" })}</span></>} role="group" className="tool icon-only view-options-button" panel="view-panel" sheet={t({ message: "Library look", comment: "The library's button, and the window it opens, for how the library looks: as Settings' Library look" })} sheetIcon={<SlidersHorizontal size={16} aria-hidden="true" />} opener={viewOpener} reopen={viewReopen} align="end" alignWith=".library-tools">
               {() => <ViewOptions groups={narrow} />}
             </Popover>
             {!tv && (
@@ -1113,8 +1154,15 @@ export function LibraryPage({
               )}
               {/* Group by, then Filters, their icons alone, at the search's end: each filled in blue while on. */}
               {/* Before it, only while there are groups: fold them all, or open them all. */}
-              {shelvesBy && foldAll(shelves.map(([name]) => name), true)}
-              <GroupBySelect grid inSearch />
+              {/* With groups on: fold them all, then how they're grouped, in a word, by Group by's icon, all on one faint blue box (app.css). */}
+              {view.layout === "row" ? null : shelvesBy ? (
+                <span className="group-cluster">
+                  {foldAll(shelves.map(([name]) => name), true)}
+                  <GroupBySelect grid inSearch />
+                </span>
+              ) : (
+                <GroupBySelect grid inSearch />
+              )}
               <button type="button" className={`search-filters${filtersOpen || filtering ? " on" : ""}${filtersOpen || filtering ? " filled" : ""}`} aria-label={t`Filters`} title={t`Filters`} aria-expanded={filtersOpen} aria-controls="library-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
                 <Filter size={16} />
                 {filtering && <span className="tool-count">{on}</span>}
@@ -1123,10 +1171,15 @@ export function LibraryPage({
             {/* Sort beside the search, on its right. */}
             <span className="page-tools search-sort">
               <span className="quiet-select library-sort">
-                <ArrowUpDown size={15} className="quiet-select-icon" aria-hidden="true" />
-                <select aria-label={t({ message: "Sort", comment: "Label of the library's sort order" })} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
+                {/* The sort picked, by its icon (a star for Top rated…), as its row in the list has it. */}
+                {(() => {
+                  const Icon = SORT_ICONS[sort] ?? ArrowUpDown;
+                  return <Icon size={15} className="quiet-select-icon" aria-hidden="true" />;
+                })()}
+                {/* Its tooltip says what the sort chosen does; each line in its list, what that one does (select-picker.ts). */}
+                <select aria-label={t({ message: "Sort", comment: "Label of the library's sort order" })} data-tip={i18n._(SORT_TIPS[sort])} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
                   {LIBRARY_SORTS.map(([value, label]) => (
-                    <option key={value} value={value}>
+                    <option key={value} value={value} title={i18n._(SORT_TIPS[value])}>
                       {i18n._(label)}
                     </option>
                   ))}
@@ -1191,11 +1244,15 @@ export function LibraryPage({
         {shelvesBy
           ? shelves.map(([name, entries]) => {
               const key = `${shelvesBy}:${name}`;
-              const color = groupColor(settings.groupColors?.[key]);
+              const picked = groupColor(settings.groupColors?.[key]);
+              // Transparent: no box, nor tint.
+              const clear = picked === "transparent";
+              const color = clear ? undefined : picked;
               return (
               <section
                 key={name}
-                className={`console-section${view.groupBoxes || color ? " boxed" : ""}${color ? " colored" : ""}`}
+                // Transparent: a box with nothing behind it, its whole name row still folding it and lighting under the pointer.
+                className={`console-section${view.groupRowHover ? "" : " tight-head"}${clear ? " boxed clear" : view.groupBoxes || color ? ` boxed${view.groupShadow ? " shadowed" : ""}` : ""}${color ? " colored" : ""}`}
                 style={color ? ({ "--group-color": color } as CSSProperties) : undefined}
                 aria-label={name}
                 data-opening={opening === name || undefined}
@@ -1210,7 +1267,17 @@ export function LibraryPage({
               >
                 {/* Its heading folds its apps away, and back; with Group by's icons, one before its name (the same for each, for now). */}
                 <h2>
-                  <button type="button" className="section-fold" aria-expanded={!folded.has(name)} onClick={() => foldGroup(name)}>
+                  <button
+                    type="button"
+                    className="section-fold"
+                    aria-expanded={!folded.has(name)}
+                    onClick={() => foldGroup(name)}
+                    // Its whole box lights while the pointer or the keys' focus is on its name row (app.css): set here, not by :has(:hover).
+                    onPointerEnter={(e) => e.currentTarget.closest("section")?.setAttribute("data-lit", "")}
+                    onPointerLeave={(e) => e.currentTarget.closest("section")?.removeAttribute("data-lit")}
+                    onFocus={(e) => e.currentTarget.matches(":focus-visible") && e.currentTarget.closest("section")?.setAttribute("data-lit", "")}
+                    onBlur={(e) => e.currentTarget.closest("section")?.removeAttribute("data-lit")}
+                  >
                     {view.groupIcons && <Folder size={17} className="section-icon" aria-hidden="true" />}
                     {view.shortNames ? shortName(name) : name}
                     {view.groupCounts && <span className="section-count">{entries.length}</span>}
@@ -1227,11 +1294,13 @@ export function LibraryPage({
                     <Pin size={16} fill={isPinned(name) ? "currentColor" : "none"} aria-hidden="true" />
                   </button>
                 </h2>
-                {!folded.has(name) && grid(entries)}
+                {!folded.has(name) && (view.groupRow && view.layout !== "sidebar" ? <GroupRow>{grid(entries)}</GroupRow> : grid(entries))}
               </section>
               );
             })
-          : byLetter && letters.length > 1
+          : view.layout === "row"
+            ? <GroupRow bottom>{grid(items)}</GroupRow>
+            : byLetter && letters.length > 1
             ? (
                 <div className="letters-wrap">
                   {grid(items)}
@@ -1316,8 +1385,16 @@ export function LibraryPage({
   return (
     <TickArea shown={items.flatMap((e) => (inLibrary.has(e.id) ? [e.id] : []))} playlist={ownPlaylist}>
       <LibraryBackground />
+      {/* Colour on hover's steps of grey (app.css), worked out in linear light so colours keep their brightness, as CSS's saturate() doesn't. */}
+      <svg className="svg-defs" aria-hidden="true">
+        {[0.67, 0.33, 0].map((amount, i) => (
+          <filter key={i} id={`desaturate-${i + 1}`} colorInterpolationFilters="linearRGB">
+            <feColorMatrix type="saturate" values={String(amount)} />
+          </filter>
+        ))}
+      </svg>
       {/* The same boxes either way, so moving the playlists keeps the library (and an open View options) mounted; without the panel they lay out as if they weren't there. */}
-      <div className={panel ? "library-panelled" : "library-unpanelled"}>
+      <div ref={libraryBox} className={panel ? "library-panelled" : "library-unpanelled"} data-padding={view.padding || undefined} data-fade-under={fadeUnder || undefined}>
         {playlistPanel}
         <div className={panel ? "library-main" : "library-unpanelled"}>{body}</div>
       </div>
@@ -1354,6 +1431,19 @@ export function LibraryPage({
           </>
         )}
       </Popover>
+      {/* A right-click anywhere else on the page: Customise library. */}
+      <Popover label={t({ message: "Library", comment: "Menu from a right-click on the library's page" })} icon={null} role="menu" opener={libraryMenu} panel="group-color-menu banner-menu" bare>
+        {(close) => (
+          <>
+            <div className="menu-title" aria-hidden="true">{t({ message: "Library options", comment: "Title at the top of the library page's right-click menu" })}</div>
+            <hr className="menu-divider" />
+            <button role="menuitem" onClick={() => (close(), viewOpener.current?.(0, 0))}>
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              {t({ message: "Library look", comment: "Menu from a right-click on the library's page: opens the Library look window" })}
+            </button>
+          </>
+        )}
+      </Popover>
       {/* A right-click on the banners: Customise banners. */}
       <Popover label={t({ message: "Banners", comment: "Menu from a right-click on the library's banners" })} icon={null} role="menu" opener={bannerMenu} panel="group-color-menu banner-menu" bare>
         {(close) => (
@@ -1361,7 +1451,7 @@ export function LibraryPage({
             <div className="menu-title" aria-hidden="true">{t({ message: "Banner options", comment: "Title at the top of the banners' right-click menu" })}</div>
             <hr className="menu-divider" />
           <button role="menuitem" onClick={() => (close(), customiseBanners())}>
-            <Palette size={15} aria-hidden="true" />
+            <SlidersHorizontal size={15} aria-hidden="true" />
             {t({ message: "Customise banners", comment: "Menu from a right-click on the library's banners: opens View options at Banners" })}
           </button>
           </>
@@ -1373,7 +1463,7 @@ export function LibraryPage({
             <div className="menu-title" aria-hidden="true">{t({ message: "Search bar options", comment: "Title at the top of the search bar's right-click menu" })}</div>
             <hr className="menu-divider" />
           <button role="menuitem" onClick={() => (close(), customiseSearch())}>
-            <Palette size={15} aria-hidden="true" />
+            <SlidersHorizontal size={15} aria-hidden="true" />
             {t({ message: "Customise search bar", comment: "Menu from a right-click on the library's search bar: opens View options at Search bar" })}
           </button>
           </>
@@ -1381,28 +1471,41 @@ export function LibraryPage({
       </Popover>
       {/* A right-click on a group: a colour for its background, each with its circle; the one it has ticked, again to take it off. */}
       <Popover label={t({ message: "Group colour", comment: "Menu from a right-click on a library group: a colour for its background" })} icon={null} role="menu" opener={colorMenu} panel="group-color-menu" bare>
-        {(close) =>
-          [
-            <div key="title" className="menu-title" aria-hidden="true">{t({ message: "Group options", comment: "Title at the top of a library group's right-click menu" })}</div>,
-            <hr key="title-divider" className="menu-divider" />,
-          ].concat(GROUP_COLORS.map(([value, hex, label]) => {
+        {(close) => {
+          const colorItem = ([value, hex, label]: (typeof GROUP_COLORS)[number]) => {
             const on = colorOf !== null && settings.groupColors?.[colorOf] === value;
             return (
               <button key={value} role="menuitemradio" aria-checked={on} onClick={() => (close(), colorOf && setGroupColor(colorOf, on ? undefined : value))}>
-                <span className="group-color-dot" style={{ background: hex }} aria-hidden="true" />
+                <span className={value === "transparent" ? "group-color-dot see-through" : "group-color-dot"} style={value === "transparent" ? undefined : { background: hex }} aria-hidden="true" />
                 {i18n._(label)}
                 {on && <Check size={15} className="group-color-on" aria-hidden="true" />}
               </button>
             );
-          })).concat([
+          };
+          return [
+            <div key="title" className="menu-title" aria-hidden="true">{t({ message: "Group options", comment: "Title at the top of a library group's right-click menu" })}</div>,
+            <hr key="title-divider" className="menu-divider" />,
+            // Transparent first, then Neutral (the group's own background, ticked while it has no colour), then the colours.
+            ...GROUP_COLORS.filter(([value]) => value === "transparent").map(colorItem),
+            (() => {
+              const on = colorOf !== null && !groupColor(settings.groupColors?.[colorOf]);
+              return (
+                <button key="none" role="menuitemradio" aria-checked={on} onClick={() => (close(), colorOf && setGroupColor(colorOf, undefined))}>
+                  <span className="group-color-dot no-color" aria-hidden="true" />
+                  {t({ message: "Neutral", comment: "One of the colours for a library group's background: its own, no colour" })}
+                  {on && <Check size={15} className="group-color-on" aria-hidden="true" />}
+                </button>
+              );
+            })(),
+          ].concat(GROUP_COLORS.filter(([value]) => value !== "transparent").map(colorItem)).concat([
             <hr key="divider" className="menu-divider" />,
             // Group by's menu, the one in the search bar, opened at its button.
             <button key="group-options" role="menuitem" onClick={() => (close(), document.querySelector<HTMLElement>(".library-search .search-groups")?.click())}>
               <Folder size={15} aria-hidden="true" />
               {t({ message: "Show group options", comment: "Menu from a right-click on a library group: opens the Group by menu" })}
             </button>,
-          ])
-        }
+          ]);
+        }}
       </Popover>
       {dialogs}
     </TickArea>
@@ -1417,7 +1520,7 @@ function PlaylistsTip({ panel, fits, onPanel }: { panel: boolean; fits: boolean;
   const { settings, setSettings, config } = useLauncher();
   const { view } = useLibraryView();
   // Not while 3.x's library is still being offered (old-library.tsx), one notice at a time.
-  const due = !settings.playlistsTipSeen && Boolean(settings.oldLibraryNoticeSeen) && !panel && fits && view.layout === "grid" && view.playlists !== "none" && config.os !== "android" && config.os !== "ios";
+  const due = !settings.playlistsTipSeen && Boolean(settings.oldLibraryNoticeSeen) && !panel && fits && view.layout !== "sidebar" && view.playlists !== "none" && config.os !== "android" && config.os !== "ios";
   // A library brought over from 3.x says so; else whether 3.x's is still on this computer, asked once.
   const [old, setOld] = useState<boolean | undefined>(settings.cameFromV3 || undefined);
   useEffect(() => {
@@ -1717,6 +1820,7 @@ function ContinuePlaying({ entry, played, onOpen, action, tall }: { entry: Entry
 
 /** Each of the library's sorts' icons, in its dropdown's list. */
 const SORT_ICONS: Record<LibrarySort, typeof Clock> = {
+  recent: History,
   played: Clock,
   added: CalendarPlus,
   updated: RefreshCw,
@@ -1724,7 +1828,6 @@ const SORT_ICONS: Record<LibrarySort, typeof Clock> = {
   game: Gamepad2,
   rating: Star,
   installed: HardDrive,
-  "not-installed": HardDriveDownload,
 };
 
 /** How a filter reads on its chip, here and in the catalog's. */
@@ -2014,7 +2117,13 @@ export function Popover({
   bare,
   sheet,
   sheetBeside,
+  sheetIcon,
   reopen,
+  tipKey,
+  tipHint,
+  tipMouse,
+  tipKey2,
+  tipHint2,
   children,
 }: {
   label: string;
@@ -2034,8 +2143,18 @@ export function Popover({
   sheet?: string;
   /** With `sheet`: shown beside what this selector finds around the button (the Sidebar layout's list), from the button's top, not at the window's right edge. */
   sheetBeside?: string;
+  /** With `sheet`: an icon before its title. */
+  sheetIcon?: ReactNode;
   /** Opens as it comes, when `at` was set just before (performance.now()): it takes over from one that went with the page it was on. `keys`: as if by a key. */
   reopen?: { at: number; keys: boolean };
+  /** A second line in its tooltip (tooltips.ts): a mouse, what to press (Right-click) and what it does. */
+  tipKey?: string;
+  tipHint?: string;
+  /** That line's mouse with its left button filled in, not its right. */
+  tipMouse?: "left";
+  /** A third line, a right-click's (tooltips.ts). */
+  tipKey2?: string;
+  tipHint2?: string;
   /** Set to a function that opens the panel at a point on the page, its first control focused. */
   opener?: { current: ((x: number, y: number) => void) | null };
   /** Set to a function that handles Escape or Back inside the panel first (a submenu closing), true when it did. */
@@ -2165,7 +2284,8 @@ export function Popover({
     if (p.getBoundingClientRect().width > room) p.style.width = `${room / z}px`;
     const r = p.getBoundingClientRect();
     const shift = r.left < 8 ? 8 - r.left : r.right > box.width - 8 ? box.width - 8 - r.right : 0;
-    if (shift) Object.assign(p.style, { left: `${(r.left + shift) / z}px`, right: "auto" });
+    // Its left set outright: no centring on its button left over (align "center"), or that half its width put it out again.
+    if (shift) Object.assign(p.style, { left: `${(r.left + shift) / z}px`, right: "auto", transform: "none" });
     // Cut short under its button (a game's ports under a card low in the window), with more room above it: above it.
     // With hardly room either way (a card as tall as a phone's screen): over the button, as much as fits in the window.
     const b = button.current?.getBoundingClientRect();
@@ -2184,6 +2304,11 @@ export function Popover({
           className={className}
           aria-label={label}
           title={label}
+          data-tip-key={tipKey}
+          data-tip-hint={tipHint}
+          data-tip-mouse={tipMouse}
+          data-tip-key2={tipKey2}
+          data-tip-hint2={tipHint2}
           aria-haspopup={role === "menu" ? "menu" : "true"}
           aria-expanded={Boolean(at)}
           // No mouse's click has a count of 0: Enter, Space, or a controller's Confirm (spatial.ts) pressed it.
@@ -2225,7 +2350,10 @@ export function Popover({
           >
             {sheet && (
               <div className="sheet-bar">
-                <span className="sheet-title">{sheet}</span>
+                <span className="sheet-title">
+                  {sheetIcon}
+                  {sheet}
+                </span>
                 <button type="button" className="sheet-close" aria-label={t`Close`} title={t`Close`} onClick={done}>
                   <X size={16} aria-hidden="true" />
                 </button>

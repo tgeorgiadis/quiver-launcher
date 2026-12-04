@@ -29,6 +29,8 @@ const open = (releases, installs, config = onWindows) =>
 const looked = (s) => s.until(() => s.api.catalogQueries().some((q) => q.path === "catalog:releases"));
 const menu = async (s) => {
   await s.page.locator("article[data-slug]").first().click({ button: "right" });
+  // Its other items are under More (card-menu.tsx).
+  await s.page.locator('.game-menu-more[aria-expanded="false"]').first().click();
   return s.page.locator('[role="menu"] [role="menuitem"]');
 };
 const installedFile = async (s) => {
@@ -108,7 +110,7 @@ test("Skip this update stops offering it, and the app's page can still install i
     assert.equal(await items.filter({ hasText: "Update to" }).count(), 0);
     await s.page.keyboard.press("Escape");
     await s.page.locator("article[data-slug]").first().hover();
-    await s.page.locator("article[data-slug] .tile-info").first().click();
+    await s.page.locator("article[data-slug] .card-open").first().click();
     await s.page.getByText("You skipped v0.5.0.").waitFor();
     await s.page.locator(".release-pinned-line button", { hasText: "Update to v0.5.0" }).click();
     assert.equal(await installedFile(s), "Port-0.5.0-Windows.zip");
@@ -157,7 +159,7 @@ test("a copy whose version Quiver doesn't know becomes the release the player sa
   const s = await open([LINUX, WINDOWS, OLDER], { [ID]: { version: "0.0.0", folder: "test-port", dir: "C:\Games\Port", executables: [] } });
   try {
     await s.page.locator('article[data-slug="test-port"]').first().hover();
-    await s.page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await s.page.locator('article[data-slug="test-port"] .card-open').first().click();
     const line = s.page.locator(".release-pinned-line", { hasText: "doesn't know which version this is" });
     await line.waitFor();
     assert.match(await s.page.locator(".app-version").innerText(), /Installed, version unknown/);

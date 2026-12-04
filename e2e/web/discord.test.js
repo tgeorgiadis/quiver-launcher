@@ -16,7 +16,7 @@ test("Discord shows the game played by its name, and Settings turns it off", asy
 
     await own.page.locator('article[data-slug="test-port"]').first().hover();
 
-    await own.page.locator('article[data-slug="test-port"] .tile-info').first().click();
+    await own.page.locator('article[data-slug="test-port"] .card-open').first().click();
     await own.page.getByRole("button", { name: "Play", exact: true }).first().click();
     await own.until(async () => (await calls(own.page, "launch")).length > 0);
     assert.equal((await calls(own.page, "launch"))[0].presence.name, "Test Port");

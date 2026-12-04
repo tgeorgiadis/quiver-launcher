@@ -65,6 +65,8 @@ test("Select in an app's menu starts selecting, and the bar puts them all on a p
   const { page } = s;
   try {
     await card(page, "tampered-port").click({ button: "right" });
+    // Its other items are under More (card-menu.tsx).
+    await page.locator('.game-menu-more[aria-expanded="false"]').first().click();
     await page.getByRole("menuitem", { name: "Select", exact: true }).click();
     await bar(page).waitFor();
     await card(page, "test-port").click();
@@ -260,6 +262,8 @@ test("in the List layout, rows select the same way, and a controller's A selects
     await row("tampered-port").focus();
     await s.pad("North", true);
     await s.pad("North", false);
+    // Select is under More (card-menu.tsx).
+    await page.locator('.game-menu-more[aria-expanded="false"]').first().click();
     await page.getByRole("menuitem", { name: "Select", exact: true }).waitFor();
     await page.getByRole("menuitem", { name: "Select", exact: true }).focus();
     await s.pad("South", true);

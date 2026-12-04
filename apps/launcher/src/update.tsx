@@ -3,12 +3,13 @@
  * offered in a banner above the list with its notes a click away, and installed
  * in one click where this copy can update itself (otherwise the release page opens).
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { NotesDialog } from "./detail";
 import { native, type LauncherUpdate } from "./native";
 import { useLauncher } from "./store";
+import { IconRain } from "./icon-rain";
 import { captureFailure, failureKind, reasonOf, track } from "./telemetry";
 import { versionLabel } from "./versions";
 
@@ -165,17 +166,51 @@ export function UpdateBanner() {
  * Settings: Quiver Launcher's version with a way to check for a newer one beside it, then preview updates; the first
  * of App updates (app-updates.tsx).
  */
+/** The directions of the lines bursting out of the version number as it's clicked. */
+const BURST = [0, 45, 90, 135, 180, 225, 270, 315];
+
 export function UpdateSettings() {
   const { config, settings, setSettings } = useLauncher();
   const { available, checking, upToDate, error, dismissed } = useUpdateState();
   const version = config.version;
   const newer = available?.version;
+  // Clicks on the version number, each within a moment of the last: the third starts the icons falling.
+  const [clicks, setClicks] = useState({ count: 0, at: 0 });
+  const [raining, setRaining] = useState(false);
+  // Its burst plays once by itself each time it comes into sight: Quiver updates opened, in two columns or three.
+  const versionButton = useRef<HTMLButtonElement>(null);
+  const [seenAt, setSeenAt] = useState(0);
+  useEffect(() => {
+    const el = versionButton.current;
+    if (!el) return;
+    const watch = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && setSeenAt(Date.now()));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const burstAt = Math.max(clicks.at, seenAt);
+  const stopRain = useCallback(() => setRaining(false), []);
+  const clicked = () => {
+    const now = Date.now();
+    const count = now - clicks.at < 1500 ? clicks.count + 1 : 1;
+    setClicks({ count: count >= 3 ? 0 : count, at: now });
+    if (count >= 3) setRaining(true);
+  };
   return (
     <>
       <div className="version-row">
-        <span>
+        {/* Not text to select, but to click: three times, and something falls (icon-rain.tsx). */}
+        <button ref={versionButton} type="button" className="version-number" onClick={clicked}>
           <Trans>Version {version}</Trans>
-        </span>
+          {/* A burst of lines round it at each click, drawn again each time (a new key). */}
+          {burstAt > 0 && (
+            <span key={burstAt} className="version-burst" aria-hidden="true">
+              {BURST.map((a, i) => (
+                <span key={i} style={{ "--a": `${a}deg`, "--reach": i % 2 ? "34px" : "46px" } as CSSProperties} />
+              ))}
+            </span>
+          )}
+        </button>
+        {raining && <IconRain onDone={stopRain} />}
         <button disabled={checking} onClick={() => void check(Boolean(settings.previewUpdates), true)}>
           {checking ? t`Checking…` : t`Check for updates`}
         </button>

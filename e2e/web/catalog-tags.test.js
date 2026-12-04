@@ -63,6 +63,8 @@ const shows = (slug, text) => until(async () => (await kinds(slug)) === text);
 test("an app's Tags menu lists the catalog's tags, and unticking one takes it off that app alone", async () => {
   assert.equal(await kinds("test-port"), "RECOMP · NINTENDO");
   await page.locator("article[data-slug='test-port']").click({ button: "right" });
+  // Its other items are under More (card-menu.tsx).
+  await page.locator('.game-menu-more[aria-expanded="false"]').first().click();
   await page.getByRole("menuitem", { name: "Tags", exact: true }).click();
   const menu = page.getByRole("menu", { name: "Tags" });
   await menu.getByText("From the catalog").waitFor();
@@ -95,6 +97,8 @@ test("Settings sums the tags up, and the tags window's catalog tab hides one on 
   await shows("tampered-port", "");
   // Not in the app's menu while it's hidden everywhere.
   await page.locator("article[data-slug='tampered-port']").click({ button: "right" });
+  // Its other items are under More (card-menu.tsx).
+  await page.locator('.game-menu-more[aria-expanded="false"]').first().click();
   await page.getByRole("menuitem", { name: "Tags", exact: true }).click();
   assert.equal(await page.getByRole("menu", { name: "Tags" }).getByRole("menuitemcheckbox").count(), 0);
   await page.keyboard.press("Escape");

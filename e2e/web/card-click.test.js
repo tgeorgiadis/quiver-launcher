@@ -1,5 +1,5 @@
 /**
- * Clicking a library card with the mouse (View options → Card options → Clicking a card, library-tile.tsx): its app
+ * Clicking a library card with the mouse (Library look → Hover → On click, library-tile.tsx): its app
  * page, as before the redesign, unless the player picks Play / Install, when the click presses the card's main button,
  * or Nothing, when only the card's buttons do anything.
  * The buttons that show on hover (App page, Play) work either way.
@@ -85,8 +85,8 @@ test("Clicking a card is in View options, and the choice is saved", async () => 
   const s = await open();
   const { page } = s;
   try {
-    await page.getByRole("button", { name: /^View/ }).first().click();
-    await page.getByRole("button", { name: "Card options" }).click();
+    await page.getByRole("button", { name: /^Library look/ }).first().click();
+    await page.locator(".view-section[data-section='card-hover'] > .view-section-head").click();
     await page.getByRole("button", { name: "Play / Install" }).click();
     await s.until(() => page.evaluate(() => window.__files?.settings?.library?.cardClick === "play" || document.querySelector(".library-grid.click-play") !== null));
     await page.keyboard.press("Escape");

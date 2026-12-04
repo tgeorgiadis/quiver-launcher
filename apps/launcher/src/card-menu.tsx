@@ -9,7 +9,7 @@
  * the same ways.
  */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyEvent, type PointerEvent as PointerEv, type PointerEventHandler, type ReactNode } from "react";
-import { AppWindow, Check, ChevronRight, Clock, CloudDownload, Download, ExternalLink, Folder, FolderOpen, History, Info, ListPlus, Loader, MoreHorizontal, Play, Plus, RotateCw, SkipForward, SquareCheck, Tag, X } from "lucide-react";
+import { AppWindow, Check, ChevronDown, ChevronRight, SlidersHorizontal, Clock, CloudDownload, Download, ExternalLink, Folder, FolderOpen, History, Info, ListPlus, Loader, MoreHorizontal, Play, Plus, RotateCw, SkipForward, SquareCheck, Tag, X } from "lucide-react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Entry } from "@quiverlauncher/api";
@@ -28,6 +28,7 @@ import { native, type ShortcutRequest } from "./native";
 import { track } from "./telemetry";
 import { boxZoom, windowBox, zoom } from "./zoom";
 import { useTickToggle, useTicked } from "./library-ticking";
+import { CUSTOMISE_CARDS } from "./library-view";
 
 /** How long a finger stays down before it's a long press, in ms. */
 const LONG_PRESS = 500;
@@ -74,7 +75,7 @@ export function GameMenu({
       {(close) => (
         <>
           {heading && <div className="game-menu-heading">{heading}</div>}
-          <MenuItems entry={entry} onOpen={onOpen} close={close} escape={escape} />
+          <MenuItems entry={entry} onOpen={onOpen} close={close} escape={escape} card={where === "card"} />
         </>
       )}
     </Popover>
@@ -312,9 +313,12 @@ function MainItem({ main, onClick, onPointerMove }: { main: Item; onClick: () =>
 }
 
 /** The menu's items, made anew each time it opens. */
-function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () => void; close: () => void; escape: { current: (() => boolean) | null } }) {
+/** `card`: a library card's, ending with Customise cards. */
+function MenuItems({ entry, onOpen, close, escape, card }: { entry: Entry; onOpen: () => void; close: () => void; escape: { current: (() => boolean) | null }; card?: boolean }) {
   const { config, installs, jobs, catalog, collections, library, settings, setSettings, get, play, reinstall, cancel, dismiss, confirmUninstall, askRename, askName, askManage, askAddFiles, changeVersion, locateInstall, remove, saveCollection, setNotice, setLaunch, setTags, askPlace, appMoves, consoleNames } = useLauncher();
   const [sub, setSub] = useState<Sub | null>(null);
+  // More, unfolded: everything past the main items.
+  const [more, setMore] = useState(false);
   // Where each submenu sits: beside its menu, or under its item where neither side has room (a phone). Kept for each one so Manage stays put behind Add to Steam.
   const [places, setPlaces] = useState<Partial<Record<Sub["key"], Place>>>({});
   const [name, setName] = useState("");
@@ -636,6 +640,14 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
         </>,
       )}
       <hr />
+      {/* The rest, folded under More till it's opened, in the menu itself. */}
+      <button type="button" role="menuitem" data-item className="game-menu-more" aria-expanded={more} onClick={() => (setSub(null), setMore(!more))} onPointerMove={hover()}>
+        <MoreHorizontal size={15} aria-hidden="true" />
+        {t({ message: "More", comment: "Menu item on an app's menu: unfolds the rest of its items under it" })}
+        <ChevronDown size={14} className="game-menu-arrow" aria-hidden="true" />
+      </button>
+      {more && (
+        <>
       {top.map((i) => item(i))}
       {programsOn && opens("programs", t`Play with`, <AppWindow size={15} aria-hidden="true" />)}
       {submenu(
@@ -734,6 +746,15 @@ function MenuItems({ entry, onOpen, close, escape }: { entry: Entry; onOpen: () 
         )}
       {/* In the library: the first of several apps to change at once (library-ticking.tsx). */}
       {tickToggle && inLibrary && item({ glyph: <SquareCheck size={15} aria-hidden="true" />, text: ticked ? t({ message: "Unselect", comment: "Menu item: takes an app out of the apps selected in the library" }) : t({ message: "Select", comment: "Menu item: selects an app in the library, to change several at once" }), act: () => tickToggle([entry.id]) })}
+        </>
+      )}
+      {/* A library card's: Library look, at its Cards. */}
+      {card && (
+        <>
+          <hr />
+          {item({ glyph: <SlidersHorizontal size={15} aria-hidden="true" />, text: t({ message: "Customise cards", comment: "Menu item on a library card's menu: opens Library look at its Cards" }), act: () => window.dispatchEvent(new Event(CUSTOMISE_CARDS)) })}
+        </>
+      )}
     </div>
   );
 }

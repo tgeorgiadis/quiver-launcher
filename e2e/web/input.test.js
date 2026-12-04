@@ -3,7 +3,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { app, appPage, everything, home, open, page, s, useSharedApp } from "./controller.js";
+import { app, appPage, everything, home, open, page, pause, s, useSharedApp } from "./controller.js";
 import * as reach from "../reach.js";
 
 useSharedApp();
@@ -16,7 +16,7 @@ test("with a controller connected, the bottom says what its buttons do, as it la
   await send("pads", ["Test pad"]);
   await send("pad-labels", xbox);
   await home();
-  await open("button", { text: "Library" });
+  await open(".topbar nav button", { text: "Library" });
   await s.until(async () => (await hints()).length > 0);
   // On a library card: A plays it, Y opens its menu.
   await app.execute(() => document.querySelector(".library-tile .card-open").focus());
@@ -26,14 +26,15 @@ test("with a controller connected, the bottom says what its buttons do, as it la
   await app.execute(() => document.querySelector('article[data-slug="tampered-port"] .card-open').focus());
   await s.until(async () => (await hints()).join(", ").startsWith("A Open, Y Menu, X Add"));
   await s.until(() => app.execute(() => document.querySelector('article[data-slug="tampered-port"] .card-action .primary')?.getAttribute("data-pad-glyph") === "X"));
-  await open("button", { text: "Library" });
+  await open(".topbar nav button", { text: "Library" });
   // It doesn't cover the page: the d-pad still gets everywhere, every move in sight above it.
   await everything("the library, with the hints");
   // In the List layout: only beside the list, which runs to the window's bottom.
   const layout = async (name) => {
-    await open('button[aria-label="View options"]');
+    await open('button[aria-label="Library look"]');
     // Its sections open folded, one open at a time: Layout has Grid and List.
     await app.execute(() => [...document.querySelectorAll('.view-section-head[aria-expanded="false"]')].find((b) => b.textContent.trim() === "Layout")?.click());
+    await pause(300);
     await app.execute((name) => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === name).focus(), name);
     await reach.press(app, "South");
     await reach.press(app, "East");

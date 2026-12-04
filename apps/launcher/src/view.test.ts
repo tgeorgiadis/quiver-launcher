@@ -8,13 +8,16 @@ test("a library view keeps only what differs from today's look, and ignores what
   expect(savedView({ ...DEFAULT_VIEW, layout: "sidebar" })).toEqual({ layout: "sidebar" });
   expect(viewOf({ bothNames: false, nameOrder: "app" })).toEqual({ ...DEFAULT_VIEW, bothNames: false, nameOrder: "app" });
   expect(savedView({ ...DEFAULT_VIEW, continuePlaying: false })).toEqual({ continuePlaying: false });
-  expect(viewOf({ byGame: true })).toEqual({ ...DEFAULT_VIEW, byGame: true });
-  expect(savedView({ ...DEFAULT_VIEW, byGame: true })).toEqual({ byGame: true });
+  expect(viewOf({ byGame: false })).toEqual({ ...DEFAULT_VIEW, byGame: false });
+  expect(savedView({ ...DEFAULT_VIEW, byGame: false })).toEqual({ byGame: false });
   // Cards for apps not installed are greyed unless turned off; anything but a boolean is the default.
-  expect(viewOf({}).greyUninstalled).toBe(true);
-  expect(viewOf({ greyUninstalled: false })).toEqual({ ...DEFAULT_VIEW, greyUninstalled: false });
-  expect(viewOf({ greyUninstalled: "no" as never }).greyUninstalled).toBe(true);
-  expect(savedView({ ...DEFAULT_VIEW, greyUninstalled: false })).toEqual({ greyUninstalled: false });
+  expect(viewOf({}).fadeUninstalled).toBe(true);
+  expect(viewOf({ fadeUninstalled: false })).toEqual({ ...DEFAULT_VIEW, fadeUninstalled: false });
+  expect(viewOf({ fadeUninstalled: "no" as never }).fadeUninstalled).toBe(true);
+  expect(savedView({ ...DEFAULT_VIEW, fadeUninstalled: false })).toEqual({ fadeUninstalled: false });
+  expect(viewOf({}).hoverColour).toBe(0);
+  expect(viewOf({ colourSelection: true } as never).hoverColour).toBe(2);
+  expect(viewOf({ hoverColour: 3 }).hoverColour).toBe(3);
   // Long names are cut short unless wrapping them was picked.
   expect(viewOf({}).wrapNames).toBe(false);
   expect(viewOf({ wrapNames: true })).toEqual({ ...DEFAULT_VIEW, wrapNames: true, nameLines: "full" });
@@ -33,12 +36,12 @@ test("the grid's playlists go along the top unless the side panel was picked; th
 });
 
 test("the details a library card shows are kept in order, the same list each time, without New or anything unknown", () => {
-  expect(viewOf({}).details).toEqual(["icon", "subtitle"]);
+  expect(viewOf({}).details).toEqual(["icon"]);
   const view = viewOf({ details: ["updated", "new", "rating", "sparkles"] as never });
   expect(view.details).toEqual(["rating", "updated"]);
   expect(viewOf({ details: ["rating", "updated"] }).details).toBe(view.details);
   expect(viewOf({ details: "rating" as never }).details).toBe(DEFAULT_VIEW.details);
-  expect(savedView({ ...DEFAULT_VIEW, details: ["icon", "subtitle"] })).toBeUndefined();
+  expect(savedView({ ...DEFAULT_VIEW, details: ["icon"] })).toBeUndefined();
   expect(savedView({ ...DEFAULT_VIEW, details: ["subtitle"] })).toEqual({ details: ["subtitle"] });
   expect(savedView({ ...DEFAULT_VIEW, details: ["updated", "kinds"] })).toEqual({ details: ["kinds", "updated"] });
   expect(savedView({ ...DEFAULT_VIEW, details: [] })).toEqual({ details: [] });
@@ -94,8 +97,8 @@ test("the card size slider keeps a library saved before it at the size it had, a
   expect(viewOf({ size: "large" })).toMatchObject({ cardScale: 1.3, size: "large" });
   // The slider's own scale wins over an older size.
   expect(viewOf({ size: "small", cardScale: 1.45 })).toMatchObject({ cardScale: 1.45, size: "large" });
-  expect(savedView({ ...DEFAULT_VIEW, cardScale: 0.7 })).toEqual({ cardScale: 0.7, size: "small" });
-  expect(savedView({ ...DEFAULT_VIEW, cardScale: 1.05 })).toEqual({ cardScale: 1.05 });
+  expect(savedView({ ...DEFAULT_VIEW, cardScale: 0.7 })).toEqual({ cardScale: 0.7 });
+  expect(savedView({ ...DEFAULT_VIEW, cardScale: 1.05 })).toEqual({ cardScale: 1.05, size: "medium" });
 });
 
 test("a card scale stays on the slider: its ends at most, on a step", () => {

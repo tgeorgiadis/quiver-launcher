@@ -107,20 +107,20 @@ test("TV mode's library has Group by and View options, for what TV mode leaves t
     const rows = await tools.evaluate((t) => new Set([...t.children].map((c) => Math.round(c.getBoundingClientRect().y))).size);
     assert.equal(rows, 1, "the tools on one row, at a Deck's size");
 
-    assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="View options"]', "South"), /^not reached/);
+    assert.doesNotMatch(await reach.pressOn(a, 'button[aria-label="Library look"]', "South"), /^not reached/);
     const panel = p.locator(".view-panel");
     await panel.waitFor();
     // Its sections open folded, and one at a time: opening one folds the one before.
     const section = (name) => panel.locator(".view-section-head", { hasText: name }).click();
-    for (const name of ["Banners", "Card names", "Card details", "Card options"]) await panel.locator(".view-section-head", { hasText: name }).waitFor();
+    for (const name of ["Banners", "Names", "Details", "Shape"]) await panel.locator(".view-section-head", { hasText: name }).waitFor();
     for (const name of ["Layout", "Card image", "Card size"]) assert.equal(await panel.getByText(name, { exact: true }).count(), 0, `${name} is TV mode's`);
-    await section("Card options");
+    await section("Shape");
     await panel.getByText("Combine same game").waitFor();
 
     // How a card looks: Card names and Card details, sections of the menu.
-    await section("Card details");
+    await section("Details");
     await panel.getByText("Show installed", { exact: true }).waitFor();
-    await section("Card names");
+    await section("Names");
     await panel.getByRole("group", { name: "Names", exact: true }).waitFor();
     await panel.getByRole("group", { name: "Names", exact: true }).getByRole("button", { name: "Off" }).click();
     await p.locator(".layout-grid.no-names.size-large").waitFor();
