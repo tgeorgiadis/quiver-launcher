@@ -31,7 +31,7 @@ import { LIBRARY_SORTS, compareApps, isLibrarySort, type LibrarySort } from "./s
 import { keepsTab, libraryGridClass, libraryGridStyle, keptFilters, type LibraryFilters } from "./view";
 import { track } from "./telemetry";
 import { native } from "./native";
-import { CardArt, GroupBySelect, PlatformChoice, ViewOptions, openViewSection, showCardScale, useLibraryView, usePlatforms, useSidebarFits } from "./library-view";
+import { CardArt, GroupBySelect, PlatformChoice, ViewOptions, openViewSection, viewReopen, showCardScale, useLibraryView, usePlatforms, useSidebarFits } from "./library-view";
 import { PLATFORMS, forPlatforms, type Platform } from "./platforms";
 import { GROUP_COLORS, gridGroupBy, groupColor, isStack, sections, shortName, stacks, type Stack } from "./group";
 import { FiltersPanel, SidebarLayout, SidebarList } from "./library-sidebar";
@@ -797,7 +797,7 @@ export function LibraryPage({
                 {playlistMenu}
                 {addPlaylist}
                 {/* The way back to a grid or a list. */}
-                <Popover label={t`View options`} icon={<Palette size={17} />} role="group" panel="view-panel" sheet={t`View options`} sheetBeside=".library-sidebar" opener={viewOpener}>
+                <Popover label={t`View options`} icon={<Palette size={17} />} role="group" panel="view-panel" sheet={t`View options`} sheetBeside=".library-sidebar" opener={viewOpener} reopen={viewReopen}>
                   {() => <ViewOptions />}
                 </Popover>
               </div>
@@ -1008,7 +1008,14 @@ export function LibraryPage({
   const on = Object.entries(filters).filter(([key, value]) => value && applies(key)).length;
   // An empty library over apps still installed here: their section says it all.
   const nothing = items.length === 0 && !(loose.length && tab === "all" && !search && !filtering);
-  const stickyWrap = (children: ReactNode) => (view.stickySearch && !tv ? <div className="library-sticky"><div className="library-sticky-shade" aria-hidden="true" />{children}</div> : children);
+  // Always the same box, so switching Sticky search bar keeps the bar (and an open View options) mounted; off, the box lays out as if it weren't there.
+  const sticky = view.stickySearch && !tv;
+  const stickyWrap = (children: ReactNode) => (
+    <div className={sticky ? "library-sticky" : "library-unstuck"}>
+      {sticky && <div className="library-sticky-shade" aria-hidden="true" />}
+      {children}
+    </div>
+  );
   // The library under the tabs, or beside the panel.
   const body = (
     <>
@@ -1077,7 +1084,7 @@ export function LibraryPage({
               </span>
             )}
             {platformMenu}
-            <Popover label={t`View options`} icon={<><Palette size={17} /><span className="tool-label">{t({ message: "Customise library", comment: "Shown beside the View options button in the library as the pointer is over it" })}</span></>} role="group" className="tool icon-only view-options-button" panel="view-panel" sheet={t`View options`} opener={viewOpener} align="end" alignWith=".library-tools">
+            <Popover label={t`View options`} icon={<><Palette size={17} /><span className="tool-label">{t({ message: "Customise library", comment: "Shown beside the View options button in the library as the pointer is over it" })}</span></>} role="group" className="tool icon-only view-options-button" panel="view-panel" sheet={t`View options`} opener={viewOpener} reopen={viewReopen} align="end" alignWith=".library-tools">
               {() => <ViewOptions groups={narrow} />}
             </Popover>
             {!tv && (
@@ -1306,14 +1313,11 @@ export function LibraryPage({
   return (
     <TickArea shown={items.flatMap((e) => (inLibrary.has(e.id) ? [e.id] : []))} playlist={ownPlaylist}>
       <LibraryBackground />
-      {panel ? (
-        <div className="library-panelled">
-          {playlistPanel}
-          <div className="library-main">{body}</div>
-        </div>
-      ) : (
-        body
-      )}
+      {/* The same boxes either way, so moving the playlists keeps the library (and an open View options) mounted; without the panel they lay out as if they weren't there. */}
+      <div className={panel ? "library-panelled" : "library-unpanelled"}>
+        {playlistPanel}
+        <div className={panel ? "library-main" : "library-unpanelled"}>{body}</div>
+      </div>
       {/* A right-click on the tabs or the panel: move them to the other place. */}
       <Popover label={t`Playlists position`} icon={null} role="menu" opener={placeMenu} panel="group-color-menu" bare>
         {(close) => (
@@ -2007,6 +2011,7 @@ export function Popover({
   bare,
   sheet,
   sheetBeside,
+  reopen,
   children,
 }: {
   label: string;
@@ -2026,6 +2031,8 @@ export function Popover({
   sheet?: string;
   /** With `sheet`: shown beside what this selector finds around the button (the Sidebar layout's list), from the button's top, not at the window's right edge. */
   sheetBeside?: string;
+  /** Opens as it comes, when `at` was set just before (performance.now()): it takes over from one that went with the page it was on. `keys`: as if by a key. */
+  reopen?: { at: number; keys: boolean };
   /** Set to a function that opens the panel at a point on the page, its first control focused. */
   opener?: { current: ((x: number, y: number) => void) | null };
   /** Set to a function that handles Escape or Back inside the panel first (a submenu closing), true when it did. */
@@ -2122,6 +2129,11 @@ export function Popover({
     });
     return () => cancelAnimationFrame(frame);
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!reopen || performance.now() - reopen.at > 1000 || !button.current?.getClientRects().length) return;
+    reopen.at = -Infinity;
+    open(reopen.keys);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (opener)
     opener.current = (x, y) => {
       if (!at) back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;

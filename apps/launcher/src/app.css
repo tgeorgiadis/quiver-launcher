@@ -1630,6 +1630,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
  */
 .library-panelled { display: grid; grid-template-columns: clamp(200px, 18vw, 260px) minmax(0, 1fr); gap: 0 28px; align-items: start; }
 .library-main { min-width: 0; }
+.library-unpanelled { display: contents; }
 .playlist-panel {
   position: sticky; top: -12px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 96px); margin-top: -12px; padding: 12px 6px 12px 0;
   overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent;
@@ -4069,6 +4070,7 @@ body:has(.topbar .account.icon-only) .account-menu-name { display: flex; align-i
  * STUCK_BACKING to the backing's reach below the bar (10px).
  */
 /* main has 28px of padding at its top, which sticky counts from: -28px is the window's own top edge. */
+.library-unstuck { display: contents; }
 .library-sticky { position: sticky; top: -28px; z-index: 6; container-type: scroll-state; margin-top: -16px; padding-top: 16px; }
 .library-sticky-shade { position: absolute; inset: -60px calc(-1 * var(--gutter)) -10px; z-index: -1; pointer-events: none; background: linear-gradient(var(--topbar), var(--topbar)), var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 10px 18px -12px rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 0.2s ease; }
 @container scroll-state(stuck: top) { .library-sticky-shade { opacity: 1; } }
