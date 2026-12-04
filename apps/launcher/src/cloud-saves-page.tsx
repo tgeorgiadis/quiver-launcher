@@ -25,7 +25,8 @@ export const OPEN_APP = "quiver-open-app";
 const openPage = (entry: Entry) => window.dispatchEvent(new CustomEvent<Entry>(OPEN_APP, { detail: entry }));
 
 export function CloudSavesSettings() {
-  const { settings, setSettings, installs, catalog, cloudCatchUp, client, confirmSavePlaces } = useLauncher();
+  const { settings, setSettings, installs, catalog, cloudCatchUp, client, confirmSavePlaces, config } = useLauncher();
+  const android = config.os === "android";
   const account = useAccount();
   const api = account.cloudSaves;
   /** Undefined while it loads; null when the account can't be reached. */
@@ -88,7 +89,7 @@ export function CloudSavesSettings() {
       const made = await native.savesBackup(of, "manual");
       const backups = (await native.savesInfo(of))?.backups ?? [];
       const newest = made ?? backups.find((b) => b.reason !== "restore") ?? backups[0];
-      if (!newest) return t`This app has no saves on this computer yet.`;
+      if (!newest) return (android ? t`This app has no saves on this device yet.` : t`This app has no saves on this computer yet.`);
       const how = await sendBackup(of, app.entryId, newest, { api, native, manual: true });
       savesChanged(app.entryId);
       const limit = usage ? sizeLabel(usage.limit) : "";
@@ -101,7 +102,7 @@ export function CloudSavesSettings() {
     run(app, async () => {
       const of = here(app);
       const place = of && (await native.savesInfo(of))?.places.find((p) => p.exists);
-      if (!of || !place) return t`This app has no saves on this computer yet.`;
+      if (!of || !place) return (android ? t`This app has no saves on this device yet.` : t`This app has no saves on this computer yet.`);
       await native.savesOpen(of, place.template);
       return null;
     });
@@ -121,7 +122,11 @@ export function CloudSavesSettings() {
         <Trans>Cloud saves</Trans>
       </label>
       <p className="muted">
-        <Trans>While you&apos;re signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app&apos;s Saves tab has its own switch.</Trans>
+        {android ? (
+          <Trans>While you&apos;re signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app&apos;s Saves tab has its own switch.</Trans>
+        ) : (
+          <Trans>While you&apos;re signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app&apos;s Saves tab has its own switch.</Trans>
+        )}
       </p>
     </div>
   );
@@ -130,7 +135,11 @@ export function CloudSavesSettings() {
       <>
         {toggle}
         <p className="muted">
-          <Trans>Sign in to keep your saves with your Quiver account, so they follow you to another computer.</Trans>
+          {android ? (
+            <Trans>Sign in to keep your saves with your Quiver account, so they follow you to another device.</Trans>
+          ) : (
+            <Trans>Sign in to keep your saves with your Quiver account, so they follow you to another computer.</Trans>
+          )}
         </p>
       </>
     );
@@ -161,10 +170,10 @@ export function CloudSavesSettings() {
         >
           <span style={{ width: `${Math.min(100, (usage.used / usage.limit) * 100)}%` }} />
         </div>
-        <p className="muted">{t`${used} of ${limit} used. Each app keeps its newest ${keep} copies.`}</p>
+        <p className="muted">{t`${used} of ${limit} used. Each app keeps its newest ${keep} copies. If an app's saves don't work across systems, each system keeps its own ${keep}.`}</p>
         {usage.why === "paused" && (
           <p className="save-said" role="status">
-            <Trans>Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer.</Trans>
+            {android ? <Trans>Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this device.</Trans> : <Trans>Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer.</Trans>}
           </p>
         )}
         {usage.why === "suspended" && (
@@ -212,7 +221,7 @@ export function CloudSavesSettings() {
                     )}
                     {!installed && (
                       <p className="muted save-source">
-                        <Trans>This app isn&apos;t installed on this computer. Install it to restore a copy.</Trans>
+                        {android ? <Trans>This app isn&apos;t installed on this device. Install it to restore a copy.</Trans> : <Trans>This app isn&apos;t installed on this computer. Install it to restore a copy.</Trans>}
                       </p>
                     )}
                     {said?.app === app.entryId && (
@@ -281,7 +290,7 @@ export function CloudSavesSettings() {
                       )}
                       {asking === app.entryId ? (
                         <>
-                          <span className="save-note">{t`Remove every copy of ${name} from your account? Saves on your computers aren't touched.`}</span>
+                          <span className="save-note">{(android ? t`Remove every copy of ${name} from your account? Saves on your devices aren't touched.` : t`Remove every copy of ${name} from your account? Saves on your computers aren't touched.`)}</span>
                           <button className="save-button danger" disabled={busy} onClick={() => remove(app, { entryId: app.entryId })}>
                             <Trans>Remove all</Trans>
                           </button>

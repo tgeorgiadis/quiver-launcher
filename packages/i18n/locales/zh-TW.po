@@ -375,6 +375,10 @@ msgstr "{count, plural, other {將 # 個應用程式安裝到}}"
 msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this computer stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this computer stay.}}"
 msgstr "{count, plural, other {它佔用的空間最多。它的 # 個副本（{largestSize}）會從你的帳號中移除。它在這部電腦上的存檔和備份會保留。}}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this device stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this device stay.}}"
+msgstr "{count, plural, other {它佔用的空間最多。它的 # 個副本（{largestSize}）會從你的帳號中移除。它在這部裝置上的存檔和備份會保留。}}"
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "{count, plural, one {Keep your # installed app where it is, in {dir}} other {Keep your # installed apps where they are, in {dir}}}"
 msgstr "{count, plural, one {將已安裝的 # 個應用程式保留在原處：{dir}} other {將已安裝的 # 個應用程式保留在原處：{dir}}}"
@@ -768,6 +772,10 @@ msgstr ""
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} was played on this device and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
+msgstr ""
+
 #: ../../apps/launcher/src/library-tile.tsx
 msgid "{name}, {pulledLabel} was withdrawn"
 msgstr "{name}，{pulledLabel} 已撤回"
@@ -953,8 +961,8 @@ msgid "{used} of {limit} used."
 msgstr "已使用 {used}，共 {limit}。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "已使用 {used}，共 {limit}。每個應用程式保留最新的 {keep} 個副本。"
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "已使用 {used}，共 {limit}。每個應用程式保留最新的 {keep} 個副本。如果應用程式的存檔無法跨系統使用，每個系統各保留 {keep} 個。"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"
@@ -1499,6 +1507,10 @@ msgstr "所有標籤"
 msgid "Allow"
 msgstr "允許"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Allow in Android settings"
+msgstr "在 Android 設定中允許"
+
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
 msgstr "也稱為 {matched}"
@@ -1541,6 +1553,10 @@ msgstr "一個引擎將其中一個檔案標記為風險。只有一個引擎檢
 #: ../../apps/launcher/src/library-view.tsx
 msgid "An icon before each group's name. For now every group has the same one."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
+msgstr "Android 讓每個應用程式的檔案只歸它自己使用。有些應用程式會在 Android 的檔案選擇器中提供自己的資料夾：開啟選擇器的選單，找到該應用程式的名稱。如果沒有，Quiver 暫時無法備份這個應用程式的存檔。"
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
@@ -1982,6 +1998,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers."
 msgstr ""
+
+#. Settings on Android: description under the Saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
+msgstr "除了這台裝置，Quiver 還可以把你的應用程式的存檔備份保存在你的 Quiver 帳號中，這樣重新安裝後或在另一台 Android 裝置上都能取回。"
 
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -2506,6 +2527,10 @@ msgstr "選擇音樂 →"
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "選擇我的 Quiver Launcher 3 資料夾 →"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Choose save folder"
+msgstr "選擇存檔資料夾"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
 msgstr "挑選你想放進播放清單的應用程式，並依你的方式排列。你也可以分享它們，或加入別人的播放清單並保持同步。"
@@ -2692,6 +2717,10 @@ msgstr "雲端存檔"
 msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer."
 msgstr "雲端存檔適用於 Quiver 目錄中的應用程式。此應用程式的備份會保留在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this device."
+msgstr "雲端存檔適用於 Quiver 目錄中的應用程式。此應用程式的備份會保留在這部裝置上。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Cloud saves are off for {largestName}, and its copies were removed from your account."
 msgstr "已為 {largestName} 關閉雲端存檔，並已從你的帳號中移除其副本。"
@@ -2700,9 +2729,17 @@ msgstr "已為 {largestName} 關閉雲端存檔，並已從你的帳號中移除
 msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer."
 msgstr "雲端存檔目前已暫停，不會傳送新內容。備份會保留在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this device."
+msgstr "雲端存檔目前已暫停，不會傳送新內容。備份會保留在這部裝置上。"
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer."
 msgstr "雲端存檔目前已暫停，不會傳送新內容。你的副本安全無虞，這部電腦上的備份照常進行。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this device."
+msgstr "雲端存檔目前已暫停，不會傳送新內容。你的副本安全無虞，這部裝置上的備份照常進行。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are switched off for this app on its Saves tab."
@@ -2713,8 +2750,16 @@ msgid "Cloud saves are switched off in Settings. Backups stay on this computer."
 msgstr "雲端存檔已在設定中關閉。備份會保留在這部電腦上。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are switched off in Settings. Backups stay on this device."
+msgstr "雲端存檔已在設定中關閉。備份會保留在這部裝置上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Cloud saves aren't available yet. Backups stay on this computer."
 msgstr "雲端存檔尚未開放。備份會保留在這部電腦上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves aren't available yet. Backups stay on this device."
+msgstr "雲端存檔尚未開放。備份會保留在這部裝置上。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves used"
@@ -2865,6 +2910,10 @@ msgstr ""
 msgid "Couldn't get your cloud saves. The app starts with the saves on this computer."
 msgstr "無法取得你的雲端存檔。應用程式會使用這部電腦上的存檔啟動。"
 
+#: ../../apps/launcher/src/store.tsx
+msgid "Couldn't get your cloud saves. The app starts with the saves on this device."
+msgstr "無法取得你的雲端存檔。應用程式會使用這部裝置上的存檔啟動。"
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Couldn't install"
 msgstr "安裝失敗"
@@ -2895,6 +2944,10 @@ msgstr "無法連線 quiverlauncher.com。請檢查網路連線，然後重試�
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Couldn't reach your cloud saves. Backups stay on this computer for now."
 msgstr "無法連線到你的雲端存檔。備份暫時保留在這部電腦上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Couldn't reach your cloud saves. Backups stay on this device for now."
+msgstr "無法連線到你的雲端存檔。備份暫時保留在這部裝置上。"
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -3148,6 +3201,11 @@ msgstr "開發者不確定"
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "Developers mark some releases as pre-releases: early or experimental builds, such as betas and nightlies. They can bring new features sooner, but they may change how things work, break saves or settings, or leave out builds for some systems. Most players should use main releases."
 msgstr "開發者會把一些發行版本標示為預釋出版本：早期或實驗性的建置，例如測試版和每夜建置。它們可以更早帶來新功能，但可能會改變功能的運作方式、損壞存檔或設定，或不提供某些系統的建置。大多數玩家應使用正式版本。"
+
+#. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Device storage › {path}"
+msgstr "裝置儲存空間 › {path}"
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -4172,6 +4230,10 @@ msgstr "其標籤頁上的圖示"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "If {name} plays fine with it, choose I've already set it up below, and Quiver won't ask again."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "If the app saves somewhere else, choose that folder."
+msgstr "如果應用程式把存檔儲存在別處，請選擇那個資料夾。"
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "If you installed it and are happy to accept the risk, you can keep using it; otherwise, remove it and install an available release instead."
@@ -6413,6 +6475,10 @@ msgstr "使用以下方式遊玩"
 msgid "Play with the saves on this computer"
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Play with the saves on this device"
+msgstr ""
+
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Play without it"
 msgstr "不使用它繼續遊玩"
@@ -6629,6 +6695,10 @@ msgstr ""
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver 會在遊玩後、更新前和解除安裝前備份你的存檔。這台電腦上保留最新的 10 個。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
+msgstr "Quiver 會在你遊玩回來時、更新前和解除安裝前備份你的存檔。這台裝置上保留最新的 10 個。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
 msgstr "Quiver 阻止了 {installedVersion}：{blockedWhy}"
@@ -6710,6 +6780,10 @@ msgid "Quiver didn't find one in your game folders."
 msgstr "Quiver 在你的遊戲資料夾中沒有找到。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
+msgstr "Quiver 還不知道這個應用程式把存檔儲存在哪裡。如果應用程式有提供存檔資料夾，請選擇它。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
 msgstr "Quiver 還不知道此應用程式的存檔位置。遊玩一次，或選擇資料夾。"
 
@@ -6737,6 +6811,10 @@ msgstr "Quiver 沒有 {name} 的已知正常副本列表可用於比對。"
 msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this computer."
 msgstr "Quiver 已停止此帳號新增雲端存檔。備份會保留在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this device."
+msgstr "Quiver 已停止此帳號新增雲端存檔。備份會保留在這部裝置上。"
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has stopped this account adding to its cloud saves. You can still restore and remove the copies you have."
 msgstr "Quiver 已停止此帳號新增雲端存檔。你仍可恢復和移除現有的副本。"
@@ -6744,6 +6822,10 @@ msgstr "Quiver 已停止此帳號新增雲端存檔。你仍可恢復和移除�
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver has switched cloud saves off for this app. Its backups stay on this computer."
 msgstr "Quiver 已為此應用程式關閉雲端存檔。它的備份會保留在這部電腦上。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has switched cloud saves off for this app. Its backups stay on this device."
+msgstr "Quiver 已為此應用程式關閉雲端存檔。它的備份會保留在這部裝置上。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has switched cloud saves off for this app. These copies stay until you remove them."
@@ -6855,6 +6937,10 @@ msgstr "Quiver 會在 {dir} 中為它建立資料夾並開啟該資料夾。請�
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver 需要目錄才能知道它們的系統。連上網路後請再試一次。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
+msgstr "Quiver 需要你的同意才能讀取這個資料夾。Android 稱之為「所有檔案存取權」。Quiver 只把它用於你的應用程式的存檔資料夾。"
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
@@ -7103,6 +7189,10 @@ msgstr "移除主機 {name}"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Remove every copy of {name} from your account? Saves on your computers aren't touched."
 msgstr "從你的帳號中移除 {name} 的所有副本？你電腦上的存檔不受影響。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Remove every copy of {name} from your account? Saves on your devices aren't touched."
+msgstr "從你的帳號中移除 {name} 的所有副本？你裝置上的存檔不受影響。"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Remove every file in the download cache? Installed apps aren't affected."
@@ -8095,6 +8185,11 @@ msgstr "登入並同步"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "登入後可將存檔保存到你的 Quiver 帳號，換一部電腦也能繼續使用。"
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "登入後可將存檔保存到你的 Quiver 帳號，換一部裝置也能繼續使用。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "登入 Quiver"
@@ -8431,6 +8526,10 @@ msgstr "停止下載快取"
 msgid "Stop using"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Stop using this folder"
+msgstr "停止使用這個資料夾"
+
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage"
@@ -8684,6 +8783,11 @@ msgstr "Quiver 提供的 {installedVersion} 並非你安裝的檔案。"
 msgid "The app's developer sees them either way."
 msgstr "無論如何，應用程式的開發者都看得到。"
 
+#. Android: the folder an app offers in the file picker, before the player picked it
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "The app's own folder"
+msgstr "應用程式自己的資料夾"
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
 msgstr "快取已清除。"
@@ -8784,6 +8888,10 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 msgid "The newest backup of {name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then."
 msgstr "{name} 的最新備份只在這部電腦上，在有空間之前，之後的每個備份也是如此。有空間後 Quiver 會自動傳送。"
+
+#: ../../apps/launcher/src/App.tsx
+msgid "The newest backup of {name} is on this device only, and so is each one after it until there's room. Quiver sends it by itself then."
+msgstr "{name} 的最新備份只在這部裝置上，在有空間之前，之後的每個備份也是如此。有空間後 Quiver 會自動傳送。"
 
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
@@ -8982,6 +9090,10 @@ msgstr "這些舊副本已安全移動，但部分檔案當時正在使用，因
 msgid "These saves are too big for cloud saves ({max}). They're backed up on this computer only."
 msgstr "這些存檔太大，無法使用雲端存檔（{max}）。它們只備份在這部電腦上。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "These saves are too big for cloud saves ({max}). They're backed up on this device only."
+msgstr "這些存檔太大，無法使用雲端存檔（{max}）。它們只備份在這部裝置上。"
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "These saves are too big for cloud saves."
 msgstr "這些存檔太大，無法使用雲端存檔。"
@@ -9020,8 +9132,20 @@ msgid "This app has no saves on this computer yet."
 msgstr "此應用程式在這部電腦上還沒有存檔。"
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app has no saves on this device yet."
+msgstr "此應用程式在這部裝置上還沒有存檔。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "此應用程式未安裝在這部電腦上。安裝後即可恢復副本。"
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app isn't installed on this device. Install it to restore a copy."
+msgstr "此應用程式未安裝在這部裝置上。安裝後即可恢復副本。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
+msgstr "這個應用程式把存檔儲存在只有它自己能存取的位置，所以 Android 需要你選擇一次資料夾。在檔案選擇器中開啟選單，輕觸這個應用程式的名稱，然後輕觸「使用這個資料夾」。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."
@@ -9057,6 +9181,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this computer. Only restore it if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this device. Only restore it if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10039,9 +10167,18 @@ msgstr "哪些標籤"
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "登入期間，存檔備份也會保存到你的 Quiver 帳號，換一部電腦也能繼續使用。每個應用程式的「存檔」分頁都有各自的開關。"
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "登入期間，存檔備份也會保存到你的 Quiver 帳號，換一部裝置也能繼續使用。每個應用程式的「存檔」分頁都有各自的開關。"
+
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use."
+msgstr ""
+
+#. Settings on Android: description under the Cloud saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use."
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10202,6 +10339,10 @@ msgstr "你的雲端存檔已滿（{limit}）。請移除副本以騰出空間�
 msgid "Your cloud saves are full ({limit}). The newest backup is on this computer only. Remove copies here or from another app to make room."
 msgstr "你的雲端存檔已滿（{limit}）。最新備份只在這部電腦上。請移除這裡或其他應用程式的副本以騰出空間。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Your cloud saves are full ({limit}). The newest backup is on this device only. Remove copies here or from another app to make room."
+msgstr "你的雲端存檔已滿（{limit}）。最新備份只在這部裝置上。請移除這裡或其他應用程式的副本以騰出空間。"
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves stay in your account as a backup."
 msgstr ""
@@ -10219,7 +10360,19 @@ msgid "Your cloud saves were made with {madeWith} of this app, and this computer
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. Update first, then play."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this computer. Only use them if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this device. Only use them if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx

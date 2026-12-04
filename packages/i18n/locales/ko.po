@@ -375,6 +375,10 @@ msgstr "{count, plural, other {앱 #개 설치 위치}}"
 msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this computer stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this computer stay.}}"
 msgstr "{count, plural, other {가장 많은 공간을 사용하는 앱입니다. 사본 #개({largestSize})가 계정에서 삭제됩니다. 이 컴퓨터의 세이브와 백업은 그대로 유지됩니다.}}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this device stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this device stay.}}"
+msgstr "{count, plural, other {가장 많은 공간을 사용하는 앱입니다. 사본 #개({largestSize})가 계정에서 삭제됩니다. 이 기기의 세이브와 백업은 그대로 유지됩니다.}}"
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "{count, plural, one {Keep your # installed app where it is, in {dir}} other {Keep your # installed apps where they are, in {dir}}}"
 msgstr "{count, plural, other {설치된 앱 #개는 {dir}에 그대로 두기}}"
@@ -768,6 +772,10 @@ msgstr ""
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} was played on this device and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
+msgstr ""
+
 #: ../../apps/launcher/src/library-tile.tsx
 msgid "{name}, {pulledLabel} was withdrawn"
 msgstr "{name}, {pulledLabel} 철회됨"
@@ -953,8 +961,8 @@ msgid "{used} of {limit} used."
 msgstr "{limit} 중 {used} 사용 중."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "{limit} 중 {used} 사용 중. 앱마다 최신 사본 {keep}개가 보관됩니다."
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "{limit} 중 {used} 사용 중. 앱마다 최신 사본 {keep}개가 보관됩니다. 앱의 세이브가 다른 시스템에서 작동하지 않으면 시스템마다 {keep}개씩 보관됩니다."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"
@@ -1499,6 +1507,10 @@ msgstr "모든 태그"
 msgid "Allow"
 msgstr "허용"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Allow in Android settings"
+msgstr "Android 설정에서 허용"
+
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
 msgstr "다른 이름: {matched}"
@@ -1541,6 +1553,10 @@ msgstr "엔진 1개에서 파일 하나를 위험 항목으로 감지했어요. 
 #: ../../apps/launcher/src/library-view.tsx
 msgid "An icon before each group's name. For now every group has the same one."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
+msgstr "Android는 각 앱의 파일을 그 앱만 쓸 수 있게 보관합니다. 일부 앱은 Android 파일 선택기에서 자기 폴더를 제공합니다. 선택기의 메뉴를 열고 앱 이름을 찾아보세요. 이름이 없으면 Quiver는 아직 이 앱의 세이브를 백업할 수 없습니다."
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
@@ -1982,6 +1998,11 @@ msgstr ""
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers."
 msgstr ""
+
+#. Settings on Android: description under the Saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
+msgstr "이 기기 외에도 Quiver는 앱의 세이브 백업을 Quiver 계정에 보관할 수 있어, 재설치 후나 다른 Android 기기에서 다시 받을 수 있습니다."
 
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
@@ -2506,6 +2527,10 @@ msgstr "음악 선택…"
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "내 Quiver Launcher 3 폴더 선택…"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Choose save folder"
+msgstr "세이브 폴더 선택"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
 msgstr "재생 목록에 넣을 앱을 고르고 원하는 대로 정리하세요. 공유할 수도 있고, 동기화 상태로 유지되는 다른 사람의 재생 목록을 추가할 수도 있습니다."
@@ -2692,6 +2717,10 @@ msgstr "클라우드 세이브"
 msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer."
 msgstr "클라우드 세이브는 Quiver 카탈로그의 앱에 사용할 수 있습니다. 이 앱의 백업은 이 컴퓨터에 남습니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this device."
+msgstr "클라우드 세이브는 Quiver 카탈로그의 앱에 사용할 수 있습니다. 이 앱의 백업은 이 기기에 남습니다."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Cloud saves are off for {largestName}, and its copies were removed from your account."
 msgstr "{largestName}의 클라우드 세이브를 껐고, 사본을 계정에서 삭제했습니다."
@@ -2700,9 +2729,17 @@ msgstr "{largestName}의 클라우드 세이브를 껐고, 사본을 계정에�
 msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer."
 msgstr "클라우드 세이브가 잠시 일시 중지되어 새로 전송되는 것이 없습니다. 백업은 이 컴퓨터에 남습니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this device."
+msgstr "클라우드 세이브가 잠시 일시 중지되어 새로 전송되는 것이 없습니다. 백업은 이 기기에 남습니다."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer."
 msgstr "클라우드 세이브가 잠시 일시 중지되어 새로 전송되는 것이 없습니다. 사본은 안전하며, 이 컴퓨터의 백업은 계속됩니다."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this device."
+msgstr "클라우드 세이브가 잠시 일시 중지되어 새로 전송되는 것이 없습니다. 사본은 안전하며, 이 기기의 백업은 계속됩니다."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are switched off for this app on its Saves tab."
@@ -2713,8 +2750,16 @@ msgid "Cloud saves are switched off in Settings. Backups stay on this computer."
 msgstr "클라우드 세이브가 설정에서 꺼져 있습니다. 백업은 이 컴퓨터에 남습니다."
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are switched off in Settings. Backups stay on this device."
+msgstr "클라우드 세이브가 설정에서 꺼져 있습니다. 백업은 이 기기에 남습니다."
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Cloud saves aren't available yet. Backups stay on this computer."
 msgstr "클라우드 세이브는 아직 사용할 수 없습니다. 백업은 이 컴퓨터에 남습니다."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves aren't available yet. Backups stay on this device."
+msgstr "클라우드 세이브는 아직 사용할 수 없습니다. 백업은 이 기기에 남습니다."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves used"
@@ -2865,6 +2910,10 @@ msgstr ""
 msgid "Couldn't get your cloud saves. The app starts with the saves on this computer."
 msgstr "클라우드 세이브를 가져오지 못했습니다. 이 컴퓨터의 세이브로 앱을 시작합니다."
 
+#: ../../apps/launcher/src/store.tsx
+msgid "Couldn't get your cloud saves. The app starts with the saves on this device."
+msgstr "클라우드 세이브를 가져오지 못했습니다. 이 기기의 세이브로 앱을 시작합니다."
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Couldn't install"
 msgstr "설치 실패"
@@ -2895,6 +2944,10 @@ msgstr "quiverlauncher.com에 연결할 수 없어요. 연결 상태를 확인�
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Couldn't reach your cloud saves. Backups stay on this computer for now."
 msgstr "클라우드 세이브에 연결하지 못했습니다. 백업은 당분간 이 컴퓨터에 남습니다."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Couldn't reach your cloud saves. Backups stay on this device for now."
+msgstr "클라우드 세이브에 연결하지 못했습니다. 백업은 당분간 이 기기에 남습니다."
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -3148,6 +3201,11 @@ msgstr "개발자도 확실하지 않음"
 #: ../../apps/launcher/src/app-updates.tsx
 msgid "Developers mark some releases as pre-releases: early or experimental builds, such as betas and nightlies. They can bring new features sooner, but they may change how things work, break saves or settings, or leave out builds for some systems. Most players should use main releases."
 msgstr "개발자는 일부 버전을 사전 출시로 표시해요. 베타나 나이틀리 같은 초기 또는 실험적인 빌드예요. 새 기능을 더 빨리 만날 수 있지만, 작동 방식이 바뀌거나 저장 데이터나 설정이 망가지거나 일부 시스템용 빌드가 빠질 수 있어요. 대부분의 플레이어는 정식 버전을 쓰는 게 좋아요."
+
+#. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Device storage › {path}"
+msgstr "기기 저장공간 › {path}"
 
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
@@ -4172,6 +4230,10 @@ msgstr "탭 아이콘"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "If {name} plays fine with it, choose I've already set it up below, and Quiver won't ask again."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "If the app saves somewhere else, choose that folder."
+msgstr "앱이 다른 곳에 저장한다면 그 폴더를 선택하세요."
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "If you installed it and are happy to accept the risk, you can keep using it; otherwise, remove it and install an available release instead."
@@ -6413,6 +6475,10 @@ msgstr "플레이할 프로그램"
 msgid "Play with the saves on this computer"
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "Play with the saves on this device"
+msgstr ""
+
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Play without it"
 msgstr "없이 플레이"
@@ -6629,6 +6695,10 @@ msgstr ""
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver는 플레이 후, 업데이트 전, 제거 전에 세이브를 백업합니다. 이 컴퓨터에 최신 10개를 보관합니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
+msgstr "Quiver는 플레이를 마치고 돌아왔을 때, 업데이트 전, 제거 전에 세이브를 백업합니다. 이 기기에 최신 10개를 보관합니다."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
 msgstr "Quiver가 {installedVersion}을(를) 차단했어요: {blockedWhy}"
@@ -6710,6 +6780,10 @@ msgid "Quiver didn't find one in your game folders."
 msgstr "Quiver가 게임 폴더에서 찾지 못했습니다."
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
+msgstr "Quiver는 이 앱이 어디에 저장하는지 아직 모릅니다. 앱이 폴더를 제공한다면 세이브 폴더를 선택하세요."
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
 msgstr "Quiver가 아직 이 앱의 저장 위치를 모릅니다. 한 번 플레이하거나 폴더를 선택하세요."
 
@@ -6737,6 +6811,10 @@ msgstr "{name}의 정상 사본 목록이 없어서 이 사본을 확인할 수 
 msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this computer."
 msgstr "Quiver가 이 계정의 클라우드 세이브 추가를 중지했습니다. 백업은 이 컴퓨터에 남습니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this device."
+msgstr "Quiver가 이 계정의 클라우드 세이브 추가를 중지했습니다. 백업은 이 기기에 남습니다."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has stopped this account adding to its cloud saves. You can still restore and remove the copies you have."
 msgstr "Quiver가 이 계정의 클라우드 세이브 추가를 중지했습니다. 가지고 있는 사본은 계속 복원하고 삭제할 수 있습니다."
@@ -6744,6 +6822,10 @@ msgstr "Quiver가 이 계정의 클라우드 세이브 추가를 중지했습니
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver has switched cloud saves off for this app. Its backups stay on this computer."
 msgstr "Quiver가 이 앱의 클라우드 세이브를 껐습니다. 백업은 이 컴퓨터에 남습니다."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has switched cloud saves off for this app. Its backups stay on this device."
+msgstr "Quiver가 이 앱의 클라우드 세이브를 껐습니다. 백업은 이 기기에 남습니다."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has switched cloud saves off for this app. These copies stay until you remove them."
@@ -6855,6 +6937,10 @@ msgstr "Quiver가 {dir}에 폴더를 만들고 열어요. 그곳에 앱 파일�
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Quiver needs the catalog to know their system. Try again once you're online."
 msgstr "Quiver가 시스템을 알려면 카탈로그가 필요합니다. 온라인 상태에서 다시 시도하세요."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
+msgstr "Quiver가 이 폴더를 읽으려면 허용이 필요합니다. Android에서는 이를 “모든 파일 액세스”라고 부릅니다. Quiver는 앱의 세이브 폴더에만 사용합니다."
 
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
@@ -7103,6 +7189,10 @@ msgstr "콘솔 {name} 삭제"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Remove every copy of {name} from your account? Saves on your computers aren't touched."
 msgstr "계정에서 {name}의 모든 사본을 삭제할까요? 컴퓨터에 있는 세이브는 그대로 유지됩니다."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Remove every copy of {name} from your account? Saves on your devices aren't touched."
+msgstr "계정에서 {name}의 모든 사본을 삭제할까요? 기기에 있는 세이브는 그대로 유지됩니다."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Remove every file in the download cache? Installed apps aren't affected."
@@ -8095,6 +8185,11 @@ msgstr "로그인하고 동기화"
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "로그인하면 세이브를 Quiver 계정에 보관해 다른 컴퓨터에서도 이어서 쓸 수 있습니다."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "로그인하면 세이브를 Quiver 계정에 보관해 다른 기기에서도 이어서 쓸 수 있습니다."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
 msgstr "Quiver에 로그인"
@@ -8431,6 +8526,10 @@ msgstr "다운로드 캐시 중지"
 msgid "Stop using"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Stop using this folder"
+msgstr "이 폴더 사용 중지"
+
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage"
@@ -8684,6 +8783,11 @@ msgstr "Quiver가 제공하는 {installedVersion}은(는) 설치한 파일과 �
 msgid "The app's developer sees them either way."
 msgstr "앱 개발자는 어느 쪽이든 볼 수 있습니다."
 
+#. Android: the folder an app offers in the file picker, before the player picked it
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "The app's own folder"
+msgstr "앱의 자체 폴더"
+
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
 msgstr "캐시를 비웠습니다."
@@ -8784,6 +8888,10 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 msgid "The newest backup of {name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then."
 msgstr "{name}의 최신 백업은 이 컴퓨터에만 있으며, 공간이 생길 때까지 이후 백업도 마찬가지입니다. 공간이 생기면 Quiver가 자동으로 보냅니다."
+
+#: ../../apps/launcher/src/App.tsx
+msgid "The newest backup of {name} is on this device only, and so is each one after it until there's room. Quiver sends it by itself then."
+msgstr "{name}의 최신 백업은 이 기기에만 있으며, 공간이 생길 때까지 이후 백업도 마찬가지입니다. 공간이 생기면 Quiver가 자동으로 보냅니다."
 
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
@@ -8982,6 +9090,10 @@ msgstr "이 이전 사본들은 안전하게 옮겼지만, 일부 파일이 사�
 msgid "These saves are too big for cloud saves ({max}). They're backed up on this computer only."
 msgstr "이 세이브는 클라우드 세이브에 넣기에는 너무 큽니다({max}). 이 컴퓨터에만 백업됩니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "These saves are too big for cloud saves ({max}). They're backed up on this device only."
+msgstr "이 세이브는 클라우드 세이브에 넣기에는 너무 큽니다({max}). 이 기기에만 백업됩니다."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "These saves are too big for cloud saves."
 msgstr "이 세이브는 클라우드 세이브에 넣기에는 너무 큽니다."
@@ -9020,8 +9132,20 @@ msgid "This app has no saves on this computer yet."
 msgstr "이 앱은 아직 이 컴퓨터에 세이브가 없습니다."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app has no saves on this device yet."
+msgstr "이 앱은 아직 이 기기에 세이브가 없습니다."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "이 앱은 이 컴퓨터에 설치되어 있지 않습니다. 사본을 복원하려면 설치하세요."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app isn't installed on this device. Install it to restore a copy."
+msgstr "이 앱은 이 기기에 설치되어 있지 않습니다. 사본을 복원하려면 설치하세요."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
+msgstr "이 앱은 자신만 접근할 수 있는 곳에 세이브를 보관하므로, Android가 폴더를 한 번 선택해 달라고 요청합니다. 파일 선택기에서 메뉴를 열고 이 앱의 이름을 누른 다음 “이 폴더 사용”을 누르세요."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."
@@ -9057,6 +9181,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this computer. Only restore it if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this device. Only restore it if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10039,9 +10167,18 @@ msgstr "표시할 태그"
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "로그인한 동안에는 세이브 백업이 Quiver 계정에도 보관되어 다른 컴퓨터에서도 이어서 쓸 수 있습니다. 앱마다 세이브 탭에 별도의 스위치가 있습니다."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "로그인한 동안에는 세이브 백업이 Quiver 계정에도 보관되어 다른 기기에서도 이어서 쓸 수 있습니다. 앱마다 세이브 탭에 별도의 스위치가 있습니다."
+
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use."
+msgstr ""
+
+#. Settings on Android: description under the Cloud saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use."
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10202,6 +10339,10 @@ msgstr "클라우드 세이브가 가득 찼습니다({limit}). 사본을 삭제
 msgid "Your cloud saves are full ({limit}). The newest backup is on this computer only. Remove copies here or from another app to make room."
 msgstr "클라우드 세이브가 가득 찼습니다({limit}). 최신 백업은 이 컴퓨터에만 있습니다. 여기나 다른 앱에서 사본을 삭제해 공간을 확보하세요."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Your cloud saves are full ({limit}). The newest backup is on this device only. Remove copies here or from another app to make room."
+msgstr "클라우드 세이브가 가득 찼습니다({limit}). 최신 백업은 이 기기에만 있습니다. 여기나 다른 앱에서 사본을 삭제해 공간을 확보하세요."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves stay in your account as a backup."
 msgstr ""
@@ -10219,7 +10360,19 @@ msgid "Your cloud saves were made with {madeWith} of this app, and this computer
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. Update first, then play."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this computer. Only use them if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this device. Only use them if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx

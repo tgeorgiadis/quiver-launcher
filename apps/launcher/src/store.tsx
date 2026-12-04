@@ -29,7 +29,7 @@ import type { LibraryView } from "./view";
 import { nearestInterfaceSize, pageZoom } from "./zoom";
 import { setupFileText } from "./port-setup";
 import { copiesNeeded, launchCopies, portFilesFor, withWrongInput } from "./own-copy";
-import { reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn } from "./saves";
+import { reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn, savesOnComputer } from "./saves";
 import { reportMissedPrograms, startPatterns } from "./start-programs";
 import { folderBeforePlay } from "./sync-folder";
 import { beforePlay, onSent, retries, sendBackup, sendCurrent, type CloudApi, type Conflict, type ConfirmPlaces } from "./cloud-saves";
@@ -2030,13 +2030,13 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
   const cloudNow = useRef<Launcher["cloudSavesFor"]>(() => null);
   cloudNow.current = (id) => (savesOn(config.os) && !settings.cloudSavesOff && !isLocal(id) && catalog[id]?.slug ? account.cloudSaves : null);
   // The sync folder takes every app's backups, the player's own apps too, signed in or not.
-  const syncFolder = savesOn(config.os) ? settings.syncFolder : undefined;
+  const syncFolder = savesOnComputer(config.os) ? settings.syncFolder : undefined;
   /** Said once each time the launcher runs: a folder on a drive that's unplugged fails for every backup. */
   const folderFailed = useRef(false);
   /** Keeps a backup that was just made in the sync folder too. Never waited for by Play; resolves once it's there, or failed. */
   const sendToFolder = (id: string, install: Install, made: SaveBackup) => {
     const folder = forUsage.current.settings.syncFolder;
-    if (!folder || !savesOn(config.os)) return Promise.resolve();
+    if (!folder || !savesOnComputer(config.os)) return Promise.resolve();
     return native.savesFolderPut(savesOf(id, install, forUsage.current.catalog[id]), folder, made.name).then(
       () => ((folderFailed.current = false), savesChanged(id)),
       (e) => {
@@ -2095,7 +2095,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
    */
   const tellCatalog = (id: string, install: Install, backedUp: boolean) => {
     const entry = forUsage.current.catalog[id];
-    if (!entry?.slug || !telemetryChoice().enabled) return;
+    // Android's launcher finds no places by itself, and what it backs up is what staff or the player named.
+    if (!entry?.slug || !telemetryChoice().enabled || !savesOnComputer(config.os)) return;
     const of = savesOf(id, install, entry);
     const client = forUsage.current.client;
     void (backedUp ? reportSaveLocations(of, entry, { toReport: native.savesToReport, reported: native.savesReported, send: (app, report) => client.saveLocations(app, report) }) : Promise.resolve())
@@ -3399,7 +3400,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         if (!synced.go) return refuse();
         const device = synced.fetched?.device;
         if (device) setNotice(t`Your saves from ${device} were put in place. The saves that were here are backed up.`);
-        else if (synced.problem !== undefined) setNotice(synced.problem || t`Couldn't get your cloud saves. The app starts with the saves on this computer.`, { stays: true });
+        else if (synced.problem !== undefined) setNotice(synced.problem || (config.os === "android" ? t`Couldn't get your cloud saves. The app starts with the saves on this device.` : t`Couldn't get your cloud saves. The app starts with the saves on this computer.`), { stays: true });
       }
       // And with the sync folder's (sync-folder.ts), the same way, for any app and with no account.
       if (syncFolder) {
@@ -3415,7 +3416,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         else if (synced.problem !== undefined) setNotice(synced.problem || t`Couldn't get the saves in your sync folder. The app starts with the saves on this computer.`, { stays: true });
       }
       // What's in its likely save places now, to tell afterwards where it saved (saves.rs). Never in the way of playing.
-      if (savesOn(config.os)) await native.savesWatch(savesOf(id, { ...install, program }, catalog[id])).catch(() => {});
+      if (savesOnComputer(config.os)) await native.savesWatch(savesOf(id, { ...install, program }, catalog[id])).catch(() => {});
       // The catalog's programs as they are now: a fix to them reaches this app without an update.
       const patterns = program || launch?.executable ? install.executables : startPatterns(install, entry, config.os);
       const starting = setupFile ? { ...launch, setupFile } : launch;

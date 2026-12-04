@@ -53,6 +53,15 @@ it("tells which side changed since the saves last matched", () => {
   expect(decide({ hash: C, synced: null }, { hash: B })).toBe("ask");
 });
 
+it("keeps Android's copies and the computers' apart, even for saves that load anywhere", () => {
+  const copies = [copy(A, { os: "android" }), copy(B, { os: "windows" })];
+  expect(usable(copies, "android", undefined)?.hash).toBe(A);
+  expect(usable(copies, "android", true)?.hash).toBe(A);
+  expect(usable(copies, "linux", true)?.hash).toBe(B);
+  expect(usable([copy(B, { os: "windows" })], "android", true)).toBeUndefined();
+  expect(usable([copy(A, { os: "android" })], "windows", true)).toBeUndefined();
+});
+
 it("only uses a copy from another system when the app's saves load anywhere", () => {
   const copies = [copy(A, { os: "linux" }), copy(B, { os: "windows" })];
   expect(usable(copies, "windows", undefined)?.hash).toBe(B);

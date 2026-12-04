@@ -2678,7 +2678,8 @@ function Notice() {
  * either way, and is sent by itself once there's room.
  */
 function SavesFullPrompt({ onFreeUp }: { onFreeUp: () => void }) {
-  const { savesFull: id, closeSavesFull: close, catalog, installs, cloudCatchUp, setNotice } = useLauncher();
+  const { savesFull: id, closeSavesFull: close, catalog, installs, cloudCatchUp, setNotice, config } = useLauncher();
+  const android = config.os === "android";
   const account = useAccount();
   const api = account.cloudSaves;
   const [usage, setUsage] = useState<CloudUsage | null>(null);
@@ -2720,7 +2721,7 @@ function SavesFullPrompt({ onFreeUp }: { onFreeUp: () => void }) {
           <Cloud size={18} aria-hidden="true" /> <Trans>Your cloud saves are full</Trans>
         </h2>
         <p className="muted">
-          {usage ? t`${used} of ${limit} used.` : null} {t`The newest backup of ${name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then.`}
+          {usage ? t`${used} of ${limit} used.` : null} {(android ? t`The newest backup of ${name} is on this device only, and so is each one after it until there's room. Quiver sends it by itself then.` : t`The newest backup of ${name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then.`)}
         </p>
         <div className="choices">
           <button autoFocus disabled={busy} onClick={() => (close(), onFreeUp())}>
@@ -2738,10 +2739,15 @@ function SavesFullPrompt({ onFreeUp }: { onFreeUp: () => void }) {
               <span>
                 <strong>{t`Turn off cloud saves for ${largestName}`}</strong>
                 <small>
-                  {plural(count, {
-                    one: `It keeps the most. Its # copy (${largestSize}) is removed from your account. Its saves and backups on this computer stay.`,
-                    other: `It keeps the most. Its # copies (${largestSize}) are removed from your account. Its saves and backups on this computer stay.`,
-                  })}
+                  {android
+                    ? plural(count, {
+                        one: `It keeps the most. Its # copy (${largestSize}) is removed from your account. Its saves and backups on this device stay.`,
+                        other: `It keeps the most. Its # copies (${largestSize}) are removed from your account. Its saves and backups on this device stay.`,
+                      })
+                    : plural(count, {
+                        one: `It keeps the most. Its # copy (${largestSize}) is removed from your account. Its saves and backups on this computer stay.`,
+                        other: `It keeps the most. Its # copies (${largestSize}) are removed from your account. Its saves and backups on this computer stay.`,
+                      })}
                 </small>
               </span>
             </button>
@@ -2758,7 +2764,8 @@ function SavesFullPrompt({ onFreeUp }: { onFreeUp: () => void }) {
 }
 
 function SavesConflictPrompt() {
-  const { savesConflict: conflict, catalog, installs, jobs, get } = useLauncher();
+  const { savesConflict: conflict, catalog, installs, jobs, get, config } = useLauncher();
+  const android = config.os === "android";
   if (!conflict) return null;
   // Saves from a newer version than the one installed: updating first is the way that can't go wrong, when there's an update.
   const latest = catalog[conflict.entry.id];
@@ -2786,7 +2793,11 @@ function SavesConflictPrompt() {
               {folder ? (
                 <Trans>The saves in your sync folder would go in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this computer. Only use them if this is where the app saves:</Trans>
               ) : (
-                <Trans>Your cloud saves would go in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this computer. Only use them if this is where the app saves:</Trans>
+                android ? (
+                  <Trans>Your cloud saves would go in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this device. Only use them if this is where the app saves:</Trans>
+                ) : (
+                  <Trans>Your cloud saves would go in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this computer. Only use them if this is where the app saves:</Trans>
+                )
               )}
             </p>
             <SavePlaces places={conflict.places} />
@@ -2798,12 +2809,12 @@ function SavesConflictPrompt() {
                 ? t`The saves in your sync folder were made with ${madeWith} of this app, and this computer has ${have}. An older version may not be able to load them. Update first, then play.`
                 : t`The saves in your sync folder were made with ${madeWith} of this app, and this computer has ${have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab.`
               : update
-                ? t`Your cloud saves were made with ${madeWith} of this app, and this computer has ${have}. An older version may not be able to load them. Update first, then play.`
-                : t`Your cloud saves were made with ${madeWith} of this app, and this computer has ${have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab.`}
+                ? (android ? t`Your cloud saves were made with ${madeWith} of this app, and this device has ${have}. An older version may not be able to load them. Update first, then play.` : t`Your cloud saves were made with ${madeWith} of this app, and this computer has ${have}. An older version may not be able to load them. Update first, then play.`)
+                : (android ? t`Your cloud saves were made with ${madeWith} of this app, and this device has ${have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab.` : t`Your cloud saves were made with ${madeWith} of this app, and this computer has ${have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab.`)}
           </p>
         ) : (
           <p className="muted">
-            {t`${name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab.`}
+            {(android ? t`${name} was played on this device and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab.` : t`${name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab.`)}
           </p>
         )}
         <div className="choices">
@@ -2846,7 +2857,7 @@ function SavesConflictPrompt() {
           <button onClick={() => conflict.answer("here")}>
             <span>
               <strong>
-                <Trans>Play with the saves on this computer</Trans>
+                {android ? <Trans>Play with the saves on this device</Trans> : <Trans>Play with the saves on this computer</Trans>}
               </strong>
               <small>
                 {folder
@@ -2887,7 +2898,8 @@ function SavePlaces({ places }: { places: { template: string; path: string }[] }
 
 /** Restore, for a backup whose saves were in a folder this computer hasn't kept that app's saves in: the player sees the folder and says whether to go ahead. */
 function SavesPlacesPrompt() {
-  const { savesPlaces: asked } = useLauncher();
+  const { savesPlaces: asked, config } = useLauncher();
+  const android = config.os === "android";
   if (!asked) return null;
   const name = asked.name;
   return (
@@ -2897,7 +2909,7 @@ function SavesPlacesPrompt() {
           <Cloud size={18} aria-hidden="true" /> {t`Restore ${name}'s saves to this folder?`}
         </h2>
         <p className="muted">
-          <Trans>This backup&apos;s saves were in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this computer. Only restore it if this is where the app saves:</Trans>
+          {android ? <Trans>This backup&apos;s saves were in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this device. Only restore it if this is where the app saves:</Trans> : <Trans>This backup&apos;s saves were in a folder Quiver hasn&apos;t kept this app&apos;s saves in on this computer. Only restore it if this is where the app saves:</Trans>}
         </p>
         <SavePlaces places={asked.places} />
         <div className="row">
