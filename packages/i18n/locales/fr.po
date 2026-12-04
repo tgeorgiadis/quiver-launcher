@@ -1620,9 +1620,11 @@ msgstr "Icône de l'app"
 msgid "App install folders"
 msgstr ""
 
+#. Library view option, Clicking a card: opens the app's page
 #: ../../apps/launcher/src/card-menu.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 #: ../../apps/launcher/src/library-tile.tsx
+#: ../../apps/launcher/src/library-view.tsx
 msgid "App page"
 msgstr "Page de l'app"
 
@@ -2628,6 +2630,11 @@ msgstr "Effacer la recherche"
 #. Settings → Top Bar's instructions with a mouse; {options} is a key, such as O
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Click a button to show or hide it in the top bar. Drag a button to change its place, or press {options} on it, then the arrow keys and Enter. + adds a divider; drag a divider onto + to remove it."
+msgstr ""
+
+#. Library view option: what a mouse click on a library card does (open the app's page, or Play / Install)
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Clicking a card"
 msgstr ""
 
 #. Window button: close Quiver's window
@@ -6370,6 +6377,11 @@ msgstr "Jouer à {name}"
 msgid "Play {name} from Quiver once, to choose the program its setup installed."
 msgstr "Lance {name} une fois depuis Quiver pour choisir le programme que son installation a mis en place."
 
+#. Library view option, Clicking a card: plays the app, or installs it when it isn't installed
+#: ../../apps/launcher/src/library-view.tsx
+msgid "Play / Install"
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library-tile.tsx
 msgid "Play anyway"
@@ -9803,6 +9815,11 @@ msgstr "Nous recevons beaucoup de nouveaux comptes en ce moment. Réessayez dans
 #: ../../apps/launcher/src/setup.tsx
 msgid "Welcome to Quiver Launcher!"
 msgstr "Bienvenue dans Quiver Launcher !"
+
+#. Tooltip in the library's View options: Clicking a card
+#: ../../apps/launcher/src/library-view.tsx
+msgid "What a click on a card does: open its app page, or press its Play or Install button. The buttons that show on hover do the rest either way."
+msgstr ""
 
 #: ../../apps/launcher/src/old-library.tsx
 msgid "What comes over"
