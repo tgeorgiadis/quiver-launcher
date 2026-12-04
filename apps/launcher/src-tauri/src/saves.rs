@@ -114,6 +114,7 @@ const ANDROID_SHARED: [&str; 14] = ["android", "download", "downloads", "documen
 /// same folders and kinds of file `walk` leaves out, and the same most.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub struct TreeRules {
     skip_dirs: Vec<&'static str>,
     skip_dirs_with: Vec<&'static str>,
@@ -124,6 +125,7 @@ pub struct TreeRules {
     max_bytes: u64,
 }
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn tree_rules() -> TreeRules {
     TreeRules {
         skip_dirs: NOT_SAVE_DIRS.iter().chain(&BUILD_DIRS).chain(&LATER_DIRS).copied().collect(),
@@ -177,6 +179,7 @@ impl Roots {
             local_data: Some(user.join("AppData").join("Local")),
             documents: Some(user.join("Documents")),
             home: Some(user.to_path_buf()),
+            ..Default::default()
         }
     }
 }
@@ -188,11 +191,6 @@ pub struct Location {
     pub path: String,
     #[serde(default)]
     pub os: Option<Vec<String>>,
-}
-
-/// Whether a template is under one of Android's roots.
-pub fn android_template(template: &str) -> bool {
-    matches!(template.split_once('/').map_or(template, |(root, _)| root), "storage" | "picked")
 }
 
 /// The catalog's places for this system, as templates. One that isn't a path Quiver would follow is left out. A place
@@ -320,10 +318,13 @@ pub fn valid_template(template: &str) -> bool {
 
 /// Android: a place in the device's shared storage, before the player allowed Quiver all files. A fixed text, so the
 /// window can offer the switch beside it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub const FILES_ACCESS: &str = "Allow Quiver Launcher all files access so it can reach this app's saves.";
 /// Android: a place in a folder the app offers the file picker, before the player picked it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub const PICK_FIRST: &str = "Choose this app's save folder on its Saves tab first.";
 /// Android: the player took the picked folder back, or the app that offered it was removed.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub const PICK_AGAIN: &str = "Android no longer lets Quiver use this app's save folder. Choose it again on the app's Saves tab.";
 const PRIVATE: &str = "Quiver doesn't back up that folder: it holds keys or another program's own data.";
 const SHARED_FOLDER: &str = "Choose the folder this app saves in, not a folder every app shares.";
@@ -1057,6 +1058,7 @@ pub struct Tree {
 
 /// The folders inside a picked folder that hold these places' files, for copying only those: a place's own folder, or
 /// the one its file or pattern is in. Empty: none of the places is in a picked folder. One "" among them: all of it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn picked_paths(templates: &[String]) -> Vec<String> {
     let mut out: Vec<String> = templates
         .iter()
@@ -1459,7 +1461,7 @@ mod tests {
             fs::create_dir_all(&path).unwrap();
             path
         };
-        let roots = Roots { app: at("apps/Game"), data: Some(at("data")), config: Some(at("config")), local_data: Some(at("local")), documents: Some(at("home/Documents")), home: Some(at("home")) };
+        let roots = Roots { app: at("apps/Game"), data: Some(at("data")), config: Some(at("config")), local_data: Some(at("local")), documents: Some(at("home/Documents")), home: Some(at("home")), ..Default::default() };
         let store = dir.path().join("store");
         (dir, roots, store)
     }
