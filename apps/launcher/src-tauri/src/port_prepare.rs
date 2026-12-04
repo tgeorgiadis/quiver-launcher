@@ -188,15 +188,18 @@ pub fn words(step: &Step, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>, wi
 
 // ---- What it still needs ----
 
-/// The files the player must give before the step can do its work. Empty when it has run or left its files (`done`),
-/// when it isn't known how to tell (no `done`: the player may have set the port up in its own window), or when
-/// nothing is missing. Files the port calls optional aren't asked for, nor ones it downloads (`runtime`).
+/// The files the player must give before the step can do its work. Empty when it has left its files (`done`), when
+/// nothing is missing, or when it has run here and needs no more: one that keeps its copy, and one that names no files
+/// it leaves (no `done`), which is taken as set up once it has run. One with no `done` that has never run here is asked
+/// for: the game it starts is mostly what the step builds (Inhale's `--play` of a folder only the step makes), and a
+/// player who set the port up in its own window says so in the question ("I've already set it up").
+/// Files the port calls optional aren't asked for, nor ones it downloads (`runtime`).
 pub fn missing(data_dir: &Path, m: &Manifest, app_dir: &Path, inputs: &BTreeMap<String, PathBuf>) -> Vec<Ask> {
     let Some(step) = step(m) else { return Vec::new() };
     let done = done(m);
-    let all_there = done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()));
+    let all_there = !done.is_empty() && done.iter().all(|p| crate::port_config::host_path(p, app_dir, false).is_some_and(|p| p.exists()));
     // One that keeps its copy builds again without it, once it has had it.
-    if done.is_empty() || all_there || (step.keeps_copy && ran_before(data_dir, app_dir)) {
+    if all_there || ((step.keeps_copy || done.is_empty()) && ran_before(data_dir, app_dir)) {
         return Vec::new();
     }
     port_inputs::missing(m, &inputs_used(&step), inputs)
@@ -614,8 +617,24 @@ mod tests {
             ))
         };
         assert_eq!(ids(&poki(r#","done":["{install}/ready"]"#), &[]), ["game", "update", "keys"]);
-        // No way to tell it's done: the player may have set it up in its own window.
-        assert!(ids(&poki(""), &[]).is_empty());
+        // No files to tell it's done by: asked for until it has run here, then taken as set up.
+        assert_eq!(ids(&poki(""), &[]), ["game", "update", "keys"]);
+        let other = tempfile::tempdir().unwrap();
+        record(other.path(), &poki(""), app, &inputs(&[("game", "/d/g.xci")]));
+        assert!(missing(other.path(), &poki(""), app, &BTreeMap::new()).is_empty());
+        // As Inhale's: the older `game` at the top, a file or a folder, and a start that plays what the step builds.
+        let inhale = manifest(
+            r#"{"format":1,"game":{"kind":"iso_or_folder","label":"Your copy","check":{"nup_build_id":"395fc326"}},
+            "start":{"program":["game.exe"],"args":["--play","{install}/Inhale"]},
+            "prepare":{"program":["game.exe"],"args":["--cli","--prepare","--game","{game}","--out","{install}/Inhale"],"version":"v0.7.0"}}"#,
+        );
+        let asked = missing(data.path(), &inhale, app, &BTreeMap::new());
+        assert_eq!(asked.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["game"]);
+        assert!(asked[0].or_folder);
+        let copy = inputs(&[("game", "/d/kirby.nup")]);
+        assert!(missing(data.path(), &inhale, app, &copy).is_empty());
+        let (args, _) = words(&needed(data.path(), &inhale, app, &copy).expect("runs with the copy"), app, &copy, false);
+        assert_eq!(args[..4], ["--cli", "--prepare", "--game", "/d/kirby.nup"]);
         // Only a folder will do.
         let m = manifest(r#"{"format":1,"inputs":[{"id":"game","formats":[{"type":"folder"}]}],"prepare":{"program":"game.exe","args":["{input:game}"],"done":["{install}/ready"]}}"#);
         assert!(missing(data.path(), &m, app, &BTreeMap::new())[0].folder);
