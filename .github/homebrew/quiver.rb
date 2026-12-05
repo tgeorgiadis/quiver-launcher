@@ -1,4 +1,4 @@
-cask "quiver-launcher" do
+cask "quiver" do
   os macos: "universal.dmg", linux: "amd64.AppImage"
 
   version "4.2.0"

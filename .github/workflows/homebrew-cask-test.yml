@@ -24,15 +24,15 @@ jobs:
           brew update
           brew tap-new --no-git local/test
           brew trust local/test
-          cp .github/homebrew/quiver-launcher.rb "$(brew --repository local/test)/Casks/"
+          cp .github/homebrew/quiver.rb "$(brew --repository local/test)/Casks/"
       - name: brew style
-        run: brew style --cask local/test/quiver-launcher || { brew style --fix --cask local/test/quiver-launcher; cat "$(brew --repository local/test)/Casks/quiver-launcher.rb"; exit 1; }
+        run: brew style --cask local/test/quiver || { brew style --fix --cask local/test/quiver; cat "$(brew --repository local/test)/Casks/quiver.rb"; exit 1; }
       - name: brew audit --online
-        run: brew audit --cask --online local/test/quiver-launcher
+        run: brew audit --cask --online local/test/quiver
       - name: brew audit --new
-        run: brew audit --cask --new local/test/quiver-launcher
+        run: brew audit --cask --new local/test/quiver
       - name: brew install
-        run: HOMEBREW_NO_INSTALL_FROM_API=1 brew install --cask local/test/quiver-launcher
+        run: HOMEBREW_NO_INSTALL_FROM_API=1 brew install --cask local/test/quiver
       - name: Check installed app (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -42,7 +42,7 @@ jobs:
       - name: Check installed app (Linux)
         if: runner.os == 'Linux'
         run: |
-          brew list --cask local/test/quiver-launcher
+          brew list --cask local/test/quiver
           ls -la ~/Applications ~/.local/share/applications 2>/dev/null || true
       - name: brew uninstall
-        run: brew uninstall --cask local/test/quiver-launcher
+        run: brew uninstall --cask local/test/quiver
