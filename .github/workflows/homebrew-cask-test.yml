@@ -25,7 +25,7 @@ jobs:
           brew tap-new --no-git local/test
           cp .github/homebrew/quiver-launcher.rb "$(brew --repository local/test)/Casks/"
       - name: brew style
-        run: brew style --cask local/test/quiver-launcher
+        run: brew style --cask local/test/quiver-launcher || { brew style --fix --cask local/test/quiver-launcher; cat "$(brew --repository local/test)/Casks/quiver-launcher.rb"; exit 1; }
       - name: brew audit --online
         run: brew audit --cask --online local/test/quiver-launcher
       - name: brew audit --new
