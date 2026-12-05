@@ -1788,6 +1788,10 @@ export const appRef = (id: string, slug: string) => ({
 /** An app being played, as usage data names it: a catalog app with its version too; one the player added stays named only by kind. */
 export const playedRef = (ref: ReturnType<typeof appRef>, version: string) => ({ ...ref, version: ref.slug ? version : null });
 
+/** How long after the page's listeners are set Quiver asks for a session Android closed it during. */
+const PLAYED_ASK_SOON_MS = 500;
+/** How long it waits for the account's cloud saves before asking all the same. */
+const PLAYED_ASK_AFTER_MS = 8000;
 /** How long after starting usage data counts what's in the library. */
 const USAGE_COUNTED_AFTER_MS = 20_000;
 
@@ -2163,6 +2167,23 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       void prepareOff.then((stop) => stop());
     };
   }, []);
+  // Android often closes Quiver behind the app it started, so the Quiver that opens when the player comes back never
+  // saw it start. It asks for that session once (native.playedWhileClosed), which comes as onAppClosed above: its play
+  // time is counted and its saves are backed up. Asked once the account's cloud saves are known, so the backup is sent
+  // there too, or after a while without them.
+  const askedPlayed = useRef(false);
+  const cloudKnown = Boolean(account.cloudSaves);
+  useEffect(() => {
+    if (config.os !== "android" || askedPlayed.current) return;
+    const ask = setTimeout(
+      () => {
+        askedPlayed.current = true;
+        void native.playedWhileClosed().catch(() => {});
+      },
+      cloudKnown ? PLAYED_ASK_SOON_MS : PLAYED_ASK_AFTER_MS,
+    );
+    return () => clearTimeout(ask);
+  }, [cloudKnown]);
   // On Android a player can remove an app in the system's settings, which Quiver isn't told about. Checked when Quiver
   // comes back into view, so its card offers Install rather than a Play that can only fail.
   const forAndroid = useRef({ installs, jobs });

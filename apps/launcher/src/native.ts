@@ -448,6 +448,11 @@ export const native = {
   setDiscordPresence: (enabled: boolean, texts: { idle: string; button: string }) => invoke<void>("set_discord_presence", { enabled, texts }),
   /** An app started with an id has closed, after running this long; one a shortcut started says how it ended. */
   onAppClosed: (handler: (p: Closed) => void) => listen<Closed>("app-closed", (e) => handler(e.payload)),
+  /**
+   * Android: asks for the app the last run of Quiver started, when Android closed that run before the player came
+   * back. It comes as `onAppClosed`, once. Nothing comes elsewhere.
+   */
+  playedWhileClosed: () => invoke<void>("played_while_closed"),
   /** An app the launcher started closed with an error right after starting, or crashed (game_log.rs). */
   onAppFailed: (handler: (p: GameFailure) => void) => listen<GameFailure>("app-failed", (e) => handler(e.payload)),
   /** The end of what an app (by its id) last wrote as it ran, for a report of it; empty when it wrote nothing. */
