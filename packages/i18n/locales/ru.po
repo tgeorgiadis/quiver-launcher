@@ -1582,6 +1582,10 @@ msgstr ""
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr "Android не даёт другим приложениям доступ к файлам приложения. Некоторые приложения предлагают свою папку в окне выбора файлов Android: откройте его меню и найдите название приложения. Если его там нет, Quiver пока не может создавать копии сохранений этого приложения."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android only lets Quiver back up this app's saves after you pick its folder once. Just pick the app's folder. Quiver finds the saves inside it."
+msgstr "Android разрешает Quiver делать копии сохранений этого приложения только после того, как вы один раз выберете его папку. Просто выберите папку приложения. Quiver сам найдёт в ней сохранения."
+
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
 msgstr "Объявление"
@@ -8780,10 +8784,27 @@ msgstr "Теги"
 msgid "Tall"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap “Use this folder” straight away, without opening any folder."
+msgstr "Сразу нажмите «Использовать эту папку», не открывая никаких папок."
+
+#. Android file picker step. {pickName} is the app's name as the picker's side menu lists it, like Dusklight
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap {pickName}."
+msgstr "Нажмите {pickName}."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap ☰ at the top left."
+msgstr "Нажмите ☰ вверху слева."
+
 #. Settings → Top Bar's instructions on a touch screen
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap Choose save folder."
+msgstr "Нажмите «Выбрать папку сохранений»."
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Tell others how it ran after following the setup."
@@ -9292,10 +9313,6 @@ msgstr "Это приложение не установлено на этом к
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this device. Install it to restore a copy."
 msgstr "Это приложение не установлено на этом устройстве. Установите его, чтобы восстановить копию."
-
-#: ../../apps/launcher/src/saves-tab.tsx
-msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr "Это приложение хранит сохранения там, куда есть доступ только у него, поэтому Android просит один раз выбрать папку. В окне выбора файлов откройте меню, нажмите название этого приложения, затем «Использовать эту папку»."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

@@ -1581,6 +1581,10 @@ msgstr "An icon before each group's name. For now every group has the same one."
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android only lets Quiver back up this app's saves after you pick its folder once. Just pick the app's folder. Quiver finds the saves inside it."
+msgstr "Android only lets Quiver back up this app's saves after you pick its folder once. Just pick the app's folder. Quiver finds the saves inside it."
+
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
 msgstr "Announcement"
@@ -8779,10 +8783,27 @@ msgstr "Tags"
 msgid "Tall"
 msgstr "Tall"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap “Use this folder” straight away, without opening any folder."
+msgstr "Tap “Use this folder” straight away, without opening any folder."
+
+#. Android file picker step. {pickName} is the app's name as the picker's side menu lists it, like Dusklight
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap {pickName}."
+msgstr "Tap {pickName}."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap ☰ at the top left."
+msgstr "Tap ☰ at the top left."
+
 #. Settings → Top Bar's instructions on a touch screen
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
 msgstr "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap Choose save folder."
+msgstr "Tap Choose save folder."
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Tell others how it ran after following the setup."
@@ -9291,10 +9312,6 @@ msgstr "This app isn't installed on this computer. Install it to restore a copy.
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this device. Install it to restore a copy."
 msgstr "This app isn't installed on this device. Install it to restore a copy."
-
-#: ../../apps/launcher/src/saves-tab.tsx
-msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

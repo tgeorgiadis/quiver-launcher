@@ -1582,6 +1582,10 @@ msgstr ""
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr "Android tiene i file di ogni app riservati all'app stessa. Alcune app offrono la propria cartella nel selettore di file di Android: apri il suo menu e cerca il nome dell'app. Se non c'è, Quiver non può ancora eseguire il backup dei salvataggi di questa app."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android only lets Quiver back up this app's saves after you pick its folder once. Just pick the app's folder. Quiver finds the saves inside it."
+msgstr "Android permette a Quiver di salvare una copia dei salvataggi di questa app solo dopo che ne hai scelto la cartella una volta. Scegli semplicemente la cartella dell'app. Quiver trova i salvataggi al suo interno."
+
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
 msgstr "Annuncio"
@@ -8780,10 +8784,27 @@ msgstr "Tag"
 msgid "Tall"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap “Use this folder” straight away, without opening any folder."
+msgstr "Tocca subito “Usa questa cartella”, senza aprire nessuna cartella."
+
+#. Android file picker step. {pickName} is the app's name as the picker's side menu lists it, like Dusklight
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap {pickName}."
+msgstr "Tocca {pickName}."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap ☰ at the top left."
+msgstr "Tocca ☰ in alto a sinistra."
+
 #. Settings → Top Bar's instructions on a touch screen
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap Choose save folder."
+msgstr "Tocca Scegli cartella dei salvataggi."
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Tell others how it ran after following the setup."
@@ -9292,10 +9313,6 @@ msgstr "Questa app non è installata su questo computer. Installala per ripristi
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this device. Install it to restore a copy."
 msgstr "Questa app non è installata su questo dispositivo. Installala per ripristinare una copia."
-
-#: ../../apps/launcher/src/saves-tab.tsx
-msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr "Questa app tiene i salvataggi dove solo lei può arrivare, quindi Android ti chiede di scegliere la cartella una volta. Nel selettore di file, apri il menu, tocca il nome di questa app, poi “Usa questa cartella”."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

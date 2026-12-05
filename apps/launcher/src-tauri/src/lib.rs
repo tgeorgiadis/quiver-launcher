@@ -606,7 +606,12 @@ async fn launch(
         let _ = (preferred, wine, program, launch, presence);
         let package = android::package(&app_dir(&data, &folder, dir)?).ok_or("This app has no Android version installed. Get its Android download to play it here.")?;
         android::launch(&package)?;
-        // Its play time: until the player comes back to Quiver.
+        // Its play time: until the player comes back to Quiver. Kept on disk too: Android often closes Quiver behind
+        // the app it started, and the Quiver that opens next has to hear of it (`played_while_closed`).
+        match &id {
+            Some(id) => { let _ = std::fs::write(playing_file(&data), playing_record(id, now_secs())); }
+            None => { let _ = std::fs::remove_file(playing_file(&data)); }
+        }
         *app.state::<Playing>().0.lock().unwrap() = id.map(|id| (id, std::time::Instant::now()));
         Ok(())
     }
@@ -1482,6 +1487,85 @@ async fn saves_reported(data: State<'_, Data>, of: SavesOf, places: Vec<String>)
 #[cfg(target_os = "android")]
 #[derive(Default)]
 struct Playing(std::sync::Mutex<Option<(String, std::time::Instant)>>);
+
+/// Where Android's Quiver notes the app it started, for the Quiver that opens after Android closed this one.
+#[cfg(target_os = "android")]
+fn playing_file(data: &Data) -> PathBuf {
+    data.0.join("playing.json")
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// The note of an app started at `started` (seconds since 1970).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn playing_record(id: &str, started: u64) -> String {
+    serde_json::json!({ "id": id, "started": started }).to_string()
+}
+
+/// A session longer than this isn't counted as play time: the note was left behind, by a restart of the device, say.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+const LONGEST_SESSION_SECS: u64 = 12 * 60 * 60;
+
+/// The session a note tells of, read at `now`; none when it isn't a note. Its saves are still looked at when the time
+/// can't be trusted, with no play time counted.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn played_from(record: &str, now: u64) -> Option<Played> {
+    let note: serde_json::Value = serde_json::from_str(record).ok()?;
+    let id = note.get("id")?.as_str().filter(|id| !id.is_empty())?.to_string();
+    let seconds = note.get("started").and_then(|s| s.as_u64()).and_then(|started| now.checked_sub(started)).filter(|s| *s <= LONGEST_SESSION_SECS).unwrap_or(0);
+    Some(Played { id, seconds })
+}
+
+#[cfg(test)]
+mod played_tests {
+    use super::*;
+
+    #[test]
+    fn a_note_of_a_started_app_tells_how_long_it_ran() {
+        let played = played_from(&playing_record("dusklight", 1_000), 1_600).unwrap();
+        assert_eq!((played.id.as_str(), played.seconds), ("dusklight", 600));
+    }
+
+    #[test]
+    fn a_note_left_behind_counts_no_play_time_but_still_names_the_app() {
+        // Read a day later, or with the clock set back: the saves are looked at, no hours are made up.
+        assert_eq!(played_from(&playing_record("a", 1_000), 1_000 + LONGEST_SESSION_SECS + 1).unwrap().seconds, 0);
+        assert_eq!(played_from(&playing_record("a", 1_000), 900).unwrap().seconds, 0);
+        assert_eq!(played_from(r#"{"id":"a"}"#, 900).unwrap().seconds, 0);
+    }
+
+    #[test]
+    fn what_isnt_a_note_tells_nothing() {
+        assert!(played_from("", 10).is_none());
+        assert!(played_from("{}", 10).is_none());
+        assert!(played_from(r#"{"id":""}"#, 10).is_none());
+    }
+}
+
+/// Android: tells the page of the app this Quiver's last run started, when Android closed that run before the player
+/// came back, so its play time is counted and its saves are backed up all the same. The page asks once it listens.
+/// Elsewhere Quiver stays open behind the app, so there's nothing to tell.
+#[tauri::command]
+fn played_while_closed(app: tauri::AppHandle, data: State<'_, Data>) {
+    #[cfg(target_os = "android")]
+    {
+        // Still open since it started the app: coming back tells of it (RunEvent::Resumed).
+        if app.state::<Playing>().0.lock().unwrap().is_some() {
+            return;
+        }
+        let file = playing_file(&data);
+        let Ok(record) = std::fs::read_to_string(&file) else { return };
+        let _ = std::fs::remove_file(&file);
+        if let Some(played) = played_from(&record, now_secs()) {
+            let _ = app.emit("app-closed", played);
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = (app, data);
+}
 
 /// The app's icon, saved for shortcuts; none if it can't be fetched.
 async fn shortcut_icon(data: &Data, request: &shortcut::ShortcutRequest) -> Option<PathBuf> {
@@ -3931,7 +4015,8 @@ pub fn run() {
             gamepad::controllers,
             gamepad::page_focus,
             gamepad::controller_labels,
-            links::take_links
+            links::take_links,
+            played_while_closed
         ])
         .build(tauri::generate_context!())
         .expect("error while running Quiver Launcher")
@@ -3955,6 +4040,7 @@ pub fn run() {
             #[cfg(target_os = "android")]
             if let tauri::RunEvent::Resumed | tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Resumed, .. } = _event {
                 if let Some((id, started)) = _app.state::<Playing>().0.lock().unwrap().take() {
+                    let _ = std::fs::remove_file(playing_file(&_app.state::<Data>()));
                     let _ = _app.emit("app-closed", Played { id, seconds: started.elapsed().as_secs() });
                 }
             }

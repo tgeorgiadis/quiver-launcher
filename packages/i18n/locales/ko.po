@@ -1582,6 +1582,10 @@ msgstr ""
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr "Android는 각 앱의 파일을 그 앱만 쓸 수 있게 보관합니다. 일부 앱은 Android 파일 선택기에서 자기 폴더를 제공합니다. 선택기의 메뉴를 열고 앱 이름을 찾아보세요. 이름이 없으면 Quiver는 아직 이 앱의 세이브를 백업할 수 없습니다."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android only lets Quiver back up this app's saves after you pick its folder once. Just pick the app's folder. Quiver finds the saves inside it."
+msgstr "Android는 이 앱의 폴더를 한 번 선택한 뒤에만 Quiver가 세이브를 백업하도록 허용합니다. 앱의 폴더만 선택하세요. 그 안의 세이브는 Quiver가 찾습니다."
+
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
 msgstr "공지"
@@ -8780,10 +8784,27 @@ msgstr "태그"
 msgid "Tall"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap “Use this folder” straight away, without opening any folder."
+msgstr "폴더를 열지 말고 바로 “이 폴더 사용”을 누르세요."
+
+#. Android file picker step. {pickName} is the app's name as the picker's side menu lists it, like Dusklight
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap {pickName}."
+msgstr "{pickName}을(를) 누르세요."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap ☰ at the top left."
+msgstr "왼쪽 위의 ☰를 누르세요."
+
 #. Settings → Top Bar's instructions on a touch screen
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap Choose save folder."
+msgstr "세이브 폴더 선택을 누르세요."
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Tell others how it ran after following the setup."
@@ -9292,10 +9313,6 @@ msgstr "이 앱은 이 컴퓨터에 설치되어 있지 않습니다. 사본을 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this device. Install it to restore a copy."
 msgstr "이 앱은 이 기기에 설치되어 있지 않습니다. 사본을 복원하려면 설치하세요."
-
-#: ../../apps/launcher/src/saves-tab.tsx
-msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr "이 앱은 자신만 접근할 수 있는 곳에 세이브를 보관하므로, Android가 폴더를 한 번 선택해 달라고 요청합니다. 파일 선택기에서 메뉴를 열고 이 앱의 이름을 누른 다음 “이 폴더 사용”을 누르세요."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."

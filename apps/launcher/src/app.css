@@ -705,6 +705,7 @@ main.app-main { padding: 0 0 40px; }
 .save-source, .save-said { margin: 0; }
 .save-said { font-size: 13px; }
 .save-said.error { color: var(--red-text); }
+.save-steps { padding-left: 20px; margin-top: 6px; display: grid; gap: 2px; }
 /* A backup that looks like more than saves: what it is and what to do, above Choose folder. */
 .save-look { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: var(--field); }
 /* Settings, Cache (cache-page.tsx): a mode's storage warning, the room used, the folder and what's under way. */
