@@ -206,11 +206,32 @@ describe("what the port's own setup step needs", () => {
     expect(copiesNeeded(undefined, never, "windows").map((f) => f.id)).toEqual(["port-dlc"]);
   });
 
+  it("takes the kinds of file the installed port takes, over a catalog entry from a release that took fewer", () => {
+    const game: SetupFile = { id: "game", portInput: "game", label: "Skyward Sword HD", prompt: "Your base game as an .nsp.", extensions: ["nsp"], accepted: [], crc32: [{ value: "0d5d486c" }] };
+    const entry = { launcher: { setupFiles: [game] } } as unknown as Parameters<typeof setupFiles>[0];
+    const [asked] = portFilesFor(entry, {}, [missing("game", { orFolder: true, extensions: ["nsp", "xci"] })]);
+    expect(asked).toEqual({ ...game, extensions: ["nsp", "xci"], orFolder: true, required: true });
+    // Only a folder: the catalog's kinds of file go.
+    const [folder] = portFilesFor(entry, {}, [missing("game", { folder: true, extensions: [] })]);
+    expect(folder).toMatchObject({ kind: "folder", label: "Skyward Sword HD" });
+    expect(folder.orFolder).toBeUndefined();
+    // Any file, as far as the port says: the catalog's kinds stay.
+    expect(portFilesFor(entry, {}, [missing("game", { extensions: [] })])[0]).toEqual({ ...game, required: true });
+  });
+
+  it("takes the player at their word that they set the port up in its own window", () => {
+    // Play then starts the port as opening it from its folder would, which finds that setup (port_prepare.rs `set_up`).
+    const portFiles = portFilesFor(undefined, {}, [missing("game")]);
+    const said = { portFiles, copies: { "port-game": { path: "", yours: true as const, at: 1 } } };
+    expect(copiesNeeded(undefined, said, "windows")).toEqual([]);
+    expect(launchCopies(undefined, said)).toEqual([]);
+  });
+
   it("uses the catalog's own words and choice, and asks for one the catalog calls optional", () => {
     const update: SetupFile = { id: "up", portInput: "update", label: "Update 4.0.0", required: false, accepted: [] };
     const entry = { launcher: { setupFiles: [update] } } as unknown as Parameters<typeof setupFiles>[0];
     const portFiles = portFilesFor(entry, {}, [missing("update")]);
-    expect(copiesNeeded(entry, { portFiles }, "windows")).toEqual([{ ...update, required: true }]);
+    expect(copiesNeeded(entry, { portFiles }, "windows")).toEqual([{ ...update, required: true, extensions: ["nsp"] }]);
     expect(setupFiles(entry, "windows", { portFiles })).toHaveLength(1);
     expect(launchCopies(entry, { portFiles, copies: { up: copy } })).toEqual([{ portInput: "update", path: "D:/g.nsp" }]);
   });

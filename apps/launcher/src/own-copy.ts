@@ -38,10 +38,19 @@ export function portFilesFor(entry: Pick<Entry, "launcher"> | undefined, install
   return [...given, ...missing.map((m) => portFile(entry, m))];
 }
 
-/** A file the port asks for, in the catalog's words when it has it. */
+/**
+ * A file the port asks for, in the catalog's words when it has it. Which kinds of file or folder will do is the
+ * port's to say, as its file belongs to the release installed: the catalog's entry may be from a release that took fewer.
+ */
 function portFile(entry: Pick<Entry, "launcher"> | undefined, input: MissingInput): SetupFile {
   const known = entry?.launcher?.setupFiles?.find((f) => f.portInput === input.id);
-  if (known) return { ...known, required: true };
+  if (known) {
+    const { kind: _kind, orFolder: _orFolder, ...words } = known;
+    const kinds = input.folder ? { kind: "folder" as const } : { ...(input.orFolder ? { orFolder: true } : {}), ...(input.extensions.length ? { extensions: input.extensions } : {}) };
+    // One the port takes any file for keeps the catalog's kinds.
+    const same = !input.folder && !input.orFolder && !input.extensions.length;
+    return { ...(same ? known : words), ...kinds, required: true };
+  }
   const { label, help } = input;
   const short = label.length > 80 ? `${label.slice(0, 79).replace(/\s+\S*$/, "")}…` : label;
   return {

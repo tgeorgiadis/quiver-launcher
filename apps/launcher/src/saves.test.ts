@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@quiverlauncher/api";
-import { onSavesChanged, reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn } from "./saves";
+import { onSavesChanged, reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn, savesOnComputer } from "./saves";
 
 it("names an installed app for the saves commands", () => {
   const entry = {
@@ -23,8 +23,9 @@ it("names an app the player added, which has no catalog entry", () => {
   expect(savesOf("github:owner/repo", { folder: "repo", dir: "/games/repo", version: "" })).toEqual({ id: "github:owner/repo", folder: "repo", dir: "/games/repo", wine: false, locations: [], names: ["repo"] });
 });
 
-it("is for desktops", () => {
-  expect(["windows", "linux", "macos", "android", "ios"].map(savesOn)).toEqual([true, true, true, false, false]);
+it("is for the computers and Android, and the sync folder for the computers alone", () => {
+  expect(["windows", "linux", "macos", "android", "ios"].map(savesOn)).toEqual([true, true, true, true, false]);
+  expect(["windows", "linux", "macos", "android", "ios"].map(savesOnComputer)).toEqual([true, true, true, false, false]);
 });
 
 it("tells an open Saves tab about a new backup until it stops listening", () => {

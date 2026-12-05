@@ -558,8 +558,10 @@ fn target(data: &Data, folder: &str, dir: Option<String>, preferred: &[String], 
     let windows_paths = OS == "linux" && (program != exe || steam_proton);
     let (mut copy_args, mut copy_env) = launch::copy_words(copies, windows_paths);
     // Then what the port's own setup file starts its program with (port_setup.rs).
+    // Not while its own setup step hasn't done its work here (skipped, failed, or done in the port's own window): then
+    // it starts as opening it from its folder would, and its own window takes the player through it.
     let words = app_folder.as_deref().filter(|_| !plain).and_then(|d| {
-        let m = port_setup::read(d, setup_file)?;
+        let m = port_setup::read(d, setup_file).filter(|m| port_prepare::set_up(&data.0, m, d))?;
         Some(port_setup::start_words(&m, d, &exe, windows_paths, &port_config::picks(&data.0, d)))
     });
     if let Some(words) = words {
@@ -658,7 +660,7 @@ fn start(
     // The values the port's own setup file asks for in its settings files (port_config.rs), before it reads them. Not
     // under a copy already running, which may be writing them itself.
     if let Some(d) = app_folder.as_deref().filter(|_| !already) {
-        if let Some(m) = port_setup::read(d, launch.setup_file.as_deref()).filter(|m| port_setup::starts(m, d, &target.exe)) {
+        if let Some(m) = port_setup::read(d, launch.setup_file.as_deref()).filter(|m| port_setup::starts(m, d, &target.exe) && port_prepare::set_up(&data.0, m, d)) {
             let game = launch::port_inputs(&launch.copies).remove("game");
             port_config::at_start(&m, d, OS == "linux" && (target.program != target.exe || target.steam_proton), game.as_deref());
         }
@@ -800,6 +802,24 @@ struct SavesInfo {
     anywhere: bool,
     /// Signs that the places hold more than saves (saves::looks), for the tab to ask about.
     look: Option<saves::Look>,
+    /// Android only: what stands between Quiver and the app's saves.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    device: Option<SavesDevice>,
+}
+
+/// How an Android app's saves are reached, for its Saves tab. Android keeps an app's files from other apps, so the
+/// player allows one of two things: all files access, for places in the device's shared storage, or a folder they
+/// pick in Android's file picker.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+struct SavesDevice {
+    /// A place is in shared storage and Quiver may not read it yet.
+    needs_files: bool,
+    /// A place is in the folder the app offers the file picker, and none is picked, or Android took it back.
+    needs_pick: bool,
+    /// The picked folder's name.
+    picked: Option<String>,
 }
 
 /// One backup or restore at a time, so two never read and write the same saves.
@@ -830,8 +850,64 @@ fn wine_user(data: &Data, of: &SavesOf) -> Option<PathBuf> {
 
 /// Where an app's save roots are on this computer, its backups, and the system its saves are for.
 fn saves_at(data: &Data, of: &SavesOf) -> Result<(saves::Roots, PathBuf, &'static str), String> {
-    let app = app_dir(data, &of.folder, of.dir.clone())?;
     let store = data.0.join("saves").join(saves::store_name(&of.id));
+    // An Android app's files are Android's: only shared storage and a folder the player picked can be reached.
+    #[cfg(target_os = "android")]
+    {
+        let storage = android::files_access().ok().filter(|a| a.granted).map(|a| PathBuf::from(a.storage)).filter(|p| p.is_absolute());
+        let tree = saves::state(&store).tree;
+        let picked = tree.as_ref().map(|_| store.join(PICKED));
+        return Ok((saves::Roots { storage, picked, picked_of: tree.map(|t| t.uri), ..Default::default() }, store, OS));
+    }
+    #[cfg(not(target_os = "android"))]
+    saves_at_computer(data, of, store)
+}
+
+/// Quiver's copy of the save files in the folder the player picked for an app (Android), beside its backups.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+const PICKED: &str = "picked";
+
+/// Android: makes an app's save places readable before anything reads them. A place Quiver may not reach is an error,
+/// never a place with no saves in it: an unreadable folder must not look empty, or a backup would be put over it.
+/// The picked folder's save files are copied to Quiver's own copy of them, which is what the places resolve to.
+#[allow(unused_variables)]
+fn saves_reach(store: &Path, state: &saves::State, places: &[String]) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        if places.iter().any(|t| t.starts_with("storage/")) && !android::files_access().is_ok_and(|a| a.granted) {
+            return Err(saves::FILES_ACCESS.into());
+        }
+        let paths = saves::picked_paths(places);
+        if !paths.is_empty() {
+            let tree = state.tree.as_ref().ok_or(saves::PICK_FIRST)?;
+            if !android::tree_held(&tree.uri) {
+                return Err(saves::PICK_AGAIN.into());
+            }
+            let mirror = android::Mirror { uri: &tree.uri, dir: store.join(PICKED).to_string_lossy().into_owned(), paths, rules: saves::tree_rules() };
+            if !android::pull(&mirror)? {
+                return Err(saves::TOO_BIG.into());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Android: after a backup was put back in Quiver's copy of the picked folder's saves, the folder itself is made the same.
+#[allow(unused_variables)]
+fn saves_settle(store: &Path, state: &saves::State, places: &[String]) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let paths = saves::picked_paths(places);
+        if let (false, Some(tree)) = (paths.is_empty(), state.tree.as_ref()) {
+            android::push(&android::Mirror { uri: &tree.uri, dir: store.join(PICKED).to_string_lossy().into_owned(), paths, rules: saves::tree_rules() })?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg_attr(target_os = "android", allow(dead_code))]
+fn saves_at_computer(data: &Data, of: &SavesOf, store: PathBuf) -> Result<(saves::Roots, PathBuf, &'static str), String> {
+    let app = app_dir(data, &of.folder, of.dir.clone())?;
     if of.wine && OS != "windows" {
         let roots = match wine_user(data, of) {
             Some(user) => saves::Roots::windows_user(app, &user),
@@ -843,7 +919,7 @@ fn saves_at(data: &Data, of: &SavesOf) -> Result<(saves::Roots, PathBuf, &'stati
     let root = |name: &str| own_copy::root_dir(Some(name), &app, false).ok();
     let home = own_copy::host_home();
     let documents = if sandbox::id().is_some() { home.as_ref().map(|h| h.join("Documents")) } else { dirs::document_dir().or_else(|| home.as_ref().map(|h| h.join("Documents"))) };
-    let roots = saves::Roots { data: root("data"), config: root("config"), local_data: root("localData"), documents, home, app };
+    let roots = saves::Roots { data: root("data"), config: root("config"), local_data: root("localData"), documents, home, app, ..Default::default() };
     Ok((roots, store, OS))
 }
 
@@ -852,7 +928,18 @@ fn saves_shown(data: &Data, of: &SavesOf) -> Result<SavesInfo, String> {
     let state = saves::state(&store);
     let (places, from) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let look = saves::looks(&store, &state, &places);
-    Ok(SavesInfo { places: saves::shown(&places, &roots, &saves::chosen_abs(&state)), from, backups: saves::list(&store), cloud_off: state.cloud_off, anywhere: state.anywhere, look })
+    #[cfg(target_os = "android")]
+    let device = {
+        let held = state.tree.as_ref().filter(|tree| android::tree_held(&tree.uri));
+        Some(SavesDevice {
+            needs_files: places.iter().any(|t| t.starts_with("storage/")) && roots.storage.is_none(),
+            needs_pick: !saves::picked_paths(&places).is_empty() && held.is_none(),
+            picked: held.map(|tree| tree.name.clone()),
+        })
+    };
+    #[cfg(not(target_os = "android"))]
+    let device = None;
+    Ok(SavesInfo { places: saves::shown(&places, &roots, &saves::chosen_abs(&state)), from, backups: saves::list(&store), cloud_off: state.cloud_off, anywhere: state.anywhere, look, device })
 }
 
 /// Where an app's saves are and its backups, for its Saves tab.
@@ -875,6 +962,7 @@ async fn saves_backup(data: State<'_, Data>, running: State<'_, Running>, of: Sa
     let state = saves::state(&store);
     let (places, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    saves_reach(&store, &state, &places)?;
     let made = saves::backup(&store, &places, &roots, &saves::chosen_abs(&state), &saves::Stamp { app: &of.id, version: of.version.as_deref(), reason: &reason, os })?;
     if made.is_none() && reason == "manual" && saves::shown(&places, &roots, &saves::chosen_abs(&state)).iter().all(|p| !p.exists) {
         return Err(saves::NO_SAVES.into());
@@ -890,7 +978,8 @@ async fn saves_restore_plan(data: State<'_, Data>, of: SavesOf, name: String) ->
     let (roots, store, os) = saves_at(&data, &of)?;
     let state = saves::state(&store);
     let (known, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
-    saves::restore_plan(&store, &name, &roots, &saves::chosen_abs(&state), &saves::Trust { known: &known, confirmed: &[], names: &of.names })
+    let moved = saves::moves(&of.locations, os, &known);
+    saves::restore_plan(&store, &name, &roots, &saves::chosen_abs(&state), &saves::Trust { known: &known, confirmed: &[], names: &of.names, moved: &moved })
 }
 
 /// Puts a backup back, after backing up what's there. Resolves to how many files it put back. Its files only go to
@@ -905,12 +994,15 @@ async fn saves_restore(data: State<'_, Data>, running: State<'_, Running>, of: S
     let mut state = saves::state(&store);
     let (known, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let confirmed = confirmed.unwrap_or_default();
-    let trust = saves::Trust { known: &known, confirmed: &confirmed, names: &of.names };
+    let moved = saves::moves(&of.locations, os, &known);
+    let trust = saves::Trust { known: &known, confirmed: &confirmed, names: &of.names, moved: &moved };
     let abs = saves::chosen_abs(&state);
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    saves_reach(&store, &state, &known)?;
     // Only the places the backup really has, whatever the window sent.
     let agreed: Vec<String> = saves::restore_plan(&store, &name, &roots, &abs, &trust)?.into_iter().map(|p| p.template).filter(|t| confirmed.contains(t)).collect();
     let put = saves::restore(&store, &name, &roots, &abs, &saves::Stamp { app: &of.id, version: of.version.as_deref(), reason: "restore", os }, &trust)?;
+    saves_settle(&store, &state, &known)?;
     if !agreed.is_empty() {
         state.found = saves::merge(&state.found, &agreed);
         saves::set_state(&store, &state)?;
@@ -930,6 +1022,17 @@ async fn saves_remove(data: State<'_, Data>, id: String, name: String) -> Result
 async fn saves_choose(data: State<'_, Data>, of: SavesOf, path: Option<String>) -> Result<SavesInfo, String> {
     let (roots, store, _) = saves_at(&data, &of)?;
     let mut state = saves::state(&store);
+    // Android: a folder is picked with `saves_pick`; this only takes the player's pick back.
+    #[cfg(target_os = "android")]
+    {
+        if path.is_some() {
+            return Err("Choose the folder with Android's file picker.".into());
+        }
+        if let Some(tree) = state.tree.take() {
+            android::drop_tree(&tree.uri);
+            let _ = std::fs::remove_dir_all(store.join(PICKED));
+        }
+    }
     state.chosen = match path {
         Some(path) => {
             let path = PathBuf::from(path);
@@ -941,6 +1044,37 @@ async fn saves_choose(data: State<'_, Data>, of: SavesOf, path: Option<String>) 
         None => vec![],
     };
     saves::set_state(&store, &state)?;
+    saves_shown(&data, &of)
+}
+
+/// Android: asks the player to let Quiver read the device's shared storage, for an app that keeps its saves there.
+#[tauri::command]
+async fn saves_files_ask(data: State<'_, Data>, of: SavesOf) -> Result<SavesInfo, String> {
+    #[cfg(target_os = "android")]
+    android::ask_files_access()?;
+    saves_shown(&data, &of)
+}
+
+/// Android: the player picks the app's save folder in Android's file picker, which an app can offer its own files
+/// in. Where the catalog names places inside that folder they stay the places; otherwise the folder is the place.
+#[tauri::command]
+async fn saves_pick(data: State<'_, Data>, of: SavesOf) -> Result<SavesInfo, String> {
+    #[cfg(target_os = "android")]
+    {
+        let (_, store, os) = saves_at(&data, &of)?;
+        let tree = android::pick_tree()?;
+        let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
+        let mut state = saves::state(&store);
+        if let Some(old) = state.tree.as_ref().filter(|old| old.uri != tree.uri) {
+            android::drop_tree(&old.uri);
+        }
+        // The copy was of the folder before.
+        let _ = std::fs::remove_dir_all(store.join(PICKED));
+        let named = !saves::picked_paths(&saves::catalog_templates(&of.locations, os)).is_empty();
+        state.chosen = if named { vec![] } else { vec!["picked".into()] };
+        state.tree = Some(tree);
+        saves::set_state(&store, &state)?;
+    }
     saves_shown(&data, &of)
 }
 
@@ -988,6 +1122,10 @@ async fn saves_played(data: State<'_, Data>, running: State<'_, Running>, watchi
         }
     }
     let (places, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
+    // Android, before the player let Quiver reach its saves: there's nothing to back up yet, and nothing wrong.
+    if cfg!(target_os = "android") && saves_reach(&store, &state, &places).is_err() {
+        return Ok(None);
+    }
     saves::backup(&store, &places, &roots, &saves::chosen_abs(&state), &saves::Stamp { app: &of.id, version: of.version.as_deref(), reason: "played", os })
 }
 
@@ -1020,6 +1158,7 @@ async fn saves_cloud(data: State<'_, Data>, of: SavesOf) -> Result<SavesCloud, S
     let state = saves::state(&store);
     let (places, _) = saves::places(&state, &saves::catalog_templates(&of.locations, os));
     let _busy = SAVES_BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    saves_reach(&store, &state, &places)?;
     let hash = saves::current_hash(&places, &roots, &saves::chosen_abs(&state))?;
     Ok(SavesCloud { hash, synced: state.synced, off: state.cloud_off, os, anywhere: state.anywhere })
 }
@@ -2593,6 +2732,21 @@ async fn check_copy(app: tauri::AppHandle, file: own_copy::SetupFile, path: Stri
     .map_err(|e| e.to_string())
 }
 
+/// Reads a file or folder the player names in a setup they share (share-setup.ts): its name, size and hash, and
+/// where it is in the app's folder when it's in there. Nothing of what's in it leaves the computer.
+#[tauri::command]
+async fn shared_copy(app: tauri::AppHandle, folder: String, dir: Option<String>, path: String) -> Result<own_copy::Shared, String> {
+    let app_dir = present_app_dir(&app.state::<Data>(), &folder, dir).ok();
+    tauri::async_runtime::spawn_blocking(move || {
+        let progress = |done, total| {
+            let _ = app.emit("copy-progress", CopyProgress { id: "shared".into(), step: "check", done, total });
+        };
+        own_copy::shared(app_dir.as_deref(), Path::new(&path), &progress)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Puts a checked copy where the app reads it, when the catalog says where: the path it went to, or null when the
 /// app is only told where it is (by flag or environment variable). `wine`: a Windows build run through Wine or Proton.
 /// A copy unpacked from an archive (unpack_copy) is placed where it was unpacked, when it goes nowhere else.
@@ -3511,7 +3665,7 @@ pub fn run() {
         });
     });
     #[cfg(target_os = "android")]
-    let builder = builder.plugin(android::init());
+    let builder = builder.plugin(android::init()).plugin(android::saves_init());
     builder
         .setup(|app| {
             let portable = portable_data();
@@ -3706,6 +3860,8 @@ pub fn run() {
             saves_restore_plan,
             saves_remove,
             saves_choose,
+            saves_files_ask,
+            saves_pick,
             saves_open,
             saves_watch,
             saves_played,
@@ -3760,6 +3916,7 @@ pub fn run() {
             unpack_copy,
             drop_unpacked_copy,
             check_copy,
+            shared_copy,
             place_copy,
             copy_present,
             port_settings,
@@ -3793,9 +3950,10 @@ pub fn run() {
                     links::arrived(_app, target);
                 }
             }
-            // Back from an app started from Quiver: that's its play time.
+            // Back from an app started from Quiver: that's its play time. Android tells it as the window's event:
+            // RunEvent::Resumed only follows a poll of the event loop, which Quiver's never is.
             #[cfg(target_os = "android")]
-            if let tauri::RunEvent::Resumed = _event {
+            if let tauri::RunEvent::Resumed | tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Resumed, .. } = _event {
                 if let Some((id, started)) = _app.state::<Playing>().0.lock().unwrap().take() {
                     let _ = _app.emit("app-closed", Played { id, seconds: started.elapsed().as_secs() });
                 }

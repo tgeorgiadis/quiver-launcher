@@ -375,6 +375,10 @@ msgstr "{count, plural, one {Installa # app in} other {Installa # app in}}"
 msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this computer stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this computer stay.}}"
 msgstr "{count, plural, one {È quella che occupa di più. La sua # copia ({largestSize}) viene rimossa dal tuo account. I suoi salvataggi e backup su questo computer restano.} other {È quella che occupa di più. Le sue # copie ({largestSize}) vengono rimosse dal tuo account. I suoi salvataggi e backup su questo computer restano.}}"
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{count, plural, one {It keeps the most. Its # copy ({largestSize}) is removed from your account. Its saves and backups on this device stay.} other {It keeps the most. Its # copies ({largestSize}) are removed from your account. Its saves and backups on this device stay.}}"
+msgstr "{count, plural, one {È quella che occupa di più. La sua # copia ({largestSize}) viene rimossa dal tuo account. I suoi salvataggi e backup su questo dispositivo restano.} other {È quella che occupa di più. Le sue # copie ({largestSize}) vengono rimosse dal tuo account. I suoi salvataggi e backup su questo dispositivo restano.}}"
+
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "{count, plural, one {Keep your # installed app where it is, in {dir}} other {Keep your # installed apps where they are, in {dir}}}"
 msgstr "{count, plural, one {Lascia la tua # app installata dov’è, in {dir}} other {Lascia le tue # app installate dove sono, in {dir}}}"
@@ -770,6 +774,10 @@ msgstr ""
 msgid "{name} was played on this computer and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
 msgstr ""
 
+#: ../../apps/launcher/src/App.tsx
+msgid "{name} was played on this device and on another one since your saves last synced, so there are two different sets of saves now. Choose which to continue from. The other set is kept as a backup on the app's Saves tab."
+msgstr ""
+
 #: ../../apps/launcher/src/library-tile.tsx
 msgid "{name}, {pulledLabel} was withdrawn"
 msgstr "{name}, {pulledLabel} è stata ritirata"
@@ -952,8 +960,8 @@ msgid "{used} of {limit} used."
 msgstr "{used} di {limit} in uso."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
-msgid "{used} of {limit} used. Each app keeps its newest {keep} copies."
-msgstr "{used} di {limit} in uso. Ogni app conserva le sue {keep} copie più recenti."
+msgid "{used} of {limit} used. Each app keeps its newest {keep} copies. If an app's saves don't work across systems, each system keeps its own {keep}."
+msgstr "{used} di {limit} in uso. Ogni app conserva le sue {keep} copie più recenti. Se i salvataggi di un'app non funzionano tra sistemi diversi, ogni sistema conserva le proprie {keep}."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "{usedLabel} of {limitLabel} used"
@@ -1247,6 +1255,14 @@ msgstr "Aggiungi una console…"
 msgid "Add a divider"
 msgstr ""
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Add a file"
+msgstr ""
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Add a folder"
+msgstr ""
+
 #: ../../apps/launcher/src/own-copy-settings.tsx
 msgid "Add a folder for {console}"
 msgstr "Aggiungi una cartella per {console}"
@@ -1300,6 +1316,10 @@ msgstr "Aggiungi un'email"
 msgid "Add and get"
 msgstr "Aggiungi e ottieni"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Add another file"
+msgstr ""
+
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Add another folder…"
 msgstr "Aggiungi un'altra cartella…"
@@ -1346,6 +1366,10 @@ msgstr "Aggiungi cartelle…"
 #: ../../apps/launcher/src/library-ticking.tsx
 msgid "Add selected to Steam"
 msgstr "Aggiungi selezionate a Steam"
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Add the file the app needed first."
+msgstr ""
 
 #. Button over the apps selected in Discover: adds them to the library without installing them
 #: ../../apps/launcher/src/browse-ticking.tsx
@@ -1507,6 +1531,10 @@ msgstr "Tutti i tag"
 msgid "Allow"
 msgstr "Consenti"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Allow in Android settings"
+msgstr "Consenti nelle impostazioni di Android"
+
 #: ../../apps/launcher/src/game.tsx
 msgid "Also known as {matched}"
 msgstr "Noto anche come {matched}"
@@ -1549,6 +1577,10 @@ msgstr "un motore segnala uno dei suoi file. Un singolo rilevamento è spesso un
 #: ../../apps/launcher/src/library-view.tsx
 msgid "An icon before each group's name. For now every group has the same one."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
+msgstr "Android tiene i file di ogni app riservati all'app stessa. Alcune app offrono la propria cartella nel selettore di file di Android: apri il suo menu e cerca il nome dell'app. Se non c'è, Quiver non può ancora eseguire il backup dei salvataggi di questa app."
 
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
@@ -1599,6 +1631,10 @@ msgstr ""
 #: ../../apps/launcher/src/library.tsx
 msgid "Anyone with the link can see it on quiverlauncher.com and add it to their library. Changes you make here reach them when you update it."
 msgstr "Chiunque abbia il link può vederla su quiverlauncher.com e aggiungerla alla propria libreria. Le modifiche che fai qui gli arrivano quando la aggiorni."
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Anything the next player should know? (optional)"
+msgstr ""
 
 #. Which name is the large one on a library card: the app's (the port's)
 #: ../../apps/launcher/src/own.tsx
@@ -1991,6 +2027,11 @@ msgstr ""
 msgid "Besides this computer, Quiver can keep your apps' save backups with your Quiver account and in a folder of your own, so they follow you to your other computers."
 msgstr ""
 
+#. Settings on Android: description under the Saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "Besides this device, Quiver can keep your apps' save backups with your Quiver account, so you get them back after a reinstall or on another Android device."
+msgstr "Oltre che su questo dispositivo, Quiver può conservare i backup dei salvataggi delle tue app nel tuo account Quiver, così li ritrovi dopo una reinstallazione o su un altro dispositivo Android."
+
 #: ../../apps/launcher/src/game.tsx
 #: ../../apps/launcher/src/ways-to-play.tsx
 msgid "Best first, by player feedback"
@@ -2141,6 +2182,7 @@ msgstr "Non può essere aggiunta: Quiver Launcher 3 non sa da dove viene"
 #: ../../apps/launcher/src/release-files.tsx
 #: ../../apps/launcher/src/saves-tab.tsx
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/share-setup-ui.tsx
 #: ../../apps/launcher/src/sync-folder-page.tsx
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "Cancel"
@@ -2514,6 +2556,10 @@ msgstr "Scegli musica…"
 msgid "Choose my Quiver Launcher 3 folder…"
 msgstr "Scegli la mia cartella di Quiver Launcher 3…"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Choose save folder"
+msgstr "Scegli cartella dei salvataggi"
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Choose the apps you want in your playlists and arrange them your way. Share them too, and add other people's that stay synced."
 msgstr "Scegli le app che vuoi nelle tue playlist e ordinale come preferisci. Condividile e aggiungi quelle degli altri, che restano sincronizzate."
@@ -2700,6 +2746,10 @@ msgstr "Salvataggi cloud"
 msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this computer."
 msgstr "I salvataggi cloud sono per le app del catalogo di Quiver. I backup di questa app restano su questo computer."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are for apps from Quiver's catalog. This app's backups stay on this device."
+msgstr "I salvataggi cloud sono per le app del catalogo di Quiver. I backup di questa app restano su questo dispositivo."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Cloud saves are off for {largestName}, and its copies were removed from your account."
 msgstr "I salvataggi cloud sono disattivati per {largestName} e le sue copie sono state rimosse dal tuo account."
@@ -2708,9 +2758,17 @@ msgstr "I salvataggi cloud sono disattivati per {largestName} e le sue copie son
 msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this computer."
 msgstr "I salvataggi cloud sono in pausa per ora, quindi non viene inviato nulla di nuovo. I backup restano su questo computer."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Backups stay on this device."
+msgstr "I salvataggi cloud sono in pausa per ora, quindi non viene inviato nulla di nuovo. I backup restano su questo dispositivo."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this computer."
 msgstr "I salvataggi cloud sono in pausa per ora, quindi non viene inviato nulla di nuovo. Le tue copie sono al sicuro e i backup continuano su questo computer."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Cloud saves are paused for now, so nothing new is being sent. Your copies are safe, and backups carry on on this device."
+msgstr "I salvataggi cloud sono in pausa per ora, quindi non viene inviato nulla di nuovo. Le tue copie sono al sicuro e i backup continuano su questo dispositivo."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves are switched off for this app on its Saves tab."
@@ -2721,8 +2779,16 @@ msgid "Cloud saves are switched off in Settings. Backups stay on this computer."
 msgstr "I salvataggi cloud sono disattivati nelle Impostazioni. I backup restano su questo computer."
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves are switched off in Settings. Backups stay on this device."
+msgstr "I salvataggi cloud sono disattivati nelle Impostazioni. I backup restano su questo dispositivo."
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Cloud saves aren't available yet. Backups stay on this computer."
 msgstr "I salvataggi cloud non sono ancora disponibili. I backup restano su questo computer."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Cloud saves aren't available yet. Backups stay on this device."
+msgstr "I salvataggi cloud non sono ancora disponibili. I backup restano su questo dispositivo."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Cloud saves used"
@@ -2873,6 +2939,10 @@ msgstr ""
 msgid "Couldn't get your cloud saves. The app starts with the saves on this computer."
 msgstr "Impossibile recuperare i tuoi salvataggi cloud. L'app si avvia con i salvataggi su questo computer."
 
+#: ../../apps/launcher/src/store.tsx
+msgid "Couldn't get your cloud saves. The app starts with the saves on this device."
+msgstr "Impossibile recuperare i tuoi salvataggi cloud. L'app si avvia con i salvataggi su questo dispositivo."
+
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Couldn't install"
 msgstr "Installazione non riuscita"
@@ -2903,6 +2973,10 @@ msgstr "Impossibile raggiungere quiverlauncher.com. Controlla la connessione e r
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Couldn't reach your cloud saves. Backups stay on this computer for now."
 msgstr "Impossibile raggiungere i tuoi salvataggi cloud. Per ora i backup restano su questo computer."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Couldn't reach your cloud saves. Backups stay on this device for now."
+msgstr "Impossibile raggiungere i tuoi salvataggi cloud. Per ora i backup restano su questo dispositivo."
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/cloud-saves-page.tsx
@@ -2944,6 +3018,10 @@ msgstr ""
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Couldn't send them just now. Try again soon."
 msgstr "Impossibile inviarli in questo momento. Riprova tra poco."
+
+#: ../../apps/launcher/src/account.tsx
+msgid "Couldn't share it. Try again."
+msgstr ""
 
 #: ../../apps/launcher/src/account.tsx
 msgid "Couldn't share this playlist. Try again."
@@ -3153,6 +3231,11 @@ msgstr "Lo sviluppatore non era sicuro"
 msgid "Developers mark some releases as pre-releases: early or experimental builds, such as betas and nightlies. They can bring new features sooner, but they may change how things work, break saves or settings, or leave out builds for some systems. Most players should use main releases."
 msgstr "Gli sviluppatori segnano alcune versioni come anteprime: build iniziali o sperimentali, come beta e nightly. Possono portare novità prima, ma potrebbero cambiare il funzionamento, rovinare salvataggi o impostazioni, o non includere build per alcuni sistemi. La maggior parte dei giocatori dovrebbe usare le versioni principali."
 
+#. Android: where an app's saves are, a folder in the phone's own storage. {path} is the folder, like SOH/Save
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Device storage › {path}"
+msgstr "Memoria del dispositivo › {path}"
+
 #: ../../apps/launcher/src/downloads-page.tsx
 msgid "Didn't finish"
 msgstr "Non completato"
@@ -3246,11 +3329,13 @@ msgstr "Non giocare ancora"
 #. Button: stops selecting apps in the library
 #. Closes a dialog
 #. Closes the thanks after a problem was reported
+#. Closes the thanks after a setup was shared
 #: ../../apps/launcher/src/announcements-ui.tsx
 #: ../../apps/launcher/src/browse-ticking.tsx
 #: ../../apps/launcher/src/correction.tsx
 #: ../../apps/launcher/src/library-ticking.tsx
 #: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/share-setup-ui.tsx
 msgid "Done"
 msgstr "Fatto"
 
@@ -3650,9 +3735,17 @@ msgstr "Per le app che lo supportano fornisci solo la tua ROM o immagine disco, 
 msgid "For archiving only. Every version of every app can need terabytes of storage and a very long time to download."
 msgstr "Solo per l'archiviazione. Ogni versione di ogni app può richiedere terabyte di spazio e moltissimo tempo per il download."
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "For example: it needs the US version, and the first start takes a minute."
+msgstr ""
+
 #: ../../apps/launcher/src/correction.tsx
 msgid "For example: it starts the level editor instead of the game, or it needs the US version of the game."
 msgstr "Ad esempio: avvia l’editor dei livelli invece del gioco, oppure serve la versione USA del gioco."
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "For example: Majora's Mask (US) ROM"
+msgstr ""
 
 #: ../../apps/launcher/src/correction.tsx
 msgid "For what the listing gets wrong, like the wrong program or game file. To say how it ran, use Player feedback."
@@ -3848,6 +3941,10 @@ msgstr "Non è più dove era stato pubblicato"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Good copy"
 msgstr "Copia valida"
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Got {name} running with your own copy of the game? Add the files it needed and say where they went. Once it's approved, Quiver sets the next player up the same way."
+msgstr ""
 
 #. Top bar colour setting: its usual colour, fading out towards its bottom
 #: ../../apps/launcher/src/top-bar-buttons.tsx
@@ -4122,6 +4219,11 @@ msgstr ""
 msgid "How should apps update?"
 msgstr "Come devono aggiornarsi le app?"
 
+#. placeholder {0}: copy.name
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "How the game got {0}"
+msgstr ""
+
 #: ../../apps/launcher/src/github-token.tsx
 #: ../../apps/launcher/src/gitlab-token.tsx
 msgid "How to make one"
@@ -4134,6 +4236,10 @@ msgstr "Ho già un account"
 #: ../../apps/launcher/src/App.tsx
 msgid "I have {updateVersion}"
 msgstr "Ho già {updateVersion}"
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "I put it in the app's folder"
+msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "I understand Quiver blocked this release"
@@ -4167,6 +4273,10 @@ msgstr "Icona nella sua scheda"
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "If {name} plays fine with it, choose I've already set it up below, and Quiver won't ask again."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "If the app saves somewhere else, choose that folder."
+msgstr "Se l'app salva altrove, scegli quella cartella."
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "If you installed it and are happy to accept the risk, you can keep using it; otherwise, remove it and install an available release instead."
@@ -5702,6 +5812,10 @@ msgstr "Ancora nessuna discussione sulle app nella tua libreria."
 msgid "No discussions yet. Ask a question or share a tip."
 msgstr "Ancora nessuna discussione. Fai una domanda o condividi un consiglio."
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "No easy setup yet. Got it running? Share how, and Quiver sets the next player up."
+msgstr ""
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "No features listed yet."
 msgstr ""
@@ -5919,12 +6033,14 @@ msgstr "Non ancora installata"
 msgid "Not kept yet"
 msgstr "Non ancora conservato"
 
+#. Button: stop asking the player to share their setup of this app
 #: ../../apps/launcher/src/app-updates.tsx
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/downloads-page.tsx
 #: ../../apps/launcher/src/old-library.tsx
 #: ../../apps/launcher/src/own-copy-settings.tsx
 #: ../../apps/launcher/src/setup.tsx
+#: ../../apps/launcher/src/share-setup-ui.tsx
 #: ../../apps/launcher/src/update.tsx
 msgid "Not now"
 msgstr "Non ora"
@@ -6084,12 +6200,20 @@ msgstr "Proponili"
 msgid "OK"
 msgstr "OK"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Once it's approved, Quiver sets the next player up the same way."
+msgstr ""
+
 #: ../../apps/launcher/src/detail.tsx
 msgid "Online co-op"
 msgstr ""
 
 #: ../../apps/launcher/src/detail.tsx
 msgid "Online multiplayer"
+msgstr ""
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Only each file's name, size and hash are sent. The file never leaves your computer."
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
@@ -6403,8 +6527,13 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 #: ../../apps/launcher/src/library-tile.tsx
+#: ../../apps/launcher/src/port-prepare.tsx
 msgid "Play anyway"
 msgstr "Gioca comunque"
+
+#: ../../apps/launcher/src/port-prepare.tsx
+msgid "Play anyway starts {name} as opening it from its folder would, so its own window can take you through setting it up."
+msgstr ""
 
 #: ../../apps/launcher/src/library-sidebar.tsx
 msgid "Play time"
@@ -6416,6 +6545,10 @@ msgstr "Gioca con"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Play with the saves on this computer"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Play with the saves on this device"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
@@ -6625,6 +6758,10 @@ msgstr "Azione rapida"
 msgid "Quit"
 msgstr "Esci"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Quiver already sets this app up this way. Thanks for checking."
+msgstr ""
+
 #. Settings section: Quiver Launcher itself: its and the apps' updates, bringing a library back from Quiver Launcher 3 or a backup, and setup again
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "Quiver App"
@@ -6633,6 +6770,10 @@ msgstr ""
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver backs up your saves after you play, before an update and before uninstalling. It keeps the newest 10 on this computer."
 msgstr "Quiver esegue il backup dei tuoi salvataggi dopo aver giocato, prima di un aggiornamento e prima della disinstallazione. Conserva i 10 più recenti su questo computer."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver backs up your saves when you come back from playing, before an update and before uninstalling. It keeps the newest 10 on this device."
+msgstr "Quiver esegue il backup dei tuoi salvataggi quando torni dal gioco, prima di un aggiornamento e prima della disinstallazione. Conserva i 10 più recenti su questo dispositivo."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Quiver blocked {installedVersion}: {blockedWhy}"
@@ -6715,6 +6856,10 @@ msgid "Quiver didn't find one in your game folders."
 msgstr "Quiver non ne ha trovata nessuna nelle cartelle dei tuoi giochi."
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver doesn't know where this app saves yet. Choose its save folder, if the app offers one."
+msgstr "Quiver non sa ancora dove salva questa app. Scegli la sua cartella dei salvataggi, se l'app ne offre una."
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver doesn't know where this app saves yet. Play it once, or choose the folder."
 msgstr "Quiver non sa ancora dove salva questa app. Giocala una volta o scegli la cartella."
 
@@ -6742,6 +6887,10 @@ msgstr "Non c'è un elenco di copie valide di {name} con cui controllare questa.
 msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this computer."
 msgstr "Quiver ha bloccato l'aggiunta di salvataggi cloud per questo account. I backup restano su questo computer."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has stopped this account adding to its cloud saves. Backups stay on this device."
+msgstr "Quiver ha bloccato l'aggiunta di salvataggi cloud per questo account. I backup restano su questo dispositivo."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has stopped this account adding to its cloud saves. You can still restore and remove the copies you have."
 msgstr "Quiver ha bloccato l'aggiunta di salvataggi cloud per questo account. Puoi ancora ripristinare e rimuovere le copie che hai."
@@ -6749,6 +6898,10 @@ msgstr "Quiver ha bloccato l'aggiunta di salvataggi cloud per questo account. Pu
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver has switched cloud saves off for this app. Its backups stay on this computer."
 msgstr "Quiver ha disattivato i salvataggi cloud per questa app. I suoi backup restano su questo computer."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver has switched cloud saves off for this app. Its backups stay on this device."
+msgstr "Quiver ha disattivato i salvataggi cloud per questa app. I suoi backup restano su questo dispositivo."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Quiver has switched cloud saves off for this app. These copies stay until you remove them."
@@ -6862,6 +7015,10 @@ msgid "Quiver needs the catalog to know their system. Try again once you're onli
 msgstr "Quiver ha bisogno del catalogo per conoscere il loro sistema. Riprova quando sei online."
 
 #: ../../apps/launcher/src/saves-tab.tsx
+msgid "Quiver needs your OK to read this folder. Android calls it “All files access”. Quiver only uses it for your apps' save folders."
+msgstr "Quiver ha bisogno del tuo OK per leggere questa cartella. Android lo chiama “Accesso a tutti i file”. Quiver lo usa solo per le cartelle dei salvataggi delle tue app."
+
+#: ../../apps/launcher/src/saves-tab.tsx
 msgid "Quiver saw the app save here."
 msgstr "Quiver ha visto l'app salvare qui."
 
@@ -6948,6 +7105,16 @@ msgstr "Continua a leggere"
 #: ../../apps/launcher/src/card-menu.tsx
 msgid "Read the README"
 msgstr "Leggi il README"
+
+#. placeholder {0}: fileName(reading)
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Reading {0}…"
+msgstr ""
+
+#. placeholder {0}: fileName(reading)
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Reading {0}… {percent}%"
+msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "Ready"
@@ -7064,6 +7231,7 @@ msgstr ""
 #: ../../apps/launcher/src/own-copy-settings.tsx
 #: ../../apps/launcher/src/saves-tab.tsx
 #: ../../apps/launcher/src/settings-page.tsx
+#: ../../apps/launcher/src/share-setup-ui.tsx
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Remove"
 msgstr "Rimuovi"
@@ -7071,6 +7239,11 @@ msgstr "Rimuovi"
 #: ../../apps/launcher/src/tag-settings.tsx
 msgid "Remove “{tag}” from {count}?"
 msgstr "Rimuovere «{tag}» da {count}?"
+
+#. placeholder {0}: copy.name
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Remove {0}"
+msgstr ""
 
 #: ../../apps/launcher/src/app-files.tsx
 #: ../../apps/launcher/src/App.tsx
@@ -7104,6 +7277,10 @@ msgstr "Rimuovi console {name}"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "Remove every copy of {name} from your account? Saves on your computers aren't touched."
 msgstr "Rimuovere tutte le copie di {name} dal tuo account? I salvataggi sui tuoi computer non vengono toccati."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "Remove every copy of {name} from your account? Saves on your devices aren't touched."
+msgstr "Rimuovere tutte le copie di {name} dal tuo account? I salvataggi sui tuoi dispositivi non vengono toccati."
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Remove every file in the download cache? Installed apps aren't affected."
@@ -7483,6 +7660,16 @@ msgstr "Di’ cosa è andato storto, così lo sviluppatore e gli altri giocatori
 msgid "Say what's wrong or missing."
 msgstr "Di’ cosa è sbagliato o manca."
 
+#. placeholder {0}: bad.copy.name
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Say where {0} goes in the app's folder, like roms/game.z64."
+msgstr ""
+
+#. placeholder {0}: vague.copy.name
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Say where the folder {0} goes in the app's folder."
+msgstr ""
+
 #. Extra words, separated by spaces, that a search in Settings finds this setting by, besides its name: Mouse wheel speed
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "scroll"
@@ -7820,11 +8007,13 @@ msgstr ""
 msgid "several engines flag one of its files."
 msgstr "diversi motori segnalano uno dei suoi file."
 
+#. Button: send the player's setup of an app to Quiver
 #. Button: share the player's feedback
 #. Shares a playlist
 #. Shares a playlist
 #: ../../apps/launcher/src/feedback.tsx
 #: ../../apps/launcher/src/library.tsx
+#: ../../apps/launcher/src/share-setup-ui.tsx
 msgid "Share"
 msgstr "Condividi"
 
@@ -7836,6 +8025,10 @@ msgstr "Condividi {name}"
 msgid "Share a playlist"
 msgstr "Condividi una playlist"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Share another"
+msgstr ""
+
 #: ../../apps/launcher/src/card-menu.tsx
 msgid "Share feedback…"
 msgstr "Condividi un feedback…"
@@ -7844,6 +8037,15 @@ msgstr "Condividi un feedback…"
 msgid "Share how it ran"
 msgstr "Condividi com'è andata"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Share your setup"
+msgstr ""
+
+#. App page menu item: send Quiver the game files this app needed and where they went, so it can set other players up
+#: ../../apps/launcher/src/App.tsx
+msgid "Share your setup…"
+msgstr ""
+
 #: ../../apps/launcher/src/library.tsx
 msgid "Shared playlist"
 msgstr "Playlist condivisa"
@@ -7851,6 +8053,10 @@ msgstr "Playlist condivisa"
 #: ../../apps/launcher/src/library.tsx
 msgid "Shared playlist link"
 msgstr "Link della playlist condivisa"
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Sharing…"
+msgstr ""
 
 #. Banners: the banners at their usual height
 #: ../../apps/launcher/src/library-view.tsx
@@ -7999,6 +8205,10 @@ msgstr "Mostra i nomi lunghi su più righe"
 msgid "Show more"
 msgstr "Mostra altro"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Show my account name on it once it's approved"
+msgstr ""
+
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Show my PC specs to other players"
 msgstr "Mostra le specifiche del mio PC agli altri giocatori"
@@ -8099,6 +8309,11 @@ msgstr "Accedi e sincronizza"
 #: ../../apps/launcher/src/saves-tab.tsx
 msgid "Sign in to keep your saves with your Quiver account, so they follow you to another computer."
 msgstr "Accedi per conservare i salvataggi nel tuo account Quiver, così ti seguono su un altro computer."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Sign in to keep your saves with your Quiver account, so they follow you to another device."
+msgstr "Accedi per conservare i salvataggi nel tuo account Quiver, così ti seguono su un altro dispositivo."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Sign in to Quiver"
@@ -8436,6 +8651,10 @@ msgstr "Interrompi la cache dei download"
 msgid "Stop using"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Stop using this folder"
+msgstr "Non usare più questa cartella"
+
 #. Settings → Archive apps: the group of its storage limit, where it is and what's in it
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "Storage"
@@ -8616,6 +8835,10 @@ msgstr "Grazie per aver condiviso com'è andata."
 msgid "Thanks! A maintainer will take a look."
 msgstr "Grazie! Un responsabile darà un'occhiata."
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Thanks! Quiver staff or the app's developer will take a look."
+msgstr ""
+
 #: ../../apps/launcher/src/store.tsx
 msgid "That address isn't a repository on {host}."
 msgstr ""
@@ -8639,6 +8862,10 @@ msgstr "Quella cartella non contiene Quiver Launcher 3 né nessuna di queste app
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "That isn't a copy this game takes."
 msgstr "Questa non è una copia accettata dal gioco."
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "That one's already in the list."
+msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "That page hit a problem as it closed: {why}"
@@ -8688,6 +8915,11 @@ msgstr "La {installedVersion} che Quiver propone non è il file che hai installa
 #: ../../apps/launcher/src/feedback.tsx
 msgid "The app's developer sees them either way."
 msgstr "Lo sviluppatore dell’app le vede comunque."
+
+#. Android: the folder an app offers in the file picker, before the player picked it
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "The app's own folder"
+msgstr "La cartella dell'app"
 
 #: ../../apps/launcher/src/cache-page.tsx
 msgid "The cache was cleared."
@@ -8769,6 +9001,10 @@ msgstr "La cartella in cui si trova il programma di Quiver Launcher 3. Per una c
 msgid "The folders apps install into and the space left in them, whether Quiver asks where to install each app, a folder for each system, and how new installs are set up."
 msgstr ""
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "The game asked me for it"
+msgstr ""
+
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "The game asks for it when it starts. Quiver can check yours first."
 msgstr "Il gioco la chiede all'avvio. Quiver può controllare la tua prima."
@@ -8789,6 +9025,10 @@ msgstr ""
 #: ../../apps/launcher/src/App.tsx
 msgid "The newest backup of {name} is on this computer only, and so is each one after it until there's room. Quiver sends it by itself then."
 msgstr "Il backup più recente di {name} è solo su questo computer, come ogni backup successivo finché non c'è spazio. A quel punto Quiver lo invia da solo."
+
+#: ../../apps/launcher/src/App.tsx
+msgid "The newest backup of {name} is on this device only, and so is each one after it until there's room. Quiver sends it by itself then."
+msgstr "Il backup più recente di {name} è solo su questo dispositivo, come ogni backup successivo finché non c'è spazio. A quel punto Quiver lo invia da solo."
 
 #: ../../apps/launcher/src/game.tsx
 msgid "THE ORIGINAL GAME"
@@ -8874,6 +9114,14 @@ msgstr ""
 #. Tooltip in the library's View options: Search bar size
 #: ../../apps/launcher/src/library-view.tsx
 msgid "The search bar small, medium or large, with a little less or more room above and below it."
+msgstr ""
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "The setup you shared on {sent} was approved. Quiver now sets other players up the same way. Thanks!"
+msgstr ""
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "The setup you shared on {sent} wasn't used."
 msgstr ""
 
 #: ../../apps/launcher/src/library.tsx
@@ -8987,6 +9235,10 @@ msgstr "Queste vecchie copie sono state spostate in sicurezza, ma alcuni dei lor
 msgid "These saves are too big for cloud saves ({max}). They're backed up on this computer only."
 msgstr "Questi salvataggi sono troppo grandi per i salvataggi cloud ({max}). Il backup è solo su questo computer."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "These saves are too big for cloud saves ({max}). They're backed up on this device only."
+msgstr "Questi salvataggi sono troppo grandi per i salvataggi cloud ({max}). Il backup è solo su questo dispositivo."
+
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "These saves are too big for cloud saves."
 msgstr "Questi salvataggi sono troppo grandi per i salvataggi cloud."
@@ -9030,8 +9282,20 @@ msgid "This app has no saves on this computer yet."
 msgstr "Questa app non ha ancora salvataggi su questo computer."
 
 #: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app has no saves on this device yet."
+msgstr "Questa app non ha ancora salvataggi su questo dispositivo."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this computer. Install it to restore a copy."
 msgstr "Questa app non è installata su questo computer. Installala per ripristinare una copia."
+
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "This app isn't installed on this device. Install it to restore a copy."
+msgstr "Questa app non è installata su questo dispositivo. Installala per ripristinare una copia."
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
+msgstr "Questa app tiene i salvataggi dove solo lei può arrivare, quindi Android ti chiede di scegliere la cartella una volta. Nel selettore di file, apri il menu, tocca il nome di questa app, poi “Usa questa cartella”."
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."
@@ -9067,6 +9331,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this computer. Only restore it if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "This backup's saves were in a folder Quiver hasn't kept this app's saves in on this device. Only restore it if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -9876,6 +10144,10 @@ msgstr ""
 msgid "What comes over"
 msgstr "Cosa arriva"
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "What is it? (optional)"
+msgstr ""
+
 #: ../../apps/launcher/src/game-report-prompt.tsx
 msgid "What it said last"
 msgstr ""
@@ -9998,6 +10270,10 @@ msgstr "Dove sono i tuoi giochi?"
 msgid "Where each card shows its name: not at all, in a band on its picture, or under it. While it's off, cards show the picture alone, so the options under it and Details can't be changed."
 msgstr ""
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Where in the app's folder, with the name the game wants"
+msgstr ""
+
 #: ../../apps/launcher/src/own.tsx
 msgid "Where it's hosted"
 msgstr ""
@@ -10054,9 +10330,18 @@ msgstr "Quali tag"
 msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another computer. Each app's Saves tab has its own switch."
 msgstr "Mentre hai effettuato l'accesso, i backup dei salvataggi vengono conservati anche nel tuo account Quiver, così ti seguono su un altro computer. La scheda Salvataggi di ogni app ha il proprio interruttore."
 
+#: ../../apps/launcher/src/cloud-saves-page.tsx
+msgid "While you're signed in, backups of your saves are also kept with your Quiver account, so they follow you to another device. Each app's Saves tab has its own switch."
+msgstr "Mentre hai effettuato l'accesso, i backup dei salvataggi vengono conservati anche nel tuo account Quiver, così ti seguono su un altro dispositivo. La scheda Salvataggi di ogni app ha il proprio interruttore."
+
 #. Settings: description under the Cloud saves heading, while it's open
 #: ../../apps/launcher/src/settings-page.tsx
 msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another computer. See how much space they use."
+msgstr ""
+
+#. Settings on Android: description under the Cloud saves heading, while it's open
+#: ../../apps/launcher/src/settings-page.tsx
+msgid "While you're signed in, backups of your saves are kept with your Quiver account too, so they follow you to another device. See how much space they use."
 msgstr ""
 
 #: ../../apps/launcher/src/discussions.tsx
@@ -10156,6 +10441,10 @@ msgstr "Hai segnalato un problema il {sent}. Un manutentore lo esaminerà."
 msgid "You set it up yourself, so Quiver doesn't ask for it when you play."
 msgstr ""
 
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "You shared your setup on {sent}. Quiver staff or the app's developer will take a look."
+msgstr ""
+
 #: ../../apps/launcher/src/App.tsx
 msgid "You skipped {updateVersion}. Quiver Launcher offers the next new release."
 msgstr "Hai saltato {updateVersion}. Quiver Launcher proporrà la prossima nuova versione."
@@ -10222,6 +10511,10 @@ msgstr "I tuoi salvataggi cloud sono pieni ({limit}). Rimuovi copie per fare spa
 msgid "Your cloud saves are full ({limit}). The newest backup is on this computer only. Remove copies here or from another app to make room."
 msgstr "I tuoi salvataggi cloud sono pieni ({limit}). Il backup più recente è solo su questo computer. Rimuovi copie qui o da un'altra app per fare spazio."
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Your cloud saves are full ({limit}). The newest backup is on this device only. Remove copies here or from another app to make room."
+msgstr "I tuoi salvataggi cloud sono pieni ({limit}). Il backup più recente è solo su questo dispositivo. Rimuovi copie qui o da un'altra app per fare spazio."
+
 #: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves stay in your account as a backup."
 msgstr ""
@@ -10239,7 +10532,19 @@ msgid "Your cloud saves were made with {madeWith} of this app, and this computer
 msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. The ones you don't pick are kept as a backup on the app's Saves tab."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves were made with {madeWith} of this app, and this device has {have}. An older version may not be able to load them. Update first, then play."
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this computer. Only use them if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/App.tsx
+msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this device. Only use them if this is where the app saves:"
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx
@@ -10351,6 +10656,10 @@ msgstr ""
 #: ../../apps/launcher/src/store.tsx
 msgid "Your saves from {device} were put in place. The saves that were here are backed up."
 msgstr "I tuoi salvataggi da {device} sono stati applicati. Quelli che erano qui sono stati salvati in un backup."
+
+#: ../../apps/launcher/src/share-setup-ui.tsx
+msgid "Your setup"
+msgstr ""
 
 #. Tab: the player's own tags
 #: ../../apps/launcher/src/detail.tsx

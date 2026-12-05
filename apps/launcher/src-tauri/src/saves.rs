@@ -70,9 +70,11 @@ const BUILD_FILES: [&str; 8] = ["c", "cc", "cpp", "h", "hpp", "inl", "prof", "pa
 /// Kinds of file players' backups held that are never saves (admin Cloud saves page, 2026-12-04): Python and Visual
 /// Studio build leftovers, a web view's usage stats, sound and video banks, games' data archives, disc tracks and
 /// compiled GPU or AI models. Left out like `BUILD_FILES`, so a backup made before still restores.
-const LATER_FILES: [&str; 31] = [
+const LATER_FILES: [&str; 33] = [
     "pyd", "whl", "idl", "iobj", "ipdb", "pma", "xwb", "sfd", "m2v", "mpg", "pcm", "adx", "snu", "xmv", "big", "pac", "pck", "pkz",
     "fpk", "forge", "fbrb", "hip", "pk3", "cvm", "xnb", "bfgrp", "raw2352", "xa2336", "cubin", "onnx", "wem",
+    // What a database keeps beside itself while it's open: gone, or folded in, once the app closes.
+    "db-wal", "db-shm",
 ];
 /// Folders that hold a build, its tools or what an app shows rather than saves: `toolchains`, `build-kits`, and
 /// pictures and docs it reads. A folder still downloading (`v3.0.0.part`) and any shader cache, whatever its name
@@ -82,9 +84,9 @@ const BUILD_DIRS: [&str; 9] = ["build", "build-cache", "build-kits", "toolchains
 /// beside an app's pages, the game's files unpacked from its disc or downloads, and tools and texts shipped with it. Any
 /// folder with "cache" in its name (`GPUCache`, `Code Cache`, `DawnWebGPUCache`) and an Apple `.framework` count too.
 /// A web view's `Local Storage` and `IndexedDB` stay: web games save there. Left out like `BUILD_DIRS`.
-const LATER_DIRS: [&str; 18] = [
+const LATER_DIRS: [&str; 19] = [
     "browsermetrics", "crashpad", "blob_storage", "service worker", "extracted", "romfs", "exefs", "nup_dump", "$systemupdate",
-    "dlc", "lift-store", "builds", "licenses", "lang", "locales", "msys64", "mingw64", "llvm",
+    "dlc", "lift-store", "builds", "licenses", "lang", "locales", "msys64", "mingw64", "llvm", "bundled_mods",
 ];
 /// Pictures: a save can keep one, but a backup that's mostly pictures is more likely screenshots or textures.
 const PICTURES: [&str; 9] = ["png", "jpg", "jpeg", "bmp", "gif", "webp", "tga", "tif", "tiff"];
@@ -103,7 +105,42 @@ const SCRIPTS: [&str; 29] = [
 /// Places in one backup: more than the catalog lists for an app or the launcher finds.
 const MAX_PLACES: usize = 16;
 const PROGRAMS: [&str; 6] = ["exe", "dll", "so", "dylib", "appimage", "msi"];
-const ROOTS: [&str; 6] = ["app", "data", "config", "localData", "documents", "home"];
+/// "storage" and "picked" are Android's: the device's shared storage, read once the player allows Quiver all files,
+/// and the folder the player picked in Android's file picker (an app can offer its own files there), which Quiver
+/// keeps a copy of to read and write (android.rs `pull`, `push`). No computer has either.
+const ROOTS: [&str; 8] = ["app", "data", "config", "localData", "documents", "home", "storage", "picked"];
+/// Folders of an Android device's shared storage that every app and the player use.
+const ANDROID_SHARED: [&str; 14] = ["android", "download", "downloads", "documents", "dcim", "pictures", "movies", "music", "alarms", "audiobooks", "notifications", "podcasts", "recordings", "ringtones"];
+
+/// What counts as a save file in a folder the player picked on Android, for the copying there (SavesPlugin.kt): the
+/// same folders and kinds of file `walk` leaves out, and the same most.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub struct TreeRules {
+    skip_dirs: Vec<&'static str>,
+    skip_dirs_with: Vec<&'static str>,
+    skip_dir_ends: Vec<&'static str>,
+    skip_types: Vec<&'static str>,
+    skip_files_with: Vec<&'static str>,
+    max_file: u64,
+    max_files: usize,
+    max_bytes: u64,
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn tree_rules() -> TreeRules {
+    TreeRules {
+        skip_dirs: NOT_SAVE_DIRS.iter().chain(&BUILD_DIRS).chain(&LATER_DIRS).copied().collect(),
+        skip_dirs_with: vec!["cache"],
+        skip_dir_ends: vec![".part", ".framework"],
+        skip_types: NOT_SAVES.iter().chain(&BUILD_FILES).chain(&LATER_FILES).chain(&SCRIPTS).copied().collect(),
+        skip_files_with: vec!["cache"],
+        max_file: MAX_FILE,
+        max_files: MAX_FILES,
+        max_bytes: MAX_PLACE,
+    }
+}
 
 /// Where each root is on this computer for one app. `None`: not known here (a Windows app whose Wine prefix doesn't
 /// exist yet).
@@ -115,12 +152,21 @@ pub struct Roots {
     pub local_data: Option<PathBuf>,
     pub documents: Option<PathBuf>,
     pub home: Option<PathBuf>,
+    /// Android: the device's shared storage, once Quiver may read it.
+    pub storage: Option<PathBuf>,
+    /// Android: Quiver's copy of the folder the player picked for this app.
+    pub picked: Option<PathBuf>,
+    /// Android: which folder that is, as Android names it. A backup of one picked folder is never put in another.
+    pub picked_of: Option<String>,
 }
 
 impl Roots {
     fn of(&self, root: &str) -> Option<PathBuf> {
         match root {
-            "app" => Some(self.app.clone()),
+            // An Android app has no folder of files: Android holds it.
+            "app" => Some(self.app.clone()).filter(|app| !app.as_os_str().is_empty()),
+            "storage" => self.storage.clone(),
+            "picked" => self.picked.clone(),
             "data" => self.data.clone(),
             "config" => self.config.clone(),
             "localData" => self.local_data.clone(),
@@ -139,6 +185,7 @@ impl Roots {
             local_data: Some(user.join("AppData").join("Local")),
             documents: Some(user.join("Documents")),
             home: Some(user.to_path_buf()),
+            ..Default::default()
         }
     }
 }
@@ -152,11 +199,16 @@ pub struct Location {
     pub os: Option<Vec<String>>,
 }
 
-/// The catalog's places for this system, as templates. One that isn't a path Quiver would follow is left out.
+/// The catalog's places for this system, as templates. One that isn't a path Quiver would follow is left out. A place
+/// with no systems named is for the computers: Android's are always named, and are under its own roots.
 pub fn catalog_templates(locations: &[Location], os: &str) -> Vec<String> {
     locations
         .iter()
-        .filter(|l| l.os.as_ref().is_none_or(|list| list.iter().any(|o| o == os)))
+        .filter(|l| match &l.os {
+            Some(list) => list.iter().any(|o| o == os),
+            None => os != "android",
+        })
+        .filter(|l| matches!(l.root.as_str(), "storage" | "picked") == (os == "android"))
         .map(|l| format!("{}/{}", l.root, l.path))
         .filter(|t| valid_template(t))
         .collect()
@@ -223,8 +275,15 @@ fn refused(root: &str, path: &str) -> Option<Refused> {
     if parts.iter().any(|p| NEVER_ANYWHERE.contains(p)) {
         return Some(Refused::Private);
     }
-    if root == "app" {
+    if root == "app" || root == "picked" {
         return None;
+    }
+    if root == "storage" {
+        // Android keeps these from other apps, and the folders beside them are everyone's.
+        if parts[0] == "android" && matches!(parts.get(1), Some(&"data") | Some(&"obb")) {
+            return Some(Refused::Private);
+        }
+        return (parts.len() == 1 && ANDROID_SHARED.contains(&parts[0])).then_some(Refused::Shared);
     }
     if parts.len() == 1 && SHARED.contains(&parts[0]) {
         return Some(Refused::Shared);
@@ -256,13 +315,25 @@ pub fn valid_template(template: &str) -> bool {
         return false;
     }
     if path.is_empty() {
-        return root == "app" && !template.contains('/');
+        return (root == "app" || root == "picked") && !template.contains('/');
     }
     let parts: Vec<&str> = path.split('/').collect();
     let last = parts[parts.len() - 1];
     refused(root, path).is_none() && path.len() <= 200 && parts.iter().all(|p| valid_part(p) && !short_name(p)) && parts[..parts.len() - 1].iter().all(|p| !p.contains('*')) && last.matches('*').count() <= 1 && last != "*"
 }
 
+/// Android: a backup of a folder the player picked before they picked another.
+pub const OTHER_FOLDER: &str = "This backup is of a different folder than the one chosen for this app now. Choose that folder again to restore it.";
+/// Android: a place in the device's shared storage, before the player allowed Quiver all files. A fixed text, so the
+/// window can offer the switch beside it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub const FILES_ACCESS: &str = "Allow Quiver Launcher all files access so it can reach this app's saves.";
+/// Android: a place in a folder the app offers the file picker, before the player picked it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub const PICK_FIRST: &str = "Choose this app's save folder on its Saves tab first.";
+/// Android: the player took the picked folder back, or the app that offered it was removed.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub const PICK_AGAIN: &str = "Android no longer lets Quiver use this app's save folder. Choose it again on the app's Saves tab.";
 const PRIVATE: &str = "Quiver doesn't back up that folder: it holds keys or another program's own data.";
 const SHARED_FOLDER: &str = "Choose the folder this app saves in, not a folder every app shares.";
 
@@ -302,7 +373,7 @@ pub fn resolve(template: &str, roots: &Roots, abs: &[String]) -> Result<Place, S
 /// This computer's folder as a template: under the app's folder or the deepest root that holds it, else `abs:`.
 /// A root itself (all of Documents, the home folder) is refused: it's never just one app's saves.
 pub fn templatize(path: &Path, roots: &Roots) -> Result<String, String> {
-    if !path.is_absolute() {
+    if !path.is_absolute() || roots.app.as_os_str().is_empty() {
         return Err("Choose a folder on this computer.".into());
     }
     let rel = |base: &Path| path.strip_prefix(base).ok().map(|r| r.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>());
@@ -350,7 +421,8 @@ fn is_save_file(name: &str, size: u64) -> bool {
 
 fn build_file(name: &str) -> bool {
     let extension = extension(name);
-    BUILD_FILES.contains(&extension.as_str()) || LATER_FILES.contains(&extension.as_str())
+    // A cache by its own name (`pipeline_cache.db`, `shadercache.bin`), like a folder named so.
+    BUILD_FILES.contains(&extension.as_str()) || LATER_FILES.contains(&extension.as_str()) || name.to_ascii_lowercase().contains("cache")
 }
 
 fn skip_dir(name: &str) -> bool {
@@ -520,6 +592,9 @@ pub struct Manifest {
     pub places: Vec<PlaceInfo>,
     pub files: Vec<FileInfo>,
     pub hash: String,
+    /// Android: the picked folder its "picked" places were in, as Android names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree: Option<String>,
 }
 
 /// A backup, as the Saves tab lists it.
@@ -547,8 +622,13 @@ pub struct Stamp<'a> {
     pub os: &'a str,
 }
 
-/// This computer's name, so backups from several can be told apart later.
+/// This device's name, so backups from several can be told apart later.
 pub fn device_name() -> String {
+    // Android has no host name to read: the name the player gave the device, or its model.
+    #[cfg(target_os = "android")]
+    if let Some(name) = crate::android::files_access().ok().map(|a| a.device.trim().to_string()).filter(|n| !n.is_empty()) {
+        return name;
+    }
     std::env::var("COMPUTERNAME")
         .or_else(|_| std::env::var("HOSTNAME"))
         .ok()
@@ -683,6 +763,7 @@ fn backup_as(store: &Path, templates: &[String], roots: &Roots, abs: &[String], 
         reason: stamp.reason.to_string(),
         device: device_name(),
         os: stamp.os.to_string(),
+        tree: roots.picked_of.clone().filter(|_| !picked_paths(templates).is_empty()),
         places,
         files,
         hash: hash.clone(),
@@ -783,6 +864,53 @@ pub struct Trust<'a> {
     pub confirmed: &'a [String],
     /// What the app is called, to tell a folder named like it.
     pub names: &'a [String],
+    /// Where another system's backup goes here (`moves`): the catalog's places for that system, each with this
+    /// system's place for the same saves.
+    pub moved: &'a [Move],
+}
+
+/// A place the catalog lists for another system, and this system's place for the same saves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Move {
+    pub os: String,
+    pub from: String,
+    pub to: String,
+}
+
+const SYSTEMS: [&str; 4] = ["windows", "linux", "macos", "android"];
+
+/// Where a backup made on another system goes on this one. The catalog lists an app's places a system at a time, in
+/// the same order, so a system's first place holds what another's first place does: an Android build's
+/// `storage/Game/Save` is a computer's `app/Save`. Only where both systems have as many places, and this one's are
+/// places this device keeps the app's saves in (`known`): a player who chose their own folder gets no guesses.
+pub fn moves(locations: &[Location], os: &str, known: &[String]) -> Vec<Move> {
+    let here = catalog_templates(locations, os);
+    if here.is_empty() || !here.iter().all(|t| known.contains(t)) {
+        return vec![];
+    }
+    SYSTEMS
+        .iter()
+        .filter(|other| **other != os)
+        .flat_map(|other| {
+            let there = catalog_templates(locations, other);
+            let pairs = if there.len() == here.len() { there.into_iter().zip(here.clone()).collect() } else { vec![] };
+            pairs.into_iter().filter(|(from, to)| from != to && from.contains('*') == to.contains('*')).map(|(from, to)| Move { os: other.to_string(), from, to })
+        })
+        .collect()
+}
+
+/// A backup as it's put back here: its places from another system's catalog list read as this system's (`Move`).
+fn here(mut manifest: Manifest, trust: &Trust) -> Manifest {
+    for place in &mut manifest.places {
+        if let Some(m) = trust.moved.iter().find(|m| m.os == manifest.os && m.from == place.template && (place.kind == Kind::Pattern) == m.to.contains('*')) {
+            place.template = m.to.clone();
+        }
+    }
+    // The picked folder it named only matters while something still goes there.
+    if !manifest.places.iter().any(|p| p.template == "picked" || p.template.starts_with("picked/")) {
+        manifest.tree = None;
+    }
+    manifest
 }
 
 pub const WRONG_PLACE: &str = "This backup's saves were in a folder Quiver doesn't keep this app's saves in on this computer. Choose where the app saves first, then restore it.";
@@ -832,7 +960,7 @@ fn unknown_places(manifest: &Manifest, roots: &Roots, abs: &[String], trust: &Tr
 /// the player to agree to (`Trust::confirmed`). None for a backup of the places known here. Fails when one of them
 /// can't be offered at all.
 pub fn restore_plan(store: &Path, name: &str, roots: &Roots, abs: &[String], trust: &Trust) -> Result<Vec<Shown>, String> {
-    let manifest = read_manifest(&backup_file(store, name)?).ok_or(DAMAGED)?;
+    let manifest = here(read_manifest(&backup_file(store, name)?).ok_or(DAMAGED)?, trust);
     let unknown = unknown_places(&manifest, roots, abs, trust)?;
     Ok(unknown
         .into_iter()
@@ -869,7 +997,12 @@ fn put(from: &Path, to: &Path) -> io::Result<()> {
 /// player agreed to. A backup naming any other place isn't restored at all.
 pub fn restore(store: &Path, name: &str, roots: &Roots, abs: &[String], stamp: &Stamp, trust: &Trust) -> Result<usize, String> {
     let zip_file = backup_file(store, name)?;
-    let manifest = read_manifest(&zip_file).ok_or(DAMAGED)?;
+    let manifest = here(read_manifest(&zip_file).ok_or(DAMAGED)?, trust);
+    // The same paths inside another folder would be other files: `save/slot1.sav` of the app's whole folder isn't
+    // `save/slot1.sav` of its save folder.
+    if manifest.tree.is_some() && manifest.tree != roots.picked_of {
+        return Err(OTHER_FOLDER.into());
+    }
     if unknown_places(&manifest, roots, abs, trust)?.iter().any(|(template, _)| !trust.confirmed.contains(template)) {
         return Err(NOT_AGREED.into());
     }
@@ -980,6 +1113,41 @@ pub struct State {
     /// What the catalog was told about how backups look (`Look::report_key`), so each is sent once.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warned: Vec<String>,
+    /// Android: the folder the player picked for this app in Android's file picker, which "picked" places are in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree: Option<Tree>,
+}
+
+/// A folder picked in Android's file picker: Android's own address for it, and its name as the picker showed it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Tree {
+    pub uri: String,
+    #[serde(default)]
+    pub name: String,
+}
+
+/// The folders inside a picked folder that hold these places' files, for copying only those: a place's own folder, or
+/// the one its file or pattern is in. Empty: none of the places is in a picked folder. One "" among them: all of it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn picked_paths(templates: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = templates
+        .iter()
+        .filter(|t| t.as_str() == "picked" || t.starts_with("picked/"))
+        .map(|t| {
+            let path = t.strip_prefix("picked").unwrap_or_default().trim_start_matches('/');
+            match path.rsplit_once('/') {
+                Some((folder, last)) if last.contains('*') => folder.to_string(),
+                None if path.contains('*') => String::new(),
+                _ => path.to_string(),
+            }
+        })
+        .collect();
+    out.sort();
+    out.dedup();
+    if out.iter().any(String::is_empty) {
+        return vec![String::new()];
+    }
+    out
 }
 
 /// When the saves last matched the newest backup in a sync folder. It only counts for that folder: another one's
@@ -1099,7 +1267,10 @@ pub fn looks(store: &Path, state: &State, templates: &[String]) -> Option<Look> 
 
 /// The places to use, best first, and who said: "you", "catalog", "found" or "none".
 pub fn places(state: &State, catalog: &[String]) -> (Vec<String>, &'static str) {
-    if !state.chosen.is_empty() {
+    // Android: the whole folder a player picked, before the catalog said where in it the saves are. The catalog's
+    // places are in that same folder, and only those pair with the app's places on other systems (`moves`).
+    let whole_pick = state.chosen.len() == 1 && state.chosen[0] == "picked" && catalog.iter().any(|t| t.starts_with("picked/"));
+    if !state.chosen.is_empty() && !whole_pick {
         return (state.chosen.clone(), "you");
     }
     if !catalog.is_empty() {
@@ -1193,7 +1364,8 @@ fn named_like(folder: &str, names: &[String]) -> bool {
 
 /// The folders an app might save in, as templates: its own, and ones named like it where apps keep their data.
 fn candidates(roots: &Roots, names: &[String]) -> Vec<(String, PathBuf)> {
-    let mut out = vec![("app".to_string(), roots.app.clone())];
+    // An Android app has no folder of files to look in.
+    let mut out: Vec<(String, PathBuf)> = roots.of("app").map(|app| ("app".to_string(), app)).into_iter().collect();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut under = |root: &str, sub: &[&str], hidden: bool| {
         let Some(mut base) = roots.of(root) else { return };
@@ -1362,7 +1534,7 @@ mod tests {
             fs::create_dir_all(&path).unwrap();
             path
         };
-        let roots = Roots { app: at("apps/Game"), data: Some(at("data")), config: Some(at("config")), local_data: Some(at("local")), documents: Some(at("home/Documents")), home: Some(at("home")) };
+        let roots = Roots { app: at("apps/Game"), data: Some(at("data")), config: Some(at("config")), local_data: Some(at("local")), documents: Some(at("home/Documents")), home: Some(at("home")), ..Default::default() };
         let store = dir.path().join("store");
         (dir, roots, store)
     }
@@ -1372,6 +1544,124 @@ mod tests {
     /// A restore on a computer that keeps the app's saves in these places.
     fn knowing(places: &[String]) -> Trust<'_> {
         Trust { known: places, ..Default::default() }
+    }
+
+    #[test]
+    fn android_has_roots_of_its_own() {
+        // Its places are under shared storage or the folder the player picked, never where Android keeps apps' own files.
+        for good in ["storage/SOH/Save", "storage/games/Game/saves/*.sav", "picked", "picked/save", "picked/save/*.dat"] {
+            assert!(valid_template(good), "{good}");
+        }
+        for bad in ["storage", "storage/Android/data/com.game/files", "storage/android/OBB/x", "storage/Download", "storage/DCIM", "storage/../x", "picked/../x", "storage/Game/.ssh"] {
+            assert!(!valid_template(bad), "{bad}");
+        }
+        let location = |root: &str, path: &str, os: Option<&[&str]>| Location { root: root.into(), path: path.into(), os: os.map(|o| o.iter().map(|s| s.to_string()).collect()) };
+        let catalog = [location("app", "save", None), location("storage", "SOH/Save", Some(&["android"])), location("picked", "save", Some(&["android"])), location("data", "Game", Some(&["windows", "android"]))];
+        // A place with no systems named is the computers'; a computer's root is never Android's, whatever it names.
+        assert_eq!(catalog_templates(&catalog, "android"), ["storage/SOH/Save", "picked/save"]);
+        assert_eq!(catalog_templates(&catalog, "windows"), ["app/save", "data/Game"]);
+        assert_eq!(catalog_templates(&catalog, "linux"), ["app/save"]);
+    }
+
+    #[test]
+    fn android_roots_are_only_known_once_the_player_allows_them() {
+        let dir = tempfile::tempdir().unwrap();
+        // An Android app has no folder of files, so nothing resolves under "app" there.
+        let none = Roots::default();
+        assert!(resolve("app/save", &none, &[]).is_err());
+        assert!(resolve("storage/SOH/Save", &none, &[]).is_err());
+        assert!(resolve("picked/save", &none, &[]).is_err());
+        assert!(templatize(&dir.path().join("x"), &none).is_err());
+        let roots = Roots { storage: Some(dir.path().join("sdcard")), picked: Some(dir.path().join("copy")), ..Default::default() };
+        assert_eq!(resolve("storage/SOH/Save", &roots, &[]).unwrap().base, dir.path().join("sdcard/SOH/Save"));
+        assert_eq!(resolve("picked", &roots, &[]).unwrap().base, dir.path().join("copy"));
+        assert_eq!(resolve("picked/save/*.sav", &roots, &[]).unwrap(), Place { base: dir.path().join("copy/save"), pattern: Some("*.sav".into()) });
+    }
+
+    #[test]
+    fn a_picked_folder_is_copied_only_where_its_places_are() {
+        let t = |list: &[&str]| picked_paths(&list.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert!(t(&["storage/SOH/Save", "app/save"]).is_empty());
+        assert_eq!(t(&["picked/save", "picked/config/settings.ini", "storage/x"]), ["config/settings.ini", "save"]);
+        assert_eq!(t(&["picked/save/*.sav", "picked/save"]), ["save"]);
+        // All of it once one place is the folder itself, or a pattern right inside it.
+        assert_eq!(t(&["picked/save", "picked"]), [""]);
+        assert_eq!(t(&["picked/*.sav"]), [""]);
+        assert!(tree_rules().skip_types.contains(&"exe") && tree_rules().skip_dirs.contains(&"mods"));
+    }
+
+    #[test]
+    fn a_backup_of_one_picked_folder_isnt_put_in_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let roots = |tree: &str| Roots { picked: Some(dir.path().join("copy")), picked_of: Some(tree.into()), ..Default::default() };
+        let store = dir.path().join("store");
+        write(&dir.path().join("copy/save/slot1.sav"), "progress");
+        // Caches by name and what a database keeps while open aren't saves.
+        write(&dir.path().join("copy/pipeline_cache.db"), "cache");
+        write(&dir.path().join("copy/game.db-wal"), "journal");
+        write(&dir.path().join("copy/bundled_mods/a.dusk"), "mod");
+        let templates = vec!["picked".to_string()];
+        let stamp = Stamp { app: "game", version: None, reason: "manual", os: "android" };
+        let made = backup(&store, &templates, &roots("content://game/tree/root"), &[], &stamp).unwrap().unwrap();
+        assert_eq!(made.files, 1);
+        let trust = Trust { known: &templates, ..Default::default() };
+        assert_eq!(restore(&store, &made.name, &roots("content://game/tree/root%2Fsave"), &[], &stamp, &trust).unwrap_err(), OTHER_FOLDER);
+        assert_eq!(restore(&store, &made.name, &roots("content://game/tree/root"), &[], &stamp, &trust).unwrap(), 1);
+    }
+
+    #[test]
+    fn a_backup_from_android_goes_in_the_computers_place_for_the_same_saves_and_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let location = |root: &str, path: &str, os: &[&str]| Location { root: root.into(), path: path.into(), os: Some(os.iter().map(|o| o.to_string()).collect()) };
+        let catalog = vec![location("storage", "Game/Save", &["android"]), location("app", "Save", &["windows", "linux", "macos"])];
+        let phone = Roots { storage: Some(dir.path().join("sdcard")), ..Default::default() };
+        let computer = Roots { app: dir.path().join("game"), ..Default::default() };
+        let store = dir.path().join("store");
+        write(&dir.path().join("sdcard/Game/Save/slot1.sav"), "on the phone");
+        let android = catalog_templates(&catalog, "android");
+        let linux = catalog_templates(&catalog, "linux");
+        let made = backup(&store, &android, &phone, &[], &Stamp { app: "game", version: None, reason: "played", os: "android" }).unwrap().unwrap();
+        // The computer has other saves, and a save the phone's backup doesn't have.
+        write(&dir.path().join("game/Save/slot1.sav"), "on the computer");
+        write(&dir.path().join("game/Save/slot2.sav"), "only here");
+        let moved = moves(&catalog, "linux", &linux);
+        assert_eq!(moved, [Move { os: "android".into(), from: "storage/Game/Save".into(), to: "app/Save".into() }]);
+        let trust = Trust { known: &linux, moved: &moved, ..Default::default() };
+        assert!(restore_plan(&store, &made.name, &computer, &[], &trust).unwrap().is_empty());
+        assert_eq!(restore(&store, &made.name, &computer, &[], &STAMP, &trust).unwrap(), 1);
+        assert_eq!(fs::read_to_string(dir.path().join("game/Save/slot1.sav")).unwrap(), "on the phone");
+        assert!(!dir.path().join("game/Save/slot2.sav").exists());
+        // The same saves in the same order of places: the same checksum on both, so neither looks changed.
+        assert_eq!(current_hash(&linux, &computer, &[]).unwrap().as_deref(), Some(made.hash.as_str()));
+        // And the computer's next backup goes back to the phone.
+        write(&dir.path().join("game/Save/slot1.sav"), "played on the computer");
+        let back = backup(&store, &linux, &computer, &[], &STAMP).unwrap().unwrap();
+        let moved = moves(&catalog, "android", &android);
+        let trust = Trust { known: &android, moved: &moved, ..Default::default() };
+        assert_eq!(restore(&store, &back.name, &phone, &[], &Stamp { app: "game", version: None, reason: "restore", os: "android" }, &trust).unwrap(), 1);
+        assert_eq!(fs::read_to_string(dir.path().join("sdcard/Game/Save/slot1.sav")).unwrap(), "played on the computer");
+        // A player who chose their own folder gets no guesses, and nor does an app with more places on one system.
+        assert!(moves(&catalog, "linux", &["abs:0".to_string()]).is_empty());
+        let more = [catalog.clone(), vec![location("data", "Game", &["linux"])]].concat();
+        assert!(moves(&more, "linux", &catalog_templates(&more, "linux")).is_empty());
+    }
+
+    #[test]
+    fn a_backup_and_restore_work_in_the_picked_folders_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let roots = Roots { picked: Some(dir.path().join("copy")), ..Default::default() };
+        let store = dir.path().join("store");
+        fs::create_dir_all(dir.path().join("copy/save")).unwrap();
+        fs::write(dir.path().join("copy/save/slot1.sav"), "progress").unwrap();
+        let templates = vec!["picked/save".to_string()];
+        let stamp = Stamp { app: "game", version: None, reason: "manual", os: "android" };
+        let made = backup(&store, &templates, &roots, &[], &stamp).unwrap().unwrap();
+        fs::write(dir.path().join("copy/save/slot1.sav"), "later").unwrap();
+        fs::write(dir.path().join("copy/save/slot2.sav"), "new").unwrap();
+        let trust = Trust { known: &templates, ..Default::default() };
+        assert_eq!(restore(&store, &made.name, &roots, &[], &stamp, &trust).unwrap(), 1);
+        assert_eq!(fs::read_to_string(dir.path().join("copy/save/slot1.sav")).unwrap(), "progress");
+        assert!(!dir.path().join("copy/save/slot2.sav").exists());
     }
 
     #[test]
@@ -1613,6 +1903,7 @@ mod tests {
             os: "linux".into(),
             places: places.iter().map(|(t, kind)| PlaceInfo { template: t.to_string(), kind: *kind }).collect(),
             hash: set_hash(&files),
+            tree: None,
             files,
         }
     }
@@ -1662,7 +1953,7 @@ mod tests {
         write(&dir.path().join("home/Documents/Taxes/2025.txt"), "the player's own");
         let known = vec!["app/saves".to_string()];
         let names = vec!["Game".to_string()];
-        let trust = Trust { known: &known, confirmed: &[], names: &names };
+        let trust = Trust { known: &known, names: &names, ..Default::default() };
         let planted: [(&str, Kind, &str, &str); 5] = [
             ("home/.zshenv", Kind::File, ".zshenv", "home/.zshenv"),
             ("home/.config/fish", Kind::Folder, "config.fish", "home/.config/fish/config.fish"),
@@ -1693,7 +1984,7 @@ mod tests {
         let (dir, roots, store) = world();
         let names = vec!["Game".to_string()];
         let name = forged(&store, &manifest_of(&[("localData/Game/saves", Kind::Folder), ("app/data/*.sav", Kind::Pattern)], &[(0, "slot.sav", "progress"), (1, "a.sav", "more")]), &[("0/slot.sav", "progress"), ("1/a.sav", "more")]);
-        let trust = Trust { known: &[], confirmed: &[], names: &names };
+        let trust = Trust { names: &names, ..Default::default() };
         let plan = restore_plan(&store, &name, &roots, &[], &trust).unwrap();
         assert_eq!(plan.iter().map(|p| p.template.as_str()).collect::<Vec<_>>(), ["localData/Game/saves", "app/data/*.sav"]);
         assert_eq!(plan[0].path, dir.path().join("local").join("Game").join("saves").to_string_lossy());
@@ -1703,7 +1994,7 @@ mod tests {
         let one = vec!["localData/Game/saves".to_string()];
         assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &Trust { confirmed: &one, ..trust }).unwrap_err(), NOT_AGREED);
         let both = vec!["localData/Game/saves".to_string(), "app/data/*.sav".to_string()];
-        assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &Trust { confirmed: &both, names: &names, known: &[] }).unwrap(), 2);
+        assert_eq!(restore(&store, &name, &roots, &[], &STAMP, &Trust { confirmed: &both, names: &names, ..Default::default() }).unwrap(), 2);
         assert_eq!(fs::read_to_string(dir.path().join("local/Game/saves/slot.sav")).unwrap(), "progress");
         // Known now, there's nothing left to ask.
         assert!(restore_plan(&store, &name, &roots, &[], &Trust { known: &both, ..Default::default() }).unwrap().is_empty());
@@ -1711,7 +2002,7 @@ mod tests {
         let whole = vec!["app".to_string(), "localData/Game".to_string()];
         assert!(restore_plan(&store, &name, &roots, &[], &knowing(&whole)).unwrap().is_empty());
         let other = vec!["app/data/*.dat".to_string(), "localData/Game/saves".to_string()];
-        assert_eq!(restore_plan(&store, &name, &roots, &[], &Trust { known: &other, names: &names, confirmed: &[] }).unwrap().len(), 1);
+        assert_eq!(restore_plan(&store, &name, &roots, &[], &Trust { known: &other, names: &names, ..Default::default() }).unwrap().len(), 1);
         // A folder not named like the app, outside its own, is never offered.
         let name = forged(&store, &manifest_of(&[("localData/Other/saves", Kind::Folder)], &[(0, "slot.sav", "x")]), &[("0/slot.sav", "x")]);
         assert_eq!(restore_plan(&store, &name, &roots, &[], &trust).unwrap_err(), WRONG_PLACE);
@@ -1945,6 +2236,11 @@ mod tests {
         state.chosen = vec!["abs:/x".into()];
         assert_eq!(places(&state, &catalog), (vec!["abs:/x".to_string()], "you"));
         assert_eq!(chosen_abs(&state), ["abs:/x"]);
+        // Android: the whole picked folder gives way once the catalog says where in it the saves are, and only then.
+        state.chosen = vec!["picked".into()];
+        assert_eq!(places(&state, &catalog), (vec!["picked".to_string()], "you"));
+        let inside = vec!["picked/config/Game".to_string()];
+        assert_eq!(places(&state, &inside), (inside.clone(), "catalog"));
     }
 
     #[test]

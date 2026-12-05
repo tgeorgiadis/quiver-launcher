@@ -340,6 +340,51 @@ pub fn check(file: &SetupFile, path: &Path, progress: &dyn Fn(u64, u64)) -> Chec
     }
 }
 
+/// A file or folder of the player's as a setup they share names it (share-setup.ts): what tells it apart, never
+/// what's in it.
+#[derive(Serialize, Debug, PartialEq, Default)]
+pub struct Shared {
+    pub name: String,
+    pub folder: bool,
+    /// For a file: its size and SHA-1, an N64 ROM's as No-Intro lists it.
+    pub size: u64,
+    pub sha1: Option<String>,
+    /// Where it is in the app's folder, with / between, when it's in there.
+    pub inside: Option<String>,
+    /// For a folder: a few of the names in it, to tell the right one by.
+    pub contains: Vec<String>,
+}
+
+/// Names in a shared folder: enough to tell it by, without listing what the player keeps.
+const SHARED_NAMES: usize = 4;
+
+/// Reads the player's file or folder for a setup they share. A file is read through once (`progress`: read, of how
+/// much); a folder is only listed.
+pub fn shared(app: Option<&Path>, path: &Path, progress: &dyn Fn(u64, u64)) -> Result<Shared, String> {
+    if !path.exists() {
+        return Err("That file isn't there any more.".into());
+    }
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or("Pick a file or a folder, not a whole drive.")?;
+    let real = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let inside = app.and_then(|dir| {
+        let rest = real(path).strip_prefix(real(dir)).ok()?.to_path_buf();
+        let parts: Vec<String> = rest.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+        (!parts.is_empty()).then(|| parts.join("/"))
+    });
+    if path.is_dir() {
+        let mut names: Vec<String> = fs::read_dir(path).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.starts_with('.')).collect();
+        names.sort_by_key(|n| n.to_lowercase());
+        names.truncate(SHARED_NAMES);
+        return Ok(Shared { name, folder: true, inside, contains: names, ..Default::default() });
+    }
+    let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let hashes = hash(path, N64.contains(&ext.as_str()), progress)?;
+    if hashes.size == 0 {
+        return Err("That file is empty.".into());
+    }
+    Ok(Shared { name, folder: false, size: hashes.size, sha1: Some(hashes.big.map(|b| b.0).unwrap_or(hashes.sha1)), inside, contains: vec![] })
+}
+
 /// The kinds of file a copy can be, for a player: ".z64, .n64 or .v64".
 fn kinds(wanted: &[String]) -> String {
     let list = wanted.iter().map(|e| format!(".{e}")).collect::<Vec<_>>();
@@ -908,6 +953,36 @@ mod tests {
         }
     }
     fn none(_: u64, _: u64) {}
+
+    #[test]
+    fn a_shared_file_is_named_by_its_hash_and_where_it_is_in_the_app() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("app");
+        fs::create_dir_all(app.join("roms")).unwrap();
+        // A ROM in another byte order is shared by the hash No-Intro lists.
+        let mut swapped = rom();
+        for pair in swapped.chunks_mut(2) {
+            pair.swap(0, 1);
+        }
+        let inside = app.join("roms").join("game.v64");
+        fs::write(&inside, &swapped).unwrap();
+        let got = shared(Some(&app), &inside, &none).unwrap();
+        assert_eq!(got, Shared { name: "game.v64".into(), folder: false, size: 256, sha1: Some(sha1_of(&rom())), inside: Some("roms/game.v64".into()), contains: vec![] });
+        // Kept elsewhere: no place in the app.
+        let outside = dir.path().join("disc.iso");
+        fs::write(&outside, b"a disc image").unwrap();
+        let got = shared(Some(&app), &outside, &none).unwrap();
+        assert_eq!((got.inside, got.sha1), (None, Some(sha1_of(b"a disc image"))));
+        // A folder is listed, not read: a few names, hidden ones left out.
+        for name in ["e", "d", "c", "b", "a", ".hidden"] {
+            fs::write(app.join("roms").join(name), "x").unwrap();
+        }
+        let got = shared(Some(&app), &app.join("roms"), &none).unwrap();
+        assert_eq!((got.folder, got.sha1, got.inside.as_deref(), got.contains), (true, None, Some("roms"), vec!["a".to_string(), "b".into(), "c".into(), "d".into()]));
+        fs::write(&outside, b"").unwrap();
+        assert!(shared(None, &outside, &none).is_err());
+        assert!(shared(None, &dir.path().join("gone"), &none).is_err());
+    }
 
     #[test]
     fn takes_a_folder_or_a_file_where_either_will_do_and_some_as_given() {

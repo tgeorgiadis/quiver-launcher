@@ -9,8 +9,17 @@ import { ApiError, type Client, type Entry } from "@quiverlauncher/api";
 import type { native, SavesOf } from "./native";
 import type { Install } from "./store";
 
-/** Saves are files the launcher can reach on a desktop; Android keeps an app's files to itself. */
-export const savesOn = (os: string) => os === "windows" || os === "linux" || os === "macos";
+/**
+ * Where save backups work: the computers, and Android, where the player first lets Quiver reach an app's saves on
+ * its Saves tab (all files access, or a folder picked in Android's file picker), as Android keeps an app's files to
+ * itself.
+ */
+export const savesOn = (os: string) => os === "windows" || os === "linux" || os === "macos" || os === "android";
+/**
+ * What only a computer does with saves: the sync folder (a folder of the player's own that their other computers
+ * read), watching where an app writes, and telling the catalog what was found.
+ */
+export const savesOnComputer = (os: string) => os === "windows" || os === "linux" || os === "macos";
 
 /** An installed app, for the saves commands. `entry` is its catalog entry, when it has one. */
 export function savesOf(id: string, install: Pick<Install, "folder" | "dir" | "wine" | "version" | "program" | "launch">, entry?: Pick<Entry, "name" | "projectName" | "slug" | "launcher">): SavesOf {

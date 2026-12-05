@@ -246,6 +246,8 @@ button.danger { color: var(--danger); }
 .port-prepare-step { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .port-prepare-lines { max-height: 220px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .port-prepare-body .row { flex-wrap: wrap; }
+/* Five buttons once the step failed: each keeps its words on one line, and they wrap to a second row instead. */
+.port-prepare-body .row > button { flex: 1 0 auto; white-space: nowrap; }
 /* On a narrow screen the buttons go under the text rather than squeezing it to a word a line. */
 .banner { flex-wrap: wrap; }
 .banner p { flex: 1 1 220px; }
@@ -689,10 +691,17 @@ main.app-main { padding: 0 0 40px; }
 /* The Saves tab: a place or a backup to a row, its buttons at the end. */
 .save-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 12px; border-radius: 8px; background: var(--field); font-size: 13px; }
 .save-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+/* At a phone's width a row that's asking (Restore, Cancel) puts its buttons under the words, which would otherwise be squeezed to a word or two a line. */
+@media (max-width: 520px) {
+  .save-row:has(.save-button.primary) { flex-wrap: wrap; }
+  .save-row:has(.save-button.primary) .save-main { flex-basis: 100%; }
+}
 .save-path { overflow-wrap: anywhere; }
 .save-note { color: var(--muted); font-size: 12px; }
 .save-button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border-radius: 8px; background: var(--field-hover); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .save-button:hover:not(:disabled) { background: var(--line); }
+/* The one that confirms (Restore) stays the accent's colour under the pointer, and after a tap, which leaves a touchscreen's hover on it. */
+.save-button.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .save-source, .save-said { margin: 0; }
 .save-said { font-size: 13px; }
 .save-said.error { color: var(--red-text); }
@@ -746,6 +755,8 @@ main.app-main { padding: 0 0 40px; }
 .cloud-app-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .settings-pane button.save-button { padding: 4px 10px; border-radius: 8px; background: var(--field-hover); font-size: 12px; font-weight: 500; }
 .settings-pane button.save-button:hover:not(:disabled) { background: var(--line); }
+.settings-pane button.save-button.primary { background: var(--accent); }
+.settings-pane button.save-button.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .settings-pane button.save-button.danger { color: var(--red-text); }
 /* Settings, Sync folder (sync-folder-page.tsx): the folder to a row, then an app to a row. */
 .sync-folder > :is(p, .save-row, .cloud-app-actions) { max-width: 760px; }
@@ -1365,6 +1376,29 @@ button.download { width: 100%; text-align: left; }
 .correction-reply { margin: 0; padding-left: 10px; border-left: 2px solid var(--line); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .correction-notice > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .correction-notice > div p { margin: 0; }
+/* Share your setup (share-setup-ui.tsx): the correction dialog's form, with a list of the player's files. */
+.share-setup-dialog { width: min(620px, 100%); }
+.share-setup-intro { margin: 0; }
+.share-setup-files { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.share-setup-file { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.share-setup-file-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.share-setup-file-head strong { min-width: 0; overflow-wrap: anywhere; }
+.share-setup-file-head .muted { flex: none; font-size: 13px; }
+.share-setup-dialog .share-setup-file-head .panel-close { display: grid; flex: none; width: 28px; height: 28px; min-height: 0; margin-left: auto; padding: 0; background: none; }
+.share-setup-dialog .share-setup-file-head .panel-close:hover { background: var(--field-hover); }
+.share-setup-ways { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.share-setup-ways label, .share-setup-credit { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+/* Its own sizes: opened from the Play row or the side panel, whose buttons are sized for them. */
+.share-setup-adds { display: flex; flex-wrap: wrap; gap: 10px; }
+.share-setup-dialog .share-setup-adds .button { display: inline-flex; flex: 1 1 180px; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 12px; font-size: 13px; }
+.share-setup-reading { margin: 0; }
+/* Laid out as the correction panel it sits under, under its own name: that one is only there once the player has reported something. */
+.share-setup-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding-block: 14px; }
+.share-setup-panel p { margin: 0; }
+.share-setup-panel .link-button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.share-setup-prompt .row { align-items: center; gap: 14px; }
+.share-setup-prompt .button { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; }
+.share-setup-prompt .link-button { flex: none; width: auto; padding: 0; background: none; }
 .correction-form .field { display: grid; gap: 6px; }
 .correction-form textarea { resize: vertical; }
 .correction-form .character-count { margin: -6px 0 0; }

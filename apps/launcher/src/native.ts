@@ -191,7 +191,15 @@ export type LaunchCopy = { flag?: string; positional?: boolean; env?: string; po
 /** The port's own setup step (port_prepare.rs), when Play runs it first: what it makes, as the port says. */
 export type PrepareAsk = { label: string | null };
 /** A file the port's own setup step needs that the player hasn't given (port_prepare.rs). */
-export type MissingInput = { id: string; label: string; help: string | null; folder: boolean; orFolder: boolean; asGiven: boolean; extensions: string[] };
+export type MissingInput = {
+  id: string;
+  label: string;
+  help: string | null;
+  folder: boolean;
+  orFolder: boolean;
+  asGiven: boolean;
+  extensions: string[];
+};
 /** A file the setup step says is wrong, why (in the port's words, or empty), and what to ask for again. */
 export type WrongInput = { id: string; reason: string; input: MissingInput };
 /** How far the setup step has got: 0 to 1 when it said, and what it's doing. */
@@ -220,6 +228,17 @@ export type CheckedCopy = {
   problem?: string | null;
   size: number;
   sha1?: string | null;
+};
+/** A file or folder of the player's as a setup they share names it (own_copy.rs): never what's in it. */
+export type SharedCopy = {
+  name: string;
+  folder: boolean;
+  size: number;
+  sha1?: string | null;
+  /** Where it is in the app's folder, with / between, when it's in there. */
+  inside?: string | null;
+  /** For a folder: a few of the names in it. */
+  contains: string[];
 };
 /** How far checking or putting a copy in place has got. */
 export type CopyProgress = { id: string; step: "check" | "place"; done: number; total: number };
@@ -327,7 +346,7 @@ export type SavesCloud = {
   synced?: string | null;
   /** The player switched cloud saves off for this app. */
   off: boolean;
-  os: "windows" | "linux" | "macos";
+  os: "windows" | "linux" | "macos" | "android";
   /** The player said this app's saves load on any system. */
   anywhere?: boolean;
 };
@@ -360,6 +379,15 @@ export type SavesInfo = {
   anywhere?: boolean;
   /** Signs that the places hold more than saves, for the tab to ask about (saves.rs `looks`). */
   look?: SavesLook | null;
+  /** Android only: what stands between Quiver and the app's saves, which Android keeps from other apps. */
+  device?: {
+    /** A place is in the device's shared storage, and Quiver may not read it yet (all files access). */
+    needsFiles: boolean;
+    /** A place is in the folder the app offers Android's file picker, and none is picked (or Android took it back). */
+    needsPick: boolean;
+    /** The picked folder's name. */
+    picked?: string | null;
+  };
 };
 /** Signs that a backup holds more than saves, and what filled it most. */
 export type SavesLook = { reasons: ("big" | "many" | "media" | "tooBig")[]; bytes: number; files: number; kinds: { ext: string; share: number }[] };
@@ -465,6 +493,10 @@ export const native = {
   savesRemove: (id: string, name: string) => invoke<void>("saves_remove", { id, name }),
   /** The folder the player says an app saves in, or none to go back to Quiver's choice. */
   savesChoose: (of: SavesOf, path?: string) => invoke<SavesInfo | null>("saves_choose", { of, path }),
+  /** Android: asks the player to let Quiver read the device's shared storage. Resolves once they're back. */
+  savesFilesAsk: (of: SavesOf) => invoke<SavesInfo | null>("saves_files_ask", { of }),
+  /** Android: the player picks the app's save folder in Android's file picker. Rejects with "cancelled" when they back out. */
+  savesPick: (of: SavesOf) => invoke<SavesInfo | null>("saves_pick", { of }),
   savesOpen: (of: SavesOf, template: string) => invoke<void>("saves_open", { of, template }),
   /** Before an app starts: notes what's in its likely save places, so `savesPlayed` can tell where it saved. */
   savesWatch: (of: SavesOf) => invoke<void>("saves_watch", { of }),
@@ -693,6 +725,8 @@ export const native = {
   dropUnpackedCopy: (folder: string, dir: string | undefined, file: SetupFile, keep?: string) =>
     invoke<void>("drop_unpacked_copy", { folder, dir, file, keep: keep || null }),
   checkCopy: (file: SetupFile, path: string) => invoke<CheckedCopy>("check_copy", { file, path }),
+  /** Reads a file or folder for a setup the player shares: its progress comes as a copy's does, under the id "shared". */
+  sharedCopy: (folder: string, dir: string | undefined, path: string) => invoke<SharedCopy>("shared_copy", { folder, dir, path }),
   /**
    * Puts a checked copy where the app reads it; where it went, or null when the app is told by flag or variable. One
    * unpacked from an archive that goes nowhere else is placed where it was unpacked.

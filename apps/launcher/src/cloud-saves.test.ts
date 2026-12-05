@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { beforePlay, decide, fetchCopy, fromNewer, lastSent, loadsAnywhere, onSent, restoreBackup, retries, RETRY_AFTER, sendBackup, sendCurrent, usable, type CloudApi, type CloudCopy, type CloudMine } from "./cloud-saves";
+import { acrossAndroid, beforePlay, decide, fetchCopy, fromNewer, lastSent, loadsAnywhere, onSent, restoreBackup, retries, RETRY_AFTER, sendBackup, sendCurrent, usable, type CloudApi, type CloudCopy, type CloudMine } from "./cloud-saves";
 import type { SaveBackup, SavePlace, SavesCloud, SavesOf } from "./native";
 
 const of: SavesOf = { id: "e1", folder: "Game", wine: false, locations: [], names: ["Game"] };
@@ -53,6 +53,33 @@ it("tells which side changed since the saves last matched", () => {
   expect(decide({ hash: C, synced: null }, { hash: B })).toBe("ask");
 });
 
+it("keeps Android's copies and the computers' apart, even for saves that load anywhere", () => {
+  const copies = [copy(A, { os: "android" }), copy(B, { os: "windows" })];
+  expect(usable(copies, "android", undefined)?.hash).toBe(A);
+  expect(usable(copies, "android", true)?.hash).toBe(A);
+  expect(usable(copies, "linux", true)?.hash).toBe(B);
+  expect(usable([copy(B, { os: "windows" })], "android", true)).toBeUndefined();
+  expect(usable([copy(A, { os: "android" })], "windows", true)).toBeUndefined();
+});
+
+it("uses a copy across Android and a computer only where the catalog lists both systems' places and says the saves load anywhere", () => {
+  const app = (crossPlatform: boolean | undefined, locations: { root: string; path: string; os?: string[] }[]) => ({ launcher: { folderName: "Game", filesToAdd: [], saves: { locations, crossPlatform } } }) as Parameters<typeof acrossAndroid>[0];
+  const phone = { root: "storage", path: "Game/Save", os: ["android"] };
+  const computer = { root: "app", path: "Save" };
+  expect(acrossAndroid(app(true, [phone, computer]), "android", "windows")).toBe(true);
+  expect(acrossAndroid(app(true, [phone, computer]), "linux", "android")).toBe(true);
+  // Not on the player's word alone, nor where one system has no place or more places than the other.
+  expect(acrossAndroid(app(undefined, [phone, computer]), "android", "windows")).toBe(false);
+  expect(acrossAndroid(app(false, [phone, computer]), "android", "windows")).toBe(false);
+  expect(acrossAndroid(app(true, [computer]), "android", "windows")).toBe(false);
+  expect(acrossAndroid(app(true, [phone, computer, { root: "data", path: "Game", os: ["windows"] }]), "android", "windows")).toBe(false);
+  const copies = [copy(A, { os: "android" }), copy(B, { os: "windows" })];
+  expect(usable(copies, "windows", true, () => true)?.hash).toBe(A);
+  expect(usable(copies, "windows", true, () => false)?.hash).toBe(B);
+  expect(usable(copies, "android", undefined, () => true)?.hash).toBe(A);
+  expect(usable([copy(B, { os: "windows" })], "android", undefined, () => true)?.hash).toBe(B);
+});
+
 it("only uses a copy from another system when the app's saves load anywhere", () => {
   const copies = [copy(A, { os: "linux" }), copy(B, { os: "windows" })];
   expect(usable(copies, "windows", undefined)?.hash).toBe(B);
@@ -67,6 +94,12 @@ it("only uses a copy from another system when the app's saves load anywhere", ()
   expect(loadsAnywhere(saves(true), false)).toBe(true);
   expect(loadsAnywhere(saves(), undefined)).toBe(false);
   expect(loadsAnywhere(saves(false), false)).toBe(false);
+});
+
+it("sends a backup made on Android too", async () => {
+  const { api, native } = world({ state: { hash: A, off: false, os: "android" } });
+  expect(await sendBackup(of, "e1", backup(A, { os: "android", device: "Pixel" }), { api, native })).toBe("sent");
+  expect(api.begin).toHaveBeenCalledWith(expect.objectContaining({ os: "android", device: "Pixel" }));
 });
 
 it("sends a backup: asks for a link, uploads to it, confirms, and remembers they match", async () => {

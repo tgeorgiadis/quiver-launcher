@@ -15,7 +15,7 @@ import { native, type Config, type Installed, type PrepareFailed, type PreparePr
 import { Recovery } from "./recovery";
 import { assetFilterFor, bestAssets, formatChoices, installable, installedFormat, installFormat, installPreference, isMsi, keepFormat, pickedBefore, releaseFor, wantedFiles, type InstallPreference, type LinuxFormat } from "./assets";
 import { cameAfter, fromSite, scanAsks, installedFile, insteadOf, newestUnblocked, sameChecksum, unverifiedFile, versionLabel, withdrawnAsBlocked } from "./versions";
-import { captureError, captureFailure, failureKind, Problem, reasonOf, reportStartupFailure, setTelemetryAppsDir, setTelemetryAppsFolders, telemetryChoice, track, type TelemetryContext } from "./telemetry";
+import { captureError, captureFailure, captureSetupFailure, failureKind, Problem, reasonOf, reportStartupFailure, setTelemetryAppsDir, setTelemetryAppsFolders, telemetryChoice, track, type TelemetryContext } from "./telemetry";
 import { appsDueToday, appsOnComputer, librarySummary } from "./usage-summary";
 import { AccountProvider, useAccount } from "./account";
 import { applyServer, applyServerCollections, changesFrom, hasFilters, joinAccount, matches, newKey, reordered, syncableCustom, withoutApp, type Collection } from "./sync";
@@ -29,7 +29,7 @@ import type { LibraryView } from "./view";
 import { nearestInterfaceSize, pageZoom } from "./zoom";
 import { setupFileText } from "./port-setup";
 import { copiesNeeded, launchCopies, portFilesFor, withWrongInput } from "./own-copy";
-import { reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn } from "./saves";
+import { reportSaveLocations, reportSaveWarning, savesChanged, savesOf, savesOn, savesOnComputer } from "./saves";
 import { reportMissedPrograms, startPatterns } from "./start-programs";
 import { folderBeforePlay } from "./sync-folder";
 import { beforePlay, onSent, retries, sendBackup, sendCurrent, type CloudApi, type Conflict, type ConfirmPlaces } from "./cloud-saves";
@@ -276,6 +276,8 @@ export type Preparing = {
   stop: () => void;
   /** Closes it, after it failed: the game doesn't start. */
   close: () => void;
+  /** After it failed: starts the game anyway, as opening it from its folder would (port_prepare.rs `set_up`). */
+  playAnyway: () => void;
 };
 
 type Launcher = {
@@ -1177,12 +1179,20 @@ export function mergedInto(catalog: Record<string, CatalogEntry>, entries: Entry
   let next: Record<string, CatalogEntry> | undefined;
   for (const e of entries) {
     const was = (next ?? catalog)[e.id];
-    if (was && (Object.keys(e) as (keyof Entry)[]).every((k) => sameValue(was[k], e[k]))) continue;
+    if (was && (older(e, was) || (Object.keys(e) as (keyof Entry)[]).every((k) => sameValue(was[k], e[k])))) continue;
     next ??= { ...catalog };
     next[e.id] = { ...was, ...e };
   }
   return next ?? catalog;
 }
+/**
+ * Whether `e` is an older copy of the app than `was`: the site keeps a page of the catalog up to half an hour, so a
+ * shelf or Browse page can carry an app as it was before a change its own page already brought (a new setup, a
+ * start program), and laying that over it would undo the change until the app's page was opened again.
+ */
+export const older = (e: Entry, was: Entry | undefined) => e.changedAt !== undefined && was?.changedAt !== undefined && e.changedAt < was.changedAt;
+/** What's kept of an app with `e` laid over it, unless `e` is an older copy (`older`). */
+export const withNewer = <T extends Entry>(was: CatalogEntry | undefined, e: T): CatalogEntry => (was && older(e, was) ? was : { ...was, ...e });
 const sameValue = (a: unknown, b: unknown) => a === b || (typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
 
 /** Entries as they're kept: each the site's own. The same object when none had the player's choice in it. */
@@ -1632,6 +1642,8 @@ export type Settings = {
   systemFolderNames?: SystemNaming;
   /** Apps hidden from the library here. */
   hidden?: string[];
+  /** Apps (ids) whose page no longer asks the player to share their setup (share-setup-ui.tsx): they said Not now. */
+  shareSetupHidden?: string[];
   /** The strip above the library doesn't offer the updates waiting; the Downloads button's count and page still do. */
   updatesBannerOff?: boolean;
   /** The updates the player said Not now to on that strip, as "app@version" (`updateKeysOf`): it's back for a new one. */
@@ -2030,13 +2042,13 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
   const cloudNow = useRef<Launcher["cloudSavesFor"]>(() => null);
   cloudNow.current = (id) => (savesOn(config.os) && !settings.cloudSavesOff && !isLocal(id) && catalog[id]?.slug ? account.cloudSaves : null);
   // The sync folder takes every app's backups, the player's own apps too, signed in or not.
-  const syncFolder = savesOn(config.os) ? settings.syncFolder : undefined;
+  const syncFolder = savesOnComputer(config.os) ? settings.syncFolder : undefined;
   /** Said once each time the launcher runs: a folder on a drive that's unplugged fails for every backup. */
   const folderFailed = useRef(false);
   /** Keeps a backup that was just made in the sync folder too. Never waited for by Play; resolves once it's there, or failed. */
   const sendToFolder = (id: string, install: Install, made: SaveBackup) => {
     const folder = forUsage.current.settings.syncFolder;
-    if (!folder || !savesOn(config.os)) return Promise.resolve();
+    if (!folder || !savesOnComputer(config.os)) return Promise.resolve();
     return native.savesFolderPut(savesOf(id, install, forUsage.current.catalog[id]), folder, made.name).then(
       () => ((folderFailed.current = false), savesChanged(id)),
       (e) => {
@@ -2095,7 +2107,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
    */
   const tellCatalog = (id: string, install: Install, backedUp: boolean) => {
     const entry = forUsage.current.catalog[id];
-    if (!entry?.slug || !telemetryChoice().enabled) return;
+    // Android's launcher finds no places by itself, and what it backs up is what staff or the player named.
+    if (!entry?.slug || !telemetryChoice().enabled || !savesOnComputer(config.os)) return;
     const of = savesOf(id, install, entry);
     const client = forUsage.current.client;
     void (backedUp ? reportSaveLocations(of, entry, { toReport: native.savesToReport, reported: native.savesReported, send: (app, report) => client.saveLocations(app, report) }) : Promise.resolve())
@@ -3106,14 +3119,14 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     setNotice,
     add: (entry) => add(entry),
     addToLibrary(entry) {
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       if (!library.some((i) => i.id === entry.id)) track("app_added", { kind: "catalog", slug: entry.slug });
       add(entry);
       const name = entry.projectName;
       setNotice(t`${name} is in your library.`);
     },
     addAllToLibrary(entries) {
-      setCatalog((c) => ({ ...c, ...Object.fromEntries(entries.map((e) => [e.id, { ...c[e.id], ...e }])) }));
+      setCatalog((c) => ({ ...c, ...Object.fromEntries(entries.map((e) => [e.id, withNewer(c[e.id], e)])) }));
       for (const entry of entries) {
         if (library.some((i) => i.id === entry.id)) continue;
         track("app_added", { kind: "catalog", slug: entry.slug });
@@ -3179,7 +3192,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
     switchToCatalog(id, entry) {
       const old = library.find((i) => i.id === id);
       if (!(old?.custom || old?.local) || library.some((i) => i.id === entry.id)) return;
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       const synced = userId ?? old.account;
       const moved: LibraryItem = {
         id: entry.id,
@@ -3313,7 +3326,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       // The player asks to choose where each new app goes: whichever button this came from, the folder first.
       const desktop = config.os !== "android" && config.os !== "ios";
       if (settings.askWhereToInstall && desktop && !installs[entry.id] && !options?.to && !isLocal(entry.id)) return askPlace(entry, release, options);
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       add(entry);
       await installEntry(entry, release, { pin: options?.pin, unverified: options?.unverified || Boolean(options?.blocked), blocked: options?.blocked, asset: options?.asset, platform: options?.platform, to: options?.to, early: options?.early, setups: options?.setups });
     },
@@ -3399,7 +3412,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         if (!synced.go) return refuse();
         const device = synced.fetched?.device;
         if (device) setNotice(t`Your saves from ${device} were put in place. The saves that were here are backed up.`);
-        else if (synced.problem !== undefined) setNotice(synced.problem || t`Couldn't get your cloud saves. The app starts with the saves on this computer.`, { stays: true });
+        else if (synced.problem !== undefined) setNotice(synced.problem || (config.os === "android" ? t`Couldn't get your cloud saves. The app starts with the saves on this device.` : t`Couldn't get your cloud saves. The app starts with the saves on this computer.`), { stays: true });
       }
       // And with the sync folder's (sync-folder.ts), the same way, for any app and with no account.
       if (syncFolder) {
@@ -3415,7 +3428,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         else if (synced.problem !== undefined) setNotice(synced.problem || t`Couldn't get the saves in your sync folder. The app starts with the saves on this computer.`, { stays: true });
       }
       // What's in its likely save places now, to tell afterwards where it saved (saves.rs). Never in the way of playing.
-      if (savesOn(config.os)) await native.savesWatch(savesOf(id, { ...install, program }, catalog[id])).catch(() => {});
+      if (savesOnComputer(config.os)) await native.savesWatch(savesOf(id, { ...install, program }, catalog[id])).catch(() => {});
       // The catalog's programs as they are now: a fix to them reaches this app without an update.
       const patterns = program || launch?.executable ? install.executables : startPatterns(install, entry, config.os);
       const starting = setupFile ? { ...launch, setupFile } : launch;
@@ -3424,9 +3437,19 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const prepare = config.os !== "android" && config.os !== "ios" ? await native.portPrepareNeeded(install.folder, install.dir, starting).catch(() => null) : null;
       if (prepare) {
         if (shortcut?.hidden) await native.shortcutWindow(true).catch(() => {});
-        const done = await new Promise<boolean | "asked">((resolve) => {
+        const done = await new Promise<boolean | "asked" | "anyway">((resolve) => {
           const attempt = () => {
-            setPreparing({ id, name, label: prepare.label, progress: null, failed: null, retry: attempt, stop: () => void native.portPrepareStop(id).catch(() => {}), close: () => (setPreparing(null), resolve(false)) });
+            setPreparing({
+              id,
+              name,
+              label: prepare.label,
+              progress: null,
+              failed: null,
+              retry: attempt,
+              stop: () => void native.portPrepareStop(id).catch(() => {}),
+              close: () => (setPreparing(null), resolve(false)),
+              playAnyway: () => (setPreparing(null), resolve("anyway")),
+            });
             native.portPrepare(id, install.folder, install.dir, patterns, Boolean(install.wine), starting).then(
               () => (setPreparing(null), resolve(true)),
               (e: unknown) => {
@@ -3435,6 +3458,8 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
                 if (failed.stopped) return void (setPreparing(null), resolve(false));
                 // It says which file is wrong: that one is asked for again, and Play goes on from there.
                 const { wrong } = failed;
+                // Any other way it ends is one to look into: reported with its last lines, as the player sees them.
+                if (!wrong) captureSetupFailure({ ...playedRef(ref, install.version), wine: Boolean(install.wine) }, failed);
                 if (wrong) {
                   setPreparing(null);
                   setInstalls((i) => (i[id] ? { ...i, [id]: withWrongInput(catalog[id], i[id], wrong) } : i));
@@ -3449,7 +3474,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
         });
         if (done === "asked") return;
         if (!done) return refuse();
-        track("port_prepared", ref);
+        if (done === true) track("port_prepared", ref);
       }
       // From a shortcut, the shortcut starts it, so Steam ties its overlay, controls and Stop to the game; a window a
       // shortcut's Quiver showed for a question goes, so the game is in front.
@@ -3551,7 +3576,7 @@ function LauncherState({ saved, children }: { saved: Saved; children: ReactNode 
       const install = found && adoptedInstall({ name, provider: "github", dir: path, version: found.version, program: found.program ?? undefined }, catalog[entry.id] ?? entry, config.os);
       if (!install) return setNotice(t`That folder doesn't have an installed app in it.`, { stays: true });
       // From its page it may not be in the library yet.
-      setCatalog((c) => ({ ...c, [entry.id]: { ...c[entry.id], ...entry } }));
+      setCatalog((c) => ({ ...c, [entry.id]: withNewer(c[entry.id], entry) }));
       add(entry);
       // Anything installed here while the player was choosing stays.
       setInstalls((i) => ({ ...i, [entry.id]: i[entry.id] === was ? relocatedInstall(was, install) : i[entry.id] }));
