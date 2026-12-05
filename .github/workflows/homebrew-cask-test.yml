@@ -14,6 +14,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      HOMEBREW_DEVELOPER: 1
     steps:
       - uses: actions/checkout@v4
       - name: Put brew on PATH (Linux)
@@ -25,6 +26,8 @@ jobs:
           brew tap-new --no-git local/test
           brew trust local/test
           cp .github/homebrew/quiver.rb "$(brew --repository local/test)/Casks/"
+      - name: brew readall (like tap_syntax)
+        run: brew readall --aliases --os=all --arch=all local/test
       - name: brew style
         run: brew style --cask local/test/quiver || { brew style --fix --cask local/test/quiver; cat "$(brew --repository local/test)/Casks/quiver.rb"; exit 1; }
       - name: brew audit --online

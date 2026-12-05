@@ -18,6 +18,8 @@ cask "quiver" do
     ]
   end
   on_linux do
+    auto_updates true
+
     app_image "QuiverLauncher_#{version}_amd64.AppImage", target: "Quiver Launcher.AppImage"
 
     zap trash: [
@@ -27,8 +29,7 @@ cask "quiver" do
     ]
   end
 
-  url "https://github.com/tgeorgiadis/quiver-launcher/releases/download/v#{version}/QuiverLauncher_#{version}_#{os}",
-      verified: "github.com/tgeorgiadis/quiver-launcher/"
+  url "https://github.com/QuiverLauncher/quiver-launcher/releases/download/v#{version}/QuiverLauncher_#{version}_#{os}"
   name "Quiver Launcher"
   desc "Launcher for installing, updating and playing PC ports and recompilations"
   homepage "https://quiverlauncher.com/"
@@ -37,6 +38,4 @@ cask "quiver" do
     url :url
     strategy :github_latest
   end
-
-  auto_updates true
 end
