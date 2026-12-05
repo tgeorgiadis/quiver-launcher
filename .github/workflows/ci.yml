@@ -124,7 +124,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: apps/launcher/src-tauri }
-      - run: cargo test --manifest-path apps/launcher/src-tauri/Cargo.toml --lib disk_image
+      # And the app replacing its own bundle as it updates, with the permissions and symlinks a real one has.
+      - run: cargo test --manifest-path apps/launcher/src-tauri/Cargo.toml --lib -- disk_image update::
 
   installer:
     runs-on: windows-latest

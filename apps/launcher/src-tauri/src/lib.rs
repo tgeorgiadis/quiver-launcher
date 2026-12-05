@@ -2598,6 +2598,22 @@ async fn install_update(app: tauri::AppHandle, version: String) -> Result<(), St
             installed?;
             sandbox::relaunch(&[]).ok_or("Quiver Launcher isn't running as a Flatpak.")?
         }
+        update::Kind::MacApp(bundle) => {
+            if let Some(stuck) = update::app_stuck(bundle) {
+                return Err(stuck.into());
+            }
+            tauri::async_runtime::spawn_blocking({
+                let bundle = bundle.clone();
+                move || update::replace_app(&bundle, &bytes)
+            })
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(failed)?;
+            // The new copy through Launch Services, as the Dock or Finder would start it, while this one closes.
+            let mut command = Command::new("/usr/bin/open");
+            command.arg("-n").arg(bundle);
+            command
+        }
         update::Kind::Elsewhere => return Err("Update Quiver Launcher the way you installed it.".into()),
     };
     start.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
@@ -3756,6 +3772,7 @@ pub fn run() {
             // What an earlier update moved aside.
             match update::kind() {
                 update::Kind::AppImage(image) => update::clean_up(&image),
+                update::Kind::MacApp(bundle) => update::clean_up_app(&bundle),
                 _ => {
                     if let Ok(exe) = std::env::current_exe() {
                         update::clean_up(&exe);

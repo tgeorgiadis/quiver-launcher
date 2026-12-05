@@ -1,6 +1,6 @@
 name: Release
 # Builds the Windows installer, the portable Windows zip, the AppImage, the
-# Flatpak, the Mac DMG and the Android APK, signs each for the launcher's
+# Flatpak, the Mac DMG and app, and the Android APK, signs each for the launcher's
 # self-update (update.rs), and puts them on a draft release. Nothing is public until the draft is published by hand.
 #
 # Run it from the Actions tab (Release, Run workflow, on main), or push a tag
@@ -269,8 +269,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: out/* }
 
-  # macOS: one universal DMG for Apple silicon and Intel. update.rs sends Mac
-  # players to the release page, so it has no self-update file of its own.
+  # macOS: one universal DMG for Apple silicon and Intel, for a first install,
+  # and the same app as a .app.tar.gz, which a Mac copy updates itself with
+  # (update.rs replaces its bundle with it).
   # Signed with a Developer ID and notarised when the APPLE_* secrets are
   # set; without them it's ad-hoc signed, and macOS asks the player to allow
   # it in System Settings > Privacy & Security the first time.
@@ -317,6 +318,18 @@ jobs:
         run: |
           mkdir out
           cp apps/launcher/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/QuiverLauncher_${VERSION}_universal.dmg"
+      # The app the DMG holds, signed (and notarised) the same, packed with its
+      # symlinks and permissions; COPYFILE_DISABLE keeps out the ._ files the
+      # Mac's tar would add. It's unpacked again and its signature checked, as
+      # a Mac copy that updates to it would find it.
+      - name: App for updates
+        run: |
+          app=$(ls -d apps/launcher/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app)
+          COPYFILE_DISABLE=1 tar -czf "out/QuiverLauncher_${VERSION}_universal.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "out/QuiverLauncher_${VERSION}_universal.app.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          ls -a "$RUNNER_TEMP/unpacked"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/unpacked/$(basename "$app")"
       - name: Sign for updates
         if: env.TAURI_SIGNING_PRIVATE_KEY != ''
         run: |
