@@ -298,9 +298,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Tauri reads these from the environment, and an empty one counts as set,
       # so the signed build is a step of its own.
+      # The app bundle too (not only the DMG), or Tauri deletes the .app the update archive is packed from.
       - name: Build, signed with a Developer ID and notarised
         if: env.HAS_APPLE_CERTIFICATE == 'true'
-        run: pnpm --filter @quiver/launcher tauri build --target universal-apple-darwin --bundles dmg
+        run: pnpm --filter @quiver/launcher tauri build --target universal-apple-darwin --bundles app,dmg
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -312,7 +313,7 @@ jobs:
         if: env.HAS_APPLE_CERTIFICATE != 'true'
         run: |
           echo "::warning::APPLE_CERTIFICATE isn't set, so the Mac build is only ad-hoc signed and not notarised."
-          pnpm --filter @quiver/launcher tauri build --target universal-apple-darwin --bundles dmg --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
+          pnpm --filter @quiver/launcher tauri build --target universal-apple-darwin --bundles app,dmg --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
       - name: DMG
         run: |
           mkdir out
