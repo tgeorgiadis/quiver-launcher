@@ -525,6 +525,8 @@ mod tests {
         assert_eq!(asset(&r, &Kind::MacApp("/Applications/Quiver Launcher.app".into())).unwrap().name, "QuiverLauncher_4.3.0_universal.app.tar.gz");
     }
 
+    // Unix only: Windows can't make the framework's symlinks, and Macs are what this is for.
+    #[cfg(unix)]
     #[test]
     fn swaps_a_mac_app_and_cleans_up_after() {
         let dir = tempfile::tempdir().unwrap();
@@ -538,7 +540,6 @@ mod tests {
         assert_eq!(fs::read_to_string(app.join("Contents/MacOS/quiver-launcher")).unwrap(), "new");
         assert_eq!(fs::read_to_string(app.join("Contents/Frameworks/Q.framework/Q")).unwrap(), "lib");
         assert!(fs::symlink_metadata(app.join("Contents/Frameworks/Q.framework/Versions/Current")).unwrap().file_type().is_symlink());
-        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             assert_eq!(fs::metadata(app.join("Contents/MacOS/quiver-launcher")).unwrap().permissions().mode() & 0o111, 0o111);
