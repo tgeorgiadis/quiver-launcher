@@ -2598,6 +2598,24 @@ async fn install_update(app: tauri::AppHandle, version: String) -> Result<(), St
             installed?;
             sandbox::relaunch(&[]).ok_or("Quiver Launcher isn't running as a Flatpak.")?
         }
+        update::Kind::MacApp(bundle) => {
+            update::mac_replaceable(bundle)?;
+            let current = bundle.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                update::swap_app(&current, &bytes, |new| {
+                    #[cfg(target_os = "macos")]
+                    return update::mac_check(&current, new);
+                    #[cfg(not(target_os = "macos"))]
+                    return { let _ = new; Ok(()) };
+                })
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            // Opened once this copy has closed, the way Finder opens an app, so macOS sees the new one start.
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open \"$1\""]).arg(std::process::id().to_string()).arg(bundle);
+            command
+        }
         update::Kind::Elsewhere => return Err("Update Quiver Launcher the way you installed it.".into()),
     };
     start.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
@@ -3756,6 +3774,7 @@ pub fn run() {
             // What an earlier update moved aside.
             match update::kind() {
                 update::Kind::AppImage(image) => update::clean_up(&image),
+                update::Kind::MacApp(bundle) => update::clean_up_app(&bundle),
                 _ => {
                     if let Ok(exe) = std::env::current_exe() {
                         update::clean_up(&exe);

@@ -115,7 +115,8 @@ jobs:
           Get-Content "$env:QUIVER_DATA\quiver.log" -ErrorAction SilentlyContinue
           Stop-Process $app -ErrorAction SilentlyContinue
 
-  # What only a Mac can do: a disk image (.dmg) made and opened by its own hdiutil, and the app in it installed.
+  # What only a Mac can do: a disk image (.dmg) made and opened by its own hdiutil, and the app in it installed;
+  # and an update's app checked by codesign.
   mac:
     runs-on: macos-latest
     timeout-minutes: 20
@@ -124,7 +125,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: apps/launcher/src-tauri }
-      - run: cargo test --manifest-path apps/launcher/src-tauri/Cargo.toml --lib disk_image
+      # And the Mac's self-update: an app bundle swapped for a new one, and codesign's check of it (update.rs).
+      - run: "cargo test --manifest-path apps/launcher/src-tauri/Cargo.toml --lib -- disk_image update::"
 
   installer:
     runs-on: windows-latest
