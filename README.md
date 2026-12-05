@@ -1,11 +1,11 @@
 # Quiver Launcher
 
-[![Download](https://img.shields.io/github/v/release/tgeorgiadis/quiver-launcher?label=Download)](https://github.com/tgeorgiadis/quiver-launcher/releases)
-[![Windows](https://img.shields.io/badge/Windows-0078D4)](https://github.com/tgeorgiadis/quiver-launcher/releases)
-[![macOS](https://img.shields.io/badge/macOS-555555)](https://github.com/tgeorgiadis/quiver-launcher/releases)
-[![Linux](https://img.shields.io/badge/Linux-333333)](https://github.com/tgeorgiadis/quiver-launcher/releases)
-[![Steam Deck](https://img.shields.io/badge/Steam_Deck-1A9FFF)](https://github.com/tgeorgiadis/quiver-launcher/releases)
-[![Android](https://img.shields.io/badge/Android-3A7D44)](https://github.com/tgeorgiadis/quiver-launcher/releases)
+[![Download](https://img.shields.io/github/v/release/QuiverLauncher/quiver-launcher?label=Download)](https://github.com/QuiverLauncher/quiver-launcher/releases)
+[![Windows](https://img.shields.io/badge/Windows-0078D4)](https://github.com/QuiverLauncher/quiver-launcher/releases)
+[![macOS](https://img.shields.io/badge/macOS-555555)](https://github.com/QuiverLauncher/quiver-launcher/releases)
+[![Linux](https://img.shields.io/badge/Linux-333333)](https://github.com/QuiverLauncher/quiver-launcher/releases)
+[![Steam Deck](https://img.shields.io/badge/Steam_Deck-1A9FFF)](https://github.com/QuiverLauncher/quiver-launcher/releases)
+[![Android](https://img.shields.io/badge/Android-3A7D44)](https://github.com/QuiverLauncher/quiver-launcher/releases)
 
 [![Join the community on Discord](https://img.shields.io/badge/Join_the_community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/5XRThpWHGk)
 [![Support Quiver on Patreon](https://img.shields.io/badge/Support_on_Patreon-B8394A?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/quiverlauncher)
@@ -61,7 +61,7 @@ such as modern ports (source ports and recompilations) and fan projects. Browse 
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/tgeorgiadis/quiver-launcher/releases). Quiver updates
+Get the latest version from [Releases](https://github.com/QuiverLauncher/quiver-launcher/releases). Quiver updates
 itself after that.
 
 **Official downloads** come only from this repository's Releases page and from Quiver's own updates. A copy from
@@ -90,8 +90,8 @@ setup then shows that folder beside Quiver Launcher 4's and asks whether to move
 now. If you keep them, don't delete your Quiver Launcher 3 folder yet, as that would delete those apps: move them once
 you've tried Quiver Launcher 4, in **Settings › Apps folder**, and delete the old folder after.
 
-Quiver Launcher 3 is still available on the [`v3` branch](https://github.com/tgeorgiadis/quiver-launcher/tree/v3)
-and its [releases](https://github.com/tgeorgiadis/quiver-launcher/releases?q=v3).
+Quiver Launcher 3 is still available on the [`v3` branch](https://github.com/QuiverLauncher/quiver-launcher/tree/v3)
+and its [releases](https://github.com/QuiverLauncher/quiver-launcher/releases?q=v3).
 
 ## Privacy
 
@@ -104,7 +104,7 @@ See [what's sent, exactly](docs/usage-data.md).
 ## Help
 
 - Ask on [Discord](https://discord.gg/5XRThpWHGk)
-- [Report a bug or ask for a feature](https://github.com/tgeorgiadis/quiver-launcher/issues)
+- [Report a bug or ask for a feature](https://github.com/QuiverLauncher/quiver-launcher/issues)
 
 ## License
 
