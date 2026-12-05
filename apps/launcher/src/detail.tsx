@@ -5,7 +5,7 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, BadgeCheck, Ban, Check, ChevronDown, ChevronRight, CircleX, Download, ExternalLink, GitBranch, Github, Gitlab, History, Monitor, Package, Pin, ShieldAlert, ShieldCheck, ShieldX, ThumbsUp, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Ban, Check, ChevronDown, ChevronRight, CircleCheck, CircleX, Download, ExternalLink, GitBranch, Github, Gitlab, History, Monitor, Package, Pin, ShieldAlert, ShieldCheck, ShieldX, ThumbsUp, TriangleAlert, X } from "lucide-react";
 import { FaSteam } from "react-icons/fa6";
 import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -957,22 +957,23 @@ export function ChangelogDialog({
   );
 }
 
-/** A version's feedback, in its title bar: how many said it runs well, and how many had issues or found it broken. */
+/** A version's feedback, in its title bar: how many said it runs great, had minor or major issues, or found it broken. */
 function SaidLine({ said }: { said: Said }) {
-  // How many players said each: "3 runs well", "1 has issues", "2 broken".
-  const { runs, issues, broken } = said;
+  // How many players said each: "3 runs great", "1 minor issues", "2 broken".
+  const { runs, minor, major, broken } = said;
   const parts: [keyof Said, string, ReactNode][] = [
-    ["runs", plural(runs, { one: "# runs well", other: "# runs well" }), <ThumbsUp size={13} aria-hidden="true" />],
-    ["issues", plural(issues, { one: "# has issues", other: "# have issues" }), <TriangleAlert size={13} aria-hidden="true" />],
+    ["runs", plural(runs, { one: "# runs great", other: "# runs great" }), <ThumbsUp size={13} aria-hidden="true" />],
+    ["minor", plural(minor, { one: "# minor issues", other: "# minor issues" }), <CircleCheck size={13} aria-hidden="true" />],
+    ["major", plural(major, { one: "# major issues", other: "# major issues" }), <TriangleAlert size={13} aria-hidden="true" />],
     ["broken", plural(broken, { one: "# broken", other: "# broken" }), <CircleX size={13} aria-hidden="true" />],
   ];
-  const total = runs + issues + broken;
+  const total = runs + minor + major + broken;
   return (
     <span
       className="release-said"
       title={plural(total, {
-        one: "From the newest player feedback: # player tested this version",
-        other: "From the newest player feedback: # players tested this version",
+        one: "From the newest player feedback: # report on this version",
+        other: "From the newest player feedback: # reports on this version",
       })}
     >
       {parts

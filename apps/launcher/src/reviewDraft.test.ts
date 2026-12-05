@@ -14,7 +14,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const draft = { result: "issues" as const, platform: "linux", releaseId: "r1", body: "Audio crackles." };
+const draft = { result: "major" as const, platform: "linux", releaseId: "r1", body: "Audio crackles." };
 
 it("keeps a draft for each account and app until it's cleared", () => {
   saveDraft("u1", "e1", draft);
@@ -23,6 +23,11 @@ it("keeps a draft for each account and app until it's cleared", () => {
   expect(readDraft("u1", "e2")).toBeNull();
   clearDraft("u1", "e1");
   expect(readDraft("u1", "e1")).toBeNull();
+});
+
+it("reads a draft from before minor and major issues were told apart as major issues", () => {
+  localStorage.setItem("quiver-review-draft:u1:e1", JSON.stringify({ ...draft, result: "issues", savedAt: Date.now() }));
+  expect(readDraft("u1", "e1")?.result).toBe("major");
 });
 
 it("forgets a draft after 30 days", () => {

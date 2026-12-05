@@ -143,7 +143,7 @@ function TileLines({ entry, details, version, update }: { entry?: Entry; details
   const availableLabel = update ? versionLabel(update) : "";
   return (
     <>
-      {details.includes("rating") && <span className="tile-line">{entry && <Score runs={entry.recommended} issues={entry.reportIssues} broken={entry.reportBroken} scroll />}</span>}
+      {details.includes("rating") && <span className="tile-line">{entry && <Score runs={entry.recommended} issues={entry.reportIssues} minor={entry.reportMinor} broken={entry.reportBroken} scroll />}</span>}
       {details.includes("updated") && <span className="tile-line">{entry && <ReleaseAge entry={entry} />}</span>}
       {details.includes("version") && (
         <span className="tile-line tile-version">

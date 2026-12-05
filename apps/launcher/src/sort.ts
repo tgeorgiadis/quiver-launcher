@@ -7,6 +7,7 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { i18n } from "@quiverlauncher/i18n";
 import type { Entry } from "@quiverlauncher/api";
+import { goodReports } from "./catalog";
 
 export type LibrarySort = "played" | "added" | "updated" | "name" | "game" | "rating" | "installed" | "not-installed";
 
@@ -40,15 +41,15 @@ const updatedAt = (entry: Entry) => entry.verified?.releasedAt ?? entry.lastRele
 
 /**
  * How well players rate an app, in the order Browse's Top rated puts them: the lower bound of the 95% Wilson score
- * interval of its share of good reports, one with issues counting half. So a few reports count for less than many
- * saying the same, and apps nobody has rated, the player's own among them, come last.
+ * interval of its share of good reports, weighed as the site does (catalog.ts goodReports). So a few reports count for
+ * less than many saying the same, and apps nobody has rated, the player's own among them, come last.
  */
-export function rating(entry: Pick<Entry, "recommended" | "reportIssues" | "reportBroken">): number {
+export function rating(entry: Pick<Entry, "recommended" | "reportIssues" | "reportMinor" | "reportBroken">): number {
   const runs = entry.recommended ?? 0;
   const issues = entry.reportIssues ?? 0;
   const n = runs + issues + (entry.reportBroken ?? 0);
   if (!n) return 0;
-  const p = (runs + issues / 2) / n;
+  const p = goodReports({ recommended: runs, reportIssues: issues, reportMinor: entry.reportMinor }) / n;
   const z2 = 1.96 ** 2;
   return (p + z2 / (2 * n) - Math.sqrt(z2 * (p * (1 - p) / n + z2 / (4 * n * n)))) / (1 + z2 / n);
 }

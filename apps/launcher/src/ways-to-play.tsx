@@ -18,10 +18,10 @@ import { answer, appKey, keptAnswer } from "./app-memory";
 /** Fewer reports than this, and an app's share of "runs well" says too little to show, or to rank it top. */
 export const ENOUGH_REPORTS = 5;
 
-/** The share of players who said an app runs well, in whole percent; none without enough reports. */
-export function runsWellShare(entry: Pick<Entry, "recommended" | "reportIssues" | "reportBroken">) {
+/** The share of players who said an app runs well (runs great, or runs well with minor issues), in whole percent; none without enough reports. */
+export function runsWellShare(entry: Pick<Entry, "recommended" | "reportIssues" | "reportMinor" | "reportBroken">) {
   const total = reportCount(entry);
-  return total >= ENOUGH_REPORTS ? Math.round((100 * entry.recommended) / total) : undefined;
+  return total >= ENOUGH_REPORTS ? Math.round((100 * (entry.recommended + (entry.reportMinor ?? 0))) / total) : undefined;
 }
 
 /**
@@ -179,7 +179,7 @@ export function WaysToPlay({ entry, onOpenApp, onOpenGame }: { entry: Entry; onO
           )}
           {elsewhere.map(way(close))}
           <div className="ways-foot">
-            <span className="muted">{t`"Runs well" is the share of players who said it runs well for them.`}</span>
+            <span className="muted">{t`"Runs well" is the share of players who said it runs great, or runs well with minor issues, for them.`}</span>
           </div>
         </div>
       )}

@@ -298,6 +298,9 @@
 .score.positive {
   color: var(--ql-positive);
 }
+.score.minor {
+  color: var(--ql-minor, var(--minor));
+}
 .score.caution {
   color: var(--ql-caution);
 }
