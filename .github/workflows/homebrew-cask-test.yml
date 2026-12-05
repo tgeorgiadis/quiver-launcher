@@ -1,0 +1,47 @@
+name: Homebrew cask test
+on:
+  push:
+    branches: [claude/project-thread-4fdqs2]
+    paths: [".github/homebrew/**", ".github/workflows/homebrew-cask-test.yml"]
+permissions:
+  contents: read
+jobs:
+  cask:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put brew on PATH (Linux)
+        if: runner.os == 'Linux'
+        run: echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+      - name: Local tap
+        run: |
+          brew update
+          brew tap-new --no-git local/test
+          cp .github/homebrew/quiver-launcher.rb "$(brew --repository local/test)/Casks/"
+      - name: brew style
+        run: brew style --cask local/test/quiver-launcher
+      - name: brew audit --online
+        run: brew audit --cask --online local/test/quiver-launcher
+      - name: brew audit --new
+        run: brew audit --cask --new local/test/quiver-launcher
+      - name: brew install
+        run: HOMEBREW_NO_INSTALL_FROM_API=1 brew install --cask local/test/quiver-launcher
+      - name: Check installed app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ls -la "/Applications/Quiver Launcher.app/Contents/MacOS"
+          codesign --verify --deep --strict --verbose=2 "/Applications/Quiver Launcher.app"
+          spctl --assess --type execute --verbose=4 "/Applications/Quiver Launcher.app"
+      - name: Check installed app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          brew list --cask local/test/quiver-launcher
+          ls -la ~/Applications ~/.local/share/applications 2>/dev/null || true
+      - name: brew uninstall
+        run: brew uninstall --cask local/test/quiver-launcher
