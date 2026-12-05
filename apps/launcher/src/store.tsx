@@ -1642,6 +1642,8 @@ export type Settings = {
   systemFolderNames?: SystemNaming;
   /** Apps hidden from the library here. */
   hidden?: string[];
+  /** Apps (ids) whose page no longer asks the player to share their setup (share-setup-ui.tsx): they said Not now. */
+  shareSetupHidden?: string[];
   /** The strip above the library doesn't offer the updates waiting; the Downloads button's count and page still do. */
   updatesBannerOff?: boolean;
   /** The updates the player said Not now to on that strip, as "app@version" (`updateKeysOf`): it's back for a new one. */

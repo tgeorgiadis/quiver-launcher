@@ -95,7 +95,9 @@ test("a page opened with A has the focus in it, and a button that changes as it'
 /** A on the page's More (⋯), then on its Report a problem…: the screen that leads to. */
 const report = async () => {
   await reach.pressOn(app, "button.more-actions", "South");
-  // The menu opens with the focus on its first item, which for an app in the library is this one.
+  // The menu opens with the focus on its first item, which for an app installed here is Share your setup…, with this one below.
+  await s.until(async () => /^button "Share your setup…"/.test(await reach.focused(app)));
+  await reach.press(app, "DPadDown");
   await s.until(async () => /^button "Report a problem…"/.test(await reach.focused(app)));
   const from = await where();
   await reach.press(app, "South");

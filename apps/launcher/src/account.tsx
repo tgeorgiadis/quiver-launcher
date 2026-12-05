@@ -18,6 +18,7 @@ import { signedOutWhenRefreshFails } from "./auth-client";
 import { errorText } from "./boundary";
 import type { Change, Collection, ServerCollection, ServerItem } from "./sync";
 import type { CorrectionTopic } from "./corrections";
+import type { OwnSetup, SharedSetup } from "./share-setup";
 import type { CloudApi, CloudBegun, CloudMine, CloudUsage } from "./cloud-saves";
 
 export type ReviewInput = {
@@ -93,6 +94,10 @@ export type Account = {
   ownCorrection: (entryId: string) => Promise<OwnCorrection | null>;
   /** Says the player has seen how these were decided, here and on the website. */
   markCorrectionsSeen: (ids: string[]) => Promise<void>;
+  /** Shares how the player set an app up (the website's playerSetups.send): "known" when the catalog has it already. Rejects with a message to show. */
+  shareSetup: (setup: SharedSetup) => Promise<"shared" | "known">;
+  /** What became of the setup the player shared for an app, null signed out, with none, or from an older site. */
+  ownSetup: (slug: string) => Promise<OwnSetup | null>;
   /** The player's own feedback on an app, null signed out or when they haven't given any. */
   ownReview: (entryId: string) => Promise<Feedback | null>;
   /** Shares a playlist publicly (again: updates it); resolves to its slug. Rejects with a message to show. */
@@ -145,6 +150,7 @@ const SHARE_FAILED = msg`Couldn't share this playlist. Try again.`;
 const REVIEW_FAILED = msg`Couldn't save your feedback. Try again.`;
 
 const CORRECTION_FAILED = msg`Couldn't send it. Try again.`;
+const SETUP_FAILED = msg`Couldn't share it. Try again.`;
 
 const AccountContext = createContext<Account | null>(null);
 export const useAccount = () => useContext(AccountContext)!;
@@ -192,6 +198,8 @@ const fns = {
   ownCorrection: ref("query", "corrections:mineFor"),
   markCorrectionsSeen: ref("mutation", "corrections:markSeen"),
   ownReview: ref("query", "reviews:own"),
+  shareSetup: ref("mutation", "playerSetups:send"),
+  ownSetup: ref("query", "playerSetups:mine"),
   shareList: ref("mutation", "sharedLists:share"),
   unshareList: ref("mutation", "sharedLists:unshare"),
   setAnalytics: ref("mutation", "users:setAnalytics"),
@@ -369,6 +377,15 @@ function ConvexAccountState({
     ownCorrection: (entryId) => (me ? (client.query(fns.ownCorrection, { entryId }) as Promise<OwnCorrection | null>).catch(() => null) : Promise.resolve(null)),
     markCorrectionsSeen: async (ids) => void (await client.mutation(fns.markCorrectionsSeen, { ids }).catch(() => {})),
     ownReview: (entryId) => (me ? (client.query(fns.ownReview, { entryId }) as Promise<Feedback | null>) : Promise.resolve(null)),
+    async shareSetup(setup) {
+      try {
+        return (await client.mutation(fns.shareSetup, setup)) as "shared" | "known";
+      } catch (e) {
+        // The site's reasons (a path it doesn't take, too many shared today) come as the error's data.
+        throw new Error(e instanceof ConvexError && typeof e.data === "string" ? e.data : i18n._(SETUP_FAILED));
+      }
+    },
+    ownSetup: (slug) => (me ? (client.query(fns.ownSetup, { slug }) as Promise<OwnSetup | null>).catch(() => null) : Promise.resolve(null)),
     async shareList(list) {
       try {
         return ((await client.mutation(fns.shareList, list)) as { slug: string }).slug;
@@ -546,6 +563,17 @@ function TestAccount({ base, returnTo, children }: { base: string; returnTo: str
       await write(call("/corrections/seen", { ids })).catch(() => {});
     },
     ownReview: (entryId) => (token ? call("/reviews/own", { entryId }) : Promise.resolve(null)),
+    async shareSetup(setup) {
+      const response = await fetch(base + "/setups", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(setup),
+      });
+      const answer = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(answer?.error ?? i18n._(SETUP_FAILED));
+      return answer;
+    },
+    ownSetup: (slug) => (token ? call("/setups/own", { slug }).catch(() => null) : Promise.resolve(null)),
     async shareList(list) {
       const response = await write(
         fetch(base + "/lists/share", {
