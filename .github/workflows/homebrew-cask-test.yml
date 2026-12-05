@@ -23,6 +23,7 @@ jobs:
         run: |
           brew update
           brew tap-new --no-git local/test
+          brew trust local/test
           cp .github/homebrew/quiver-launcher.rb "$(brew --repository local/test)/Casks/"
       - name: brew style
         run: brew style --cask local/test/quiver-launcher || { brew style --fix --cask local/test/quiver-launcher; cat "$(brew --repository local/test)/Casks/quiver-launcher.rb"; exit 1; }
