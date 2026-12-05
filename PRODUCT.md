@@ -3,7 +3,7 @@
 <!-- impeccable:product-schema 1 -->
 
 The same record lives at the root of both repositories: Quiver Launcher
-(`tgeorgiadis/quiver-launcher`) and the website, quiverlauncher.com
+(`QuiverLauncher/quiver-launcher`) and the website, quiverlauncher.com
 (`QuiverLauncher/QuiverLauncherWebsite`). Change both together.
 
 ## Platform

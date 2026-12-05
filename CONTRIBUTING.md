@@ -3,7 +3,7 @@
 Thanks for wanting to help with Quiver Launcher! Everyone is welcome to contribute: bug reports, fixes, features,
 translations and docs.
 
-- **Found a bug or have an idea?** [Open an issue](https://github.com/tgeorgiadis/quiver-launcher/issues), or ask on
+- **Found a bug or have an idea?** [Open an issue](https://github.com/QuiverLauncher/quiver-launcher/issues), or ask on
   [Discord](https://discord.gg/5XRThpWHGk) first if you're not sure.
 - **Want to change something?** Open a pull request. For a big change, open an issue first so we can agree on the
   approach before you spend time on it.

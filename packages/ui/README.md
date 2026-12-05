@@ -1,6 +1,6 @@
 # @quiverlauncher/ui
 
-The catalog's components and styles, shared by [Quiver Launcher](https://github.com/tgeorgiadis/quiver-launcher)
+The catalog's components and styles, shared by [Quiver Launcher](https://github.com/QuiverLauncher/quiver-launcher)
 and [quiverlauncher.com](https://quiverlauncher.com) so an app looks the same in both: the catalog card and its
 parts (artwork, platform icons, score, AI chip, release age), tag and date formatting, and README rendering.
 

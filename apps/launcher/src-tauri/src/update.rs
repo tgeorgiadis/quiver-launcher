@@ -14,7 +14,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 pub const PORTABLE_ZIP: &str = "QuiverLauncher-win-Portable.zip";
-const API: &str = "https://api.github.com/repos/tgeorgiadis/quiver-launcher/releases?per_page=20";
+const API: &str = "https://api.github.com/repos/QuiverLauncher/quiver-launcher/releases?per_page=20";
 const KEEP_BACKUPS: usize = 10;
 
 #[derive(Deserialize, Clone)]

@@ -39,7 +39,7 @@ const CATEGORY_HINTS: Record<Category, MessageDescriptor> = {
 };
 
 const DISCORD_URL = "https://discord.gg/5XRThpWHGk";
-const ISSUES_URL = "https://github.com/tgeorgiadis/quiver-launcher/issues";
+const ISSUES_URL = "https://github.com/QuiverLauncher/quiver-launcher/issues";
 
 type Author = { userId: string; author: string; avatar?: string; badge?: "developer" | "staff"; developerKey?: string };
 type Hidden = { underReview?: boolean; moderatorHidden?: boolean };
