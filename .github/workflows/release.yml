@@ -67,7 +67,8 @@ jobs:
     timeout-minutes: 45
     # Code signing through Azure Artifact Signing, the account 3.x signs with
     # (spec 3.1). It logs in with GitHub OIDC, whose subject is
-    # repo:QuiverLauncher/quiver-launcher:environment:signing. The
+    # repo:QuiverLauncher@333190493/quiver-launcher@1273256363:environment:signing
+    # (owner and repository ids included). The
     # environment holds the AZURE_* secrets and variables;
     # AZURE_TRUSTED_SIGNING_ENABLED set to true turns it on, and then a
     # signing failure fails the build rather than shipping it unsigned.
