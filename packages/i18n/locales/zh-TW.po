@@ -231,8 +231,8 @@ msgstr "{0} 可用空間"
 msgid "{0} has more than one file in it that could be your copy. Choose the one {name} needs."
 msgstr "{0} 中有不只一個檔案可能是你的副本。請選擇 {name} 需要的那個。"
 
-#. placeholder {0}: placedCount + 1
-#. placeholder {1}: placedCount + queue.length
+#. placeholder {0}: handled.length + 1
+#. placeholder {1}: handled.length + queue.length
 #: ../../apps/launcher/src/own-copy-setup.tsx
 msgid "{0} of {1}"
 msgstr "第 {0} 項，共 {1} 項"
@@ -8377,6 +8377,11 @@ msgstr ""
 msgid "Single line cuts a long name short with …, Two lines after its second line, and Full shows it all, on as many lines as it takes. It needs Names."
 msgstr ""
 
+#. Button: don't set up this copy of the game now, go on to the next one
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "Skip"
+msgstr ""
+
 #: ../../apps/launcher/src/setup.tsx
 msgid "Skip setup"
 msgstr "跳過設定"
@@ -10244,6 +10249,10 @@ msgstr "有什麼問題或缺少什麼？"
 msgid "When {name} asks for it, pick this file: {0}"
 msgstr "當 {name} 提示你提供檔案時，請選擇此檔案：{0}"
 
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "When {name} asks for them, pick these files:"
+msgstr ""
+
 #: ../../apps/launcher/src/app-files.tsx
 msgid "When a download is a setup program, Quiver runs it once while installing, and Play starts what it installed."
 msgstr "下載的是安裝程式時，Quiver 會在安裝過程中執行一次，「遊玩」則啟動它安裝的程式。"
@@ -10562,6 +10571,10 @@ msgstr ""
 
 #: ../../apps/launcher/src/App.tsx
 msgid "Your cloud saves would go in a folder Quiver hasn't kept this app's saves in on this device. Only use them if this is where the app saves:"
+msgstr ""
+
+#: ../../apps/launcher/src/own-copy-setup.tsx
+msgid "Your copies are good ones."
 msgstr ""
 
 #: ../../apps/launcher/src/own-copy-setup.tsx

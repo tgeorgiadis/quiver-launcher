@@ -129,9 +129,19 @@ export function OwnCopyPrompt() {
   const entry = asking ? catalog[asking.id] : undefined;
   const install = asking ? installs[asking.id] : undefined;
   const files = setupFiles(entry, config.os, install);
-  // The one asked for, or each the game still needs in turn: the first left, as each set up drops out.
-  const queue = asking?.fileId ? files.filter((f) => f.id === asking.fileId) : files.filter((f) => copyNeeded(f, install));
-  const [placedCount, setPlacedCount] = useState(0);
+  // Those set up or skipped since the dialog opened: out of the queue, and counted in "2 of 4".
+  const [handled, setHandled] = useState<string[]>([]);
+  // From a chip, the one asked for, then the game's other copies not set up yet (a collection's games, a game's
+  // discs), as they were when it opened: a copy changed from its chip is the only one asked for.
+  const [after, setAfter] = useState<string[] | null>(null);
+  const others = asking?.fileId && !install?.copies?.[asking.fileId] ? files.filter((f) => f.id !== asking.fileId && !install?.copies?.[f.id]).map((f) => f.id) : [];
+  const chain = asking?.fileId ? [asking.fileId, ...(after ?? others)] : [];
+  // The ones asked for, or each the game still needs in turn: the first left, as each set up drops out.
+  const queue = (asking?.fileId ? chain.map((id) => files.find((f) => f.id === id)).filter((f): f is SetupFile => !!f) : files.filter((f) => copyNeeded(f, install))).filter(
+    (f) => !handled.includes(f.id),
+  );
+  // Copies set up since it opened, for which file to pick in the game when it asks for them itself.
+  const [placed, setPlaced] = useState<{ file: SetupFile; copy: OwnCopy }[]>([]);
   const [done, setDone] = useState<OwnCopy | null>(null);
   const file = done ? files.find((f) => install?.copies?.[f.id]?.at === done.at) ?? queue[0] : queue[0];
   const [phase, setPhase] = useState<Phase>({ kind: "looking" });
@@ -146,10 +156,12 @@ export function OwnCopyPrompt() {
   const unpacked = useRef<{ folder: string; dir?: string; file: SetupFile } | null>(null);
 
   useEffect(() => {
-    setPlacedCount(0);
+    setHandled([]);
+    setPlaced([]);
+    setAfter(asking ? others : null);
     setDone(null);
     setLaunching(false);
-  }, [asking?.id, asking?.fileId]);
+  }, [asking?.id, asking?.fileId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setShowOthers(false), [asking?.id, file?.id]);
   // Started from here once the store has the copy, so Play sees it and passes it to the game.
   useEffect(() => {
@@ -254,9 +266,9 @@ export function OwnCopyPrompt() {
       const copy: OwnCopy = { path: archive ?? path, ...(placed ? { placed } : {}), ...(checked.dump ? { dump: checked.dump } : {}), ...(checked.verified ? { verified: true } : {}), at: Date.now() };
       setCopy(entry.id, file.id, copy);
       if (turn !== asked.current) return;
-      setPlacedCount((n) => n + 1);
-      // The next one the game needs, if there is one: it's first in the queue once this one drops out.
-      if (!asking.fileId && queue.length > 1) return;
+      setPlaced((p) => [...p.filter((x) => x.file.id !== file.id), { file, copy }]);
+      // The next one, if there is one: it's first in the queue once this one drops out.
+      if (queue.length > 1) return setHandled((h) => [...h, file.id]);
       setDone(copy);
       setPhase({ kind: "done", copy });
       if (asking.play) setLaunching(true);
@@ -275,11 +287,13 @@ export function OwnCopyPrompt() {
       void native.dropUnpackedCopy(was.folder, was.dir, was.file).catch(() => {});
     }
     setCopy(entry.id, file.id, { path: "", yours: true, at: Date.now() });
-    // The next one the game needs, if there is one.
-    if (!asking.fileId && queue.length > 1) return;
+    // The next one, if there is one.
+    if (queue.length > 1) return setHandled((h) => [...h, file.id]);
     if (asking.play) setLaunching(true);
     else close();
   };
+  // Not this one, from a chip with more to come: the next. Play's own queue has Play without it instead.
+  const skip = () => (dropUnpacked(), setHandled((h) => [...h, file.id]));
   const askAgain = () => (setCopy(entry.id, file.id, undefined), cancel());
   const choose = async (asFolder = false) => {
     const path = await native.pickCopy(asFolder ? { ...file, kind: "folder" } : file).catch(() => null);
@@ -310,7 +324,9 @@ export function OwnCopyPrompt() {
               <CircleCheck size={18} aria-hidden="true" /> <Trans>Ready to play</Trans>
             </h2>
             <p>
-              {!delivered(file) ? (
+              {placed.length > 1 && placed.every((p) => p.copy.verified) ? (
+                <Trans>Your copies are good ones.</Trans>
+              ) : !delivered(file) ? (
                 phase.copy.verified ? (
                   phase.copy.dump ? (
                     <Trans>Your copy is a good one ({phase.copy.dump}).</Trans>
@@ -333,7 +349,23 @@ export function OwnCopyPrompt() {
               )}
             </p>
             {/* One unpacked from an archive is in the app's folder, where the player has never looked: all of where. */}
-            {!delivered(file) && <p className="muted">{t`When ${name} asks for it, pick this file: ${phase.copy.placed ?? fileName(phase.copy.path)}`}</p>}
+            {(() => {
+              const asked = placed.filter((p) => !delivered(p.file));
+              if (asked.length > 1)
+                return (
+                  <>
+                    <p className="muted">{t`When ${name} asks for them, pick these files:`}</p>
+                    <ul className="muted own-copy-picks">
+                      {asked.map((p) => (
+                        <li key={p.file.id}>
+                          {p.file.label}: {p.copy.placed ?? fileName(p.copy.path)}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                );
+              return !delivered(file) && <p className="muted">{t`When ${name} asks for it, pick this file: ${phase.copy.placed ?? fileName(phase.copy.path)}`}</p>;
+            })()}
             {launching ? (
               <p className="muted" role="status">
                 {t`Starting ${name}…`}
@@ -469,6 +501,7 @@ export function OwnCopyPrompt() {
                   <FolderOpen size={16} aria-hidden="true" /> {t`Choose a folder…`}
                 </button>
               )}
+              {asking.fileId && queue.length > 1 && !busy && <button onClick={skip}>{t({ message: "Skip", comment: "Button: don't set up this copy of the game now, go on to the next one" })}</button>}
               {asking.play && !busy && (
                 <button onClick={() => (close(), void play(entry.id, undefined, true, asking.shortcut))}>{t`Play without it`}</button>
               )}
@@ -482,7 +515,7 @@ export function OwnCopyPrompt() {
                 <CircleCheck size={14} aria-hidden="true" /> {t({ message: "I've already set it up, don't ask again", comment: "Button: the player set up their copy of the game themselves" })}
               </button>
             )}
-            {!asking.fileId && placedCount + queue.length > 1 && <p className="muted small">{t`${placedCount + 1} of ${placedCount + queue.length}`}</p>}
+            {handled.length + queue.length > 1 && <p className="muted small">{t`${handled.length + 1} of ${handled.length + queue.length}`}</p>}
           </>
         )}
       </div>
