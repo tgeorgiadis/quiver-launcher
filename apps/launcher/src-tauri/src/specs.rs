@@ -56,18 +56,48 @@ fn cpu() -> Option<String> {
     key.get_value::<String, _>("ProcessorNameString").ok()
 }
 
-/// Each display adapter's name, from the display class's driver keys (0000, 0001…), which any user can read.
+/// Each display adapter's name, from the display class's driver key (0000, 0001…) of each card in the computer now,
+/// which any user can read. Windows keeps a removed card's key, so a card swapped out long ago is never named.
 #[cfg(windows)]
 fn gpu() -> Option<String> {
     use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
     let class = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}").ok()?;
-    let names = class
-        .enum_keys()
-        .filter_map(Result::ok)
-        .filter(|k| k.len() == 4 && k.chars().all(|c| c.is_ascii_digit()))
-        .filter_map(|k| class.open_subkey(&k).ok()?.get_value::<String, _>("DriverDesc").ok())
+    let names = present_display_drivers()
+        .iter()
+        .filter_map(|driver| driver.rsplit_once('\\'))
+        .filter_map(|(_, k)| class.open_subkey(k).ok()?.get_value::<String, _>("DriverDesc").ok())
         .collect();
     pick_gpu(names)
+}
+
+/// The driver key of each display adapter Windows sees now, as Setup API names it: "{4d36e968-…}\0001".
+#[cfg(windows)]
+fn present_display_drivers() -> Vec<String> {
+    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
+        SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInfo, SetupDiGetClassDevsW, SetupDiGetDeviceRegistryPropertyW, DIGCF_PRESENT, GUID_DEVCLASS_DISPLAY,
+        SPDRP_DRIVER, SP_DEVINFO_DATA,
+    };
+    let mut drivers = vec![];
+    // SAFETY: the list is only used while it's open and is destroyed once; each call is given buffers of the size it's told.
+    unsafe {
+        let list = SetupDiGetClassDevsW(&GUID_DEVCLASS_DISPLAY, std::ptr::null(), std::ptr::null_mut(), DIGCF_PRESENT);
+        if list == -1 {
+            return drivers;
+        }
+        let mut device: SP_DEVINFO_DATA = std::mem::zeroed();
+        device.cbSize = std::mem::size_of::<SP_DEVINFO_DATA>() as u32;
+        let mut index = 0;
+        while SetupDiEnumDeviceInfo(list, index, &mut device) != 0 {
+            index += 1;
+            let mut name = [0u16; 128];
+            let read = SetupDiGetDeviceRegistryPropertyW(list, &device, SPDRP_DRIVER, std::ptr::null_mut(), name.as_mut_ptr().cast(), std::mem::size_of_val(&name) as u32, std::ptr::null_mut());
+            if read != 0 {
+                drivers.push(String::from_utf16_lossy(&name).trim_end_matches('\0').to_string());
+            }
+        }
+        SetupDiDestroyDeviceInfoList(list);
+    }
+    drivers
 }
 
 /// The memory installed, as the computer's firmware counts it: 16 GB, not the 15.9 Windows has left to use.
