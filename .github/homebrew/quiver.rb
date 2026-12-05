@@ -19,6 +19,7 @@ cask "quiver" do
   end
   on_linux do
     auto_updates true
+    depends_on arch: :x86_64
 
     app_image "QuiverLauncher_#{version}_amd64.AppImage", target: "Quiver Launcher.AppImage"
 
