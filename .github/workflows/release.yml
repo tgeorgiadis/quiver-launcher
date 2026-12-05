@@ -1,6 +1,6 @@
 name: Release
 # Builds the Windows installer, the portable Windows zip, the AppImage, the
-# Flatpak, the Mac DMG and the Android APK, signs each for the launcher's
+# Flatpak, the Mac DMG (and the Mac app on its own, for updates) and the Android APK, signs each for the launcher's
 # self-update (update.rs), and puts them on a draft release. Nothing is public until the draft is published by hand.
 #
 # Run it from the Actions tab (Release, Run workflow, on main), or push a tag
@@ -269,15 +269,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: out/* }
 
-  # macOS: one universal DMG for Apple silicon and Intel. update.rs sends Mac
-  # players to the release page, so it has no self-update file of its own.
+  # macOS: one universal DMG for Apple silicon and Intel, and the same app as
+  # an .app.tar.gz, which update.rs swaps in when the launcher updates itself.
   # Signed with a Developer ID and notarised when the APPLE_* secrets are
   # set; without them it's ad-hoc signed, and macOS asks the player to allow
   # it in System Settings > Privacy & Security the first time.
   macos:
     needs: version
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       VERSION: ${{ needs.version.outputs.version }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -317,6 +317,21 @@ jobs:
         run: |
           mkdir out
           cp apps/launcher/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/QuiverLauncher_${VERSION}_universal.dmg"
+      # The app the DMG holds (signed, notarised and stapled when signed), for self-update. Packed without the Mac's
+      # extra file data (._ files), which nothing in a signed app needs.
+      - name: App for self-update
+        run: |
+          app=$(ls -d apps/launcher/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          if [ "$HAS_APPLE_CERTIFICATE" = true ]; then xcrun stapler validate "$app"; fi
+          COPYFILE_DISABLE=1 tar --no-mac-metadata -czf "out/QuiverLauncher_${VERSION}_universal.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
+          echo "APP=$PWD/$app" >> "$GITHUB_ENV"
+      # The launcher's own update code (update.rs swap_app and mac_check) puts that archive in place of an app and
+      # checks it as it would for a player, so a release whose Mac update wouldn't install stops here.
+      - name: The self-update installs
+        run: cargo test --manifest-path apps/launcher/src-tauri/Cargo.toml --lib update::tests::installs_the_released_mac_app -- --ignored --exact
+        env:
+          QUIVER_TEST_APP_ARCHIVE: ${{ github.workspace }}/out/QuiverLauncher_${{ needs.version.outputs.version }}_universal.app.tar.gz
       - name: Sign for updates
         if: env.TAURI_SIGNING_PRIVATE_KEY != ''
         run: |

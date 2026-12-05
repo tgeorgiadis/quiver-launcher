@@ -2,9 +2,10 @@
 //! updates its own way: the Windows installer runs the new installer, a
 //! portable Windows copy swaps its exe, an AppImage replaces itself, the
 //! release page's Flatpak has the system's flatpak install the new bundle,
-//! and on Android the system's package installer installs the new APK.
-//! Others (macOS, a Flatpak from Flathub, distro packages) are pointed at the
-//! release page.
+//! on Android the system's package installer installs the new APK, and on
+//! macOS the app bundle is swapped for the release's `.app.tar.gz`.
+//! Others (a Flatpak from Flathub, distro packages, a Mac copy that can't
+//! replace itself where it is) are pointed at the release page.
 //! Every download is checked against the release's minisign signature, and
 //! the launcher's saved files are backed up first.
 use serde::{Deserialize, Serialize};
@@ -48,11 +49,13 @@ pub enum Kind {
     AppImage(PathBuf),
     /// Android: the new APK is installed over this one.
     Apk,
+    /// macOS: the app bundle (`Quiver Launcher.app`), swapped for the new one.
+    MacApp(PathBuf),
     /// The Flatpak from the release page: the system's flatpak installs the
     /// new bundle over it. Its manifest sets QUIVER_FLATPAK_BUNDLE; a
     /// Flatpak from a repository, such as Flathub's, updates from there.
     Flatpak,
-    /// macOS, another Flatpak or a distro package: updated from the release page or the package manager.
+    /// Another Flatpak or a distro package: updated from the package manager or the release page.
     Elsewhere,
 }
 
@@ -65,6 +68,11 @@ pub fn kind() -> Kind {
     }
     if let Some(image) = std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_file()) {
         return Kind::AppImage(image);
+    }
+    if cfg!(target_os = "macos") {
+        if let Some(app) = std::env::current_exe().ok().and_then(|exe| mac_bundle(&exe)) {
+            return Kind::MacApp(app);
+        }
     }
     if cfg!(windows) {
         if let Ok(exe) = std::env::current_exe() {
@@ -86,6 +94,7 @@ pub fn package() -> &'static str {
         Kind::Apk => "apk",
         Kind::Flatpak => "flatpak_bundle",
         Kind::Elsewhere if crate::sandbox::id().is_some() => "flatpak",
+        Kind::MacApp(_) => "macos",
         Kind::Elsewhere if cfg!(target_os = "macos") => "macos",
         Kind::Elsewhere => "system_package",
     }
@@ -102,6 +111,8 @@ pub fn asset<'a>(release: &'a Release, kind: &Kind) -> Option<&'a Asset> {
             Kind::AppImage(_) => name.ends_with(".appimage") && arch.iter().any(|x| name.contains(x)),
             Kind::Apk => name.ends_with(".apk") && arch.iter().any(|x| name.contains(x)),
             Kind::Flatpak => name.ends_with(".flatpak") && arch.iter().any(|x| name.contains(x)),
+            // One universal build for Apple silicon and Intel.
+            Kind::MacApp(_) => name.ends_with(".app.tar.gz"),
             Kind::Elsewhere => false,
         }
     })
@@ -268,6 +279,98 @@ pub fn exe_from_zip(bytes: &[u8]) -> Result<Vec<u8>, String> {
     Ok(exe)
 }
 
+/// The app bundle a Mac program runs from: `X.app` in `X.app/Contents/MacOS/x`.
+pub fn mac_bundle(exe: &Path) -> Option<PathBuf> {
+    let app = exe.parent()?.parent()?.parent()?;
+    let macos = exe.parent()?;
+    (macos.file_name()? == "MacOS" && macos.parent()?.file_name()? == "Contents" && app.extension()? == "app").then(|| app.to_path_buf())
+}
+
+/// Why the app at `app` can't be swapped for a new one, if it can't: its
+/// folder must take new files, which a disk image, an app macOS runs from a
+/// read-only copy (App Translocation, for one opened straight from Downloads)
+/// and a folder the player can't write to don't.
+pub fn mac_replaceable(app: &Path) -> Result<(), String> {
+    let text = app.to_string_lossy();
+    let dir = app.parent().ok_or("This copy has no folder.")?;
+    let probe = dir.join(format!(".quiver-update-check-{}", std::process::id()));
+    let writable = fs::write(&probe, b"").is_ok();
+    let _ = fs::remove_file(&probe);
+    if writable {
+        return Ok(());
+    }
+    if text.contains("/AppTranslocation/") || text.starts_with("/Volumes/") {
+        Err("Move Quiver Launcher into your Applications folder so it can update itself, or get the new version from the release page.".into())
+    } else {
+        Err("Quiver Launcher can't replace itself in the folder it's in, so get the new version from the release page.".into())
+    }
+}
+
+/// Where a Mac update is unpacked, and where the app it replaces is moved
+/// aside: hidden, beside the app, so moving them is a rename on the same disk.
+fn mac_aside(app: &Path, what: &str) -> PathBuf {
+    let name = app.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    app.with_file_name(format!(".{name}.{what}"))
+}
+
+/// Puts the app in a release's `.app.tar.gz` in place of `app` (the running
+/// one): it's unpacked beside it, the running one moves aside (deleted on the
+/// next start) and the new one takes its name. If the new one can't be put in
+/// place, the old one goes back. `check` looks at the unpacked app first.
+pub fn swap_app(app: &Path, archive: &[u8], check: impl Fn(&Path) -> Result<(), String>) -> Result<(), String> {
+    let failed = |e: io::Error| format!("Couldn't put the update in place: {e}");
+    let staging = mac_aside(app, "new");
+    let old = mac_aside(app, "old");
+    let _ = fs::remove_dir_all(&staging);
+    fs::create_dir_all(&staging).map_err(failed)?;
+    let result = (|| {
+        let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(archive));
+        tar.set_preserve_permissions(true);
+        tar.unpack(&staging).map_err(|e| format!("The update can't be opened: {e}"))?;
+        let mut apps = fs::read_dir(&staging).map_err(failed)?.flatten().map(|e| e.path()).filter(|p| p.is_dir() && p.extension().is_some_and(|e| e == "app"));
+        let new = match (apps.next(), apps.next()) {
+            (Some(new), None) => new,
+            _ => return Err("The update has no app in it.".to_string()),
+        };
+        check(&new)?;
+        let _ = fs::remove_dir_all(&old);
+        fs::rename(app, &old).map_err(failed)?;
+        if let Err(e) = fs::rename(&new, app) {
+            let _ = fs::rename(&old, app);
+            return Err(failed(e));
+        }
+        Ok(())
+    })();
+    let _ = fs::remove_dir_all(&staging);
+    result
+}
+
+/// Removes what an earlier Mac update left beside the app.
+pub fn clean_up_app(app: &Path) {
+    let _ = fs::remove_dir_all(mac_aside(app, "old"));
+    let _ = fs::remove_dir_all(mac_aside(app, "new"));
+}
+
+/// Checks the app at `new` the way macOS would before it runs it: its code
+/// signature holds, and it's from the same developer as `current` (when
+/// `current` is signed by one; a build only ad-hoc signed has none).
+#[cfg(target_os = "macos")]
+pub fn mac_check(current: &Path, new: &Path) -> Result<(), String> {
+    use std::process::Command;
+    let verified = Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(new).output().map_err(|e| format!("Couldn't check the update: {e}"))?;
+    if !verified.status.success() {
+        return Err("The update's app isn't signed properly, so it wasn't installed.".into());
+    }
+    let team = |app: &Path| {
+        let out = Command::new("/usr/bin/codesign").args(["-dv", "--verbose=2"]).arg(app).output().ok()?;
+        String::from_utf8_lossy(&out.stderr).lines().find_map(|l| l.strip_prefix("TeamIdentifier=").map(str::to_string)).filter(|t| t != "not set")
+    };
+    match team(current) {
+        Some(ours) if team(new).as_deref() != Some(ours.as_str()) => Err("The update's app isn't from the same developer, so it wasn't installed.".into()),
+        _ => Ok(()),
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Available {
@@ -282,6 +385,8 @@ pub struct Available {
 pub fn available(release: &Release, kind: &Kind) -> Available {
     let manual = if public_key().is_none() {
         Some("This copy of Quiver Launcher can't check an update's signature, so get it from the release page.".into())
+    } else if let (Kind::MacApp(app), Some(_)) = (kind, asset(release, kind)) {
+        mac_replaceable(app).err()
     } else if asset(release, kind).is_none() {
         Some(match kind {
             Kind::Elsewhere if cfg!(target_os = "macos") => "Get the new version from the release page.".into(),
@@ -374,6 +479,145 @@ mod tests {
         assert_eq!(fs::read_to_string(last.join("library.json")).unwrap(), "[1]");
         assert!(!last.join("quiver.log").exists());
         assert_eq!(fs::read_dir(data.path().join("backups/updates")).unwrap().count(), 10);
+    }
+
+    /// A `.app.tar.gz` as release.yml packs one: the bundle at the top, with a
+    /// framework's version symlinks in it.
+    fn app_archive(program: &[u8]) -> Vec<u8> {
+        let mut tar = tar::Builder::new(Vec::new());
+        let mut add = |path: &str, bytes: &[u8], mode: u32| {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(bytes.len() as u64);
+            header.set_mode(mode);
+            header.set_cksum();
+            tar.append_data(&mut header, path, bytes).unwrap();
+        };
+        add("Quiver Launcher.app/Contents/Info.plist", b"<plist/>", 0o644);
+        add("Quiver Launcher.app/Contents/MacOS/quiver-launcher", program, 0o755);
+        add("Quiver Launcher.app/Contents/Frameworks/Q.framework/Versions/A/Q", b"lib", 0o755);
+        for (link, to) in [("Quiver Launcher.app/Contents/Frameworks/Q.framework/Versions/Current", "A"), ("Quiver Launcher.app/Contents/Frameworks/Q.framework/Q", "Versions/Current/Q")] {
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Symlink);
+            header.set_size(0);
+            header.set_mode(0o755);
+            tar.append_link(&mut header, link, to).unwrap();
+        }
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        io::Write::write_all(&mut gz, &tar.into_inner().unwrap()).unwrap();
+        gz.finish().unwrap()
+    }
+
+    fn old_app(dir: &Path) -> PathBuf {
+        let app = dir.join("Quiver Launcher.app");
+        fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
+        fs::write(app.join("Contents/MacOS/quiver-launcher"), "old").unwrap();
+        app
+    }
+
+    #[test]
+    fn finds_the_mac_app_bundle_and_its_update() {
+        assert_eq!(mac_bundle(Path::new("/Applications/Quiver Launcher.app/Contents/MacOS/quiver-launcher")), Some(PathBuf::from("/Applications/Quiver Launcher.app")));
+        assert_eq!(mac_bundle(Path::new("/Users/me/dev/target/debug/quiver-launcher")), None);
+        let mut r = release("v4.3.0", false);
+        for name in ["QuiverLauncher_4.3.0_universal.dmg", "QuiverLauncher_4.3.0_universal.dmg.sig", "QuiverLauncher_4.3.0_universal.app.tar.gz", "QuiverLauncher_4.3.0_universal.app.tar.gz.sig"] {
+            r.assets.push(Asset { name: name.into(), browser_download_url: String::new() });
+        }
+        assert_eq!(asset(&r, &Kind::MacApp("/Applications/Quiver Launcher.app".into())).unwrap().name, "QuiverLauncher_4.3.0_universal.app.tar.gz");
+    }
+
+    #[test]
+    fn swaps_a_mac_app_and_cleans_up_after() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = old_app(dir.path());
+        assert!(mac_replaceable(&app).is_ok());
+        swap_app(&app, &app_archive(b"new"), |new| {
+            assert!(new.join("Contents/Info.plist").is_file());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(fs::read_to_string(app.join("Contents/MacOS/quiver-launcher")).unwrap(), "new");
+        assert_eq!(fs::read_to_string(app.join("Contents/Frameworks/Q.framework/Q")).unwrap(), "lib");
+        assert!(fs::symlink_metadata(app.join("Contents/Frameworks/Q.framework/Versions/Current")).unwrap().file_type().is_symlink());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(app.join("Contents/MacOS/quiver-launcher")).unwrap().permissions().mode() & 0o111, 0o111);
+        }
+        // The old one is kept aside until the next start; nothing else is left.
+        assert_eq!(fs::read_to_string(dir.path().join(".Quiver Launcher.app.old/Contents/MacOS/quiver-launcher")).unwrap(), "old");
+        assert!(!dir.path().join(".Quiver Launcher.app.new").exists());
+        clean_up_app(&app);
+        let left: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(left, ["Quiver Launcher.app"]);
+    }
+
+    #[test]
+    fn keeps_the_mac_app_when_the_update_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = old_app(dir.path());
+        let refused = swap_app(&app, &app_archive(b"new"), |_| Err("not signed".into()));
+        assert_eq!(refused.unwrap_err(), "not signed");
+        assert!(swap_app(&app, b"not an archive", |_| Ok(())).unwrap_err().contains("can't be opened"));
+        assert_eq!(fs::read_to_string(app.join("Contents/MacOS/quiver-launcher")).unwrap(), "old");
+        let left: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(left, ["Quiver Launcher.app"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_mac_app_in_a_read_only_folder_is_left_to_the_release_page() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let app = old_app(dir.path());
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o555)).unwrap();
+        let writable = fs::write(dir.path().join("probe"), "").is_ok();
+        let answer = mac_replaceable(&app);
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        // Root can write anywhere, so there's nothing to see there.
+        if !writable {
+            assert!(answer.unwrap_err().contains("release page"));
+        }
+    }
+
+    /// What only a Mac can check: codesign takes a bundle it signed and refuses one changed after.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn checks_a_mac_apps_signature() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("Quiver Launcher.app");
+        fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
+        fs::copy("/usr/bin/true", app.join("Contents/MacOS/quiver-launcher")).unwrap();
+        fs::write(
+            app.join("Contents/Info.plist"),
+            r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>quiver-launcher</string><key>CFBundleIdentifier</key><string>com.quiverlauncher.test</string></dict></plist>"#,
+        )
+        .unwrap();
+        let signed = std::process::Command::new("/usr/bin/codesign").args(["--force", "--deep", "-s", "-"]).arg(&app).status().unwrap();
+        assert!(signed.success());
+        assert!(mac_check(&app, &app).is_ok());
+        fs::write(app.join("Contents/MacOS/quiver-launcher"), "changed").unwrap();
+        assert!(mac_check(&app, &app).unwrap_err().contains("isn't signed properly"));
+    }
+
+    /// The release's own Mac update, put in place of an app as a player's
+    /// launcher would: release.yml runs it on the archive it just packed
+    /// (QUIVER_TEST_APP_ARCHIVE), next to the app it packed (APP).
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "release.yml runs it on the release's own archive"]
+    fn installs_the_released_mac_app() {
+        let archive = fs::read(std::env::var("QUIVER_TEST_APP_ARCHIVE").unwrap()).unwrap();
+        let built = PathBuf::from(std::env::var("APP").unwrap());
+        let dir = tempfile::tempdir().unwrap();
+        let app = old_app(dir.path());
+        swap_app(&app, &archive, |new| mac_check(&built, new)).unwrap();
+        mac_check(&built, &app).unwrap();
+        // A notarised build keeps its ticket through the archive, so macOS needn't ask Apple about it.
+        if std::env::var("HAS_APPLE_CERTIFICATE").as_deref() == Ok("true") {
+            let stapled = std::process::Command::new("/usr/bin/xcrun").args(["stapler", "validate"]).arg(&app).status().unwrap();
+            assert!(stapled.success());
+        }
+        clean_up_app(&app);
     }
 
     #[test]
