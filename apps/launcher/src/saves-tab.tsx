@@ -63,6 +63,8 @@ export function SavesTab({ entry }: { entry: Entry }) {
   const account = useAccount();
   const install = installs[entry.id];
   const known = catalog[entry.id] ?? entry;
+  /** The app as Android's file picker lists it: by the app's own name, not its game's. */
+  const pickName = known.projectName || known.name;
   // Named afresh only when something it's named by changes, so the tab doesn't read its backups again on every render.
   const key = JSON.stringify(install ? savesOf(entry.id, install, known) : null);
   const of = useMemo(() => (install ? savesOf(entry.id, install, known) : null), [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -497,8 +499,14 @@ export function SavesTab({ entry }: { entry: Entry }) {
         {info.device?.needsPick && (
           <div className="save-look" role="note">
             <p className="save-said">
-              <Trans>This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app&apos;s name, then “Use this folder”.</Trans>
+              <Trans>Android only lets Quiver back up this app&apos;s saves after you pick its folder once. Just pick the app&apos;s folder. Quiver finds the saves inside it.</Trans>
             </p>
+            <ol className="save-said save-steps">
+              <li><Trans>Tap Choose save folder.</Trans></li>
+              <li><Trans>Tap ☰ at the top left.</Trans></li>
+              <li>{t({ message: `Tap ${pickName}.`, comment: "Android file picker step. {pickName} is the app's name as the picker's side menu lists it, like Dusklight" })}</li>
+              <li><Trans>Tap “Use this folder” straight away, without opening any folder.</Trans></li>
+            </ol>
           </div>
         )}
         {android && info.from === "none" && (

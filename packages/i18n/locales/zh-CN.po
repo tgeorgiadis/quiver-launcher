@@ -1582,6 +1582,10 @@ msgstr ""
 msgid "Android keeps each app's files to itself. Some apps offer their folder in Android's file picker: open its menu and look for the app's name. If it isn't there, Quiver can't back up this app's saves yet."
 msgstr "Android 让每个应用的文件只归它自己使用。有些应用会在 Android 的文件选择器中提供自己的文件夹：打开选择器的菜单，找到该应用的名称。如果没有，Quiver 暂时无法备份此应用的存档。"
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Android only lets Quiver back up this app's saves after you pick its folder once. Just pick the app's folder. Quiver finds the saves inside it."
+msgstr "只有在你选择一次此应用的文件夹后，Android 才允许 Quiver 备份它的存档。只需选择应用的文件夹，Quiver 会在里面找到存档。"
+
 #: ../../apps/launcher/src/announcements-ui.tsx
 msgid "Announcement"
 msgstr "公告"
@@ -8780,10 +8784,27 @@ msgstr "标签"
 msgid "Tall"
 msgstr ""
 
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap “Use this folder” straight away, without opening any folder."
+msgstr "直接点按“使用此文件夹”，不要打开任何文件夹。"
+
+#. Android file picker step. {pickName} is the app's name as the picker's side menu lists it, like Dusklight
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap {pickName}."
+msgstr "点按 {pickName}。"
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap ☰ at the top left."
+msgstr "点按左上角的 ☰。"
+
 #. Settings → Top Bar's instructions on a touch screen
 #: ../../apps/launcher/src/top-bar-buttons.tsx
 msgid "Tap a button to show or hide it in the top bar. To move one, touch and hold it, then drag it. + adds a divider; drag a divider onto + to remove it."
 msgstr ""
+
+#: ../../apps/launcher/src/saves-tab.tsx
+msgid "Tap Choose save folder."
+msgstr "点按“选择存档文件夹”。"
 
 #: ../../apps/launcher/src/feedback.tsx
 msgid "Tell others how it ran after following the setup."
@@ -9292,10 +9313,6 @@ msgstr "此应用未安装在这台电脑上。安装后即可恢复副本。"
 #: ../../apps/launcher/src/cloud-saves-page.tsx
 msgid "This app isn't installed on this device. Install it to restore a copy."
 msgstr "此应用未安装在这台设备上。安装后即可恢复副本。"
-
-#: ../../apps/launcher/src/saves-tab.tsx
-msgid "This app keeps its saves where only it can reach them, so Android asks you to pick the folder once. In the file picker, open the menu, tap this app's name, then “Use this folder”."
-msgstr "此应用把存档保存在只有它自己能访问的位置，所以 Android 需要你选择一次文件夹。在文件选择器中打开菜单，点按此应用的名称，然后点按“使用此文件夹”。"
 
 #: ../../apps/launcher/src/App.tsx
 msgid "This app may keep your saves in its folder. They'll go to the trash too."
