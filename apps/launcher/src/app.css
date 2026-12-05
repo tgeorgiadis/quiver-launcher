@@ -1586,6 +1586,7 @@ html[data-navigating] .shelf-row { scroll-snap-type: none; }
 .own-copy-problem { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--danger); border-radius: 8px; }
 .own-copy-problem p { margin: 0 0 4px; }
 .own-copy-path { overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.own-copy-prompt .own-copy-picks { margin: -4px 0 14px; padding-left: 20px; overflow-wrap: anywhere; }
 .game-menu-new { margin: 2px 0 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; outline: 0; }
 .game-menu-new:focus { border-color: var(--accent); }
 .playlists { flex-wrap: nowrap; }
